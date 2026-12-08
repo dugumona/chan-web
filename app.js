@@ -3259,8 +3259,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.370";
-var APP_VC = 554;
+var APP_VERSION = "1.60.371";
+var APP_VC = 555;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。

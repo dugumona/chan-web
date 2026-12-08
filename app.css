@@ -579,16 +579,19 @@ input.rvlg-kw[type=text]{flex:1 1 90px;width:auto;min-width:80px;height:24px;min
 .rvlg-go{cursor:pointer}
 .rvlg-go:active{opacity:.55}
 .rvlg-tb td{padding:5px 4px;border-bottom:1px dashed #ececec;background:#fff;vertical-align:top;font-size:10.5px;line-height:1.55}
-.rvlg-tb th:nth-child(1),.rvlg-tb td:nth-child(1){width:38px}
-.rvlg-tb th:nth-child(2),.rvlg-tb td:nth-child(2){width:26%}
-.rvlg-tb th:nth-child(3),.rvlg-tb td:nth-child(3){width:46px}
-.rvlg-tb th:nth-child(5),.rvlg-tb td:nth-child(5){width:68px;padding-left:2px;padding-right:2px;text-align:center}
+.rvlg-tb th:nth-child(1),.rvlg-tb td:nth-child(1){width:40px}
+.rvlg-tb th:nth-child(2),.rvlg-tb td:nth-child(2){width:22%}
+.rvlg-tb th:nth-child(3),.rvlg-tb td:nth-child(3){width:40px}
+.rvlg-tb th:nth-child(4),.rvlg-tb td:nth-child(4){width:54px;padding-left:2px;padding-right:2px}
+.rvlg-tb th:nth-child(6),.rvlg-tb td:nth-child(6){width:50px;padding-left:1px;padding-right:1px;text-align:center}
 .rvlg-t{color:#333}
 .rvlg-t span{font-size:9.5px;color:#999}
 .rvlg-s b{font-size:11px;color:#1a1a1a;display:block;overflow:hidden;text-overflow:ellipsis}
 .rvlg-s span{font-size:9.5px;color:#999;letter-spacing:.2px}
 .rvlg-p b{font-size:10.5px;color:#1a1a1a;white-space:nowrap}
 .rvlg-p span{font-size:9px;color:#999}
+.rvlg-hint b{font-size:10.5px;color:#8e1414;white-space:nowrap}
+.rvlg-hint span{font-size:8.5px;color:#999}
 .rvlg-k span{display:block;white-space:normal;word-break:break-all;font-size:9px;line-height:1.5}
 .rvlg-k i{font-style:normal;color:#999;margin-right:2px}
 .rvlg-buy{color:#1a4d8f}
@@ -618,7 +621,8 @@ input.rvlg-kw[type=text]{flex:1 1 90px;width:auto;min-width:80px;height:24px;min
 .rvlg-tb tbody tr:nth-child(even) td{background:#fcfcfd}
 .rvlg-tb tbody tr:last-child td{border-bottom:0}
 /* 加入持仓：内容宽按钮，文案左右各 2px */
-.rvlg-tb th:nth-child(5),.rvlg-tb td:nth-child(5){width:54px;padding-left:2px;padding-right:2px}
+.rvlg-tb th:nth-child(4),.rvlg-tb td:nth-child(4){width:54px;padding-left:2px;padding-right:2px}
+.rvlg-tb th:nth-child(6),.rvlg-tb td:nth-child(6){width:50px;padding-left:1px;padding-right:1px}
 .rvlg-add{display:inline-flex;width:auto;min-width:0;height:24px;padding:0 2px;box-sizing:border-box;
   align-items:center;justify-content:center;font-size:10px;line-height:1;letter-spacing:0;border-radius:6px}
 /* 胶囊统一 24px 高：只看今天 / 顶 / 底 / 展开 / 清空 */
@@ -632,7 +636,7 @@ input.rvlg-kw[type=text]{flex:1 1 90px;width:auto;min-width:80px;height:24px;min
 #qnav:hover,#qnav.on{opacity:1}
 #qnav span{width:32px;height:32px;font-size:12px;background:rgba(255,255,255,.93);border:1px solid #e3e5e9;
   box-shadow:0 3px 10px rgba(16,24,40,.12)}
-.rvlg-tb th:nth-child(1),.rvlg-tb td:nth-child(1){width:44px;padding-left:4px;padding-right:2px}
+.rvlg-tb th:nth-child(1),.rvlg-tb td:nth-child(1){width:40px;padding-left:3px;padding-right:1px}
 #qnav b{font-size:8px;margin-top:1px}
 /* ===== v1.60.316 买点类型胶囊 ===== */
 .bpt-wrap{margin-top:9px;margin-bottom:10px}

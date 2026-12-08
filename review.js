@@ -2508,6 +2508,7 @@ function rvScanRow(r){
       dhH + '</td>' +
     '<td class="rvlg-p"><b>' + num(r.price) + '</b><br><span>' + esc(tag) + '</span>' +
       (st.t ? '<i class="rvlg-st" style="color:' + st.c + '">' + st.t + '</i>' : '') + '</td>' +
+    '<td class="rvlg-hint"><b>' + num(r.buy) + '</b><br><span>' + (r.watch ? "观察位" : "筛选时") + '</span></td>' +
     '<td class="rvlg-k">' +
       '<span class="rvlg-buy"><i>' + (r.watch ? "观察" : (r.buyLo && r.buyHi ? "买区" : "买")) + '</i>' +
         (r.buyLo && r.buyHi ? (r.buyLo.toFixed(2) + "~" + r.buyHi.toFixed(2)) : num(r.buy)) + '</span>' +
@@ -2576,7 +2577,7 @@ function rvScanBody(mod){
   var cap = RV_LOG_UI.open[mod] ? 200 : 20;
   var show = list.slice(0, cap), h = "";
   for (var i = 0; i < show.length; i++) h += rvScanRow(show[i]);
-  if (!show.length) h = '<tr><td colspan="5" class="rvlg-empty">没有匹配的记录</td></tr>';
+  if (!show.length) h = '<tr><td colspan="6" class="rvlg-empty">没有匹配的记录</td></tr>';
   tb.innerHTML = h;
   var hs = tb.querySelectorAll("[data-loghold]");
   for (var j = 0; j < hs.length; j++) hs[j].onclick = function(){ rvScanToHold(this); };
@@ -2625,10 +2626,10 @@ function rvScanRender(mod){
       '<input class="rvlg-kw" data-logkw="1" type="text" inputmode="search" placeholder="代码 / 名称" value="' + esc(RV_LOG_UI.kw[mod] || "") + '">' +
       '<span class="rvlg-cnt" data-logcnt="1"></span>' +
     '</div>' +
-    '<div class="rvlg-sub">共 ' + all.length + ' 条 · ' + bn + ' 次筛选；每次筛选追加一条列表记录，不覆盖历史。点股票名按该股复核日线；现价下小字是相对买区状态（✓进买区 / +x% 距买区 / ✕破止损）。' +
+    '<div class="rvlg-sub">共 ' + all.length + ' 条 · ' + bn + ' 次筛选；每次筛选追加一条列表记录，不覆盖历史。点股票名按该股复核日线；现价下小字是相对买区状态（✓进买区 / +x% 距买区 / ✕破止损）。「提示买入价」是筛选当时给出的价位，不随现价变化。' +
       '股票名下的「体检充分/勉强/不足」是<b>当时那一刻</b>的证据充分度，长按标签可看当时用的判据阈值——后来调过阈值也不会改写老记录。</div>' +
     (RV_SCAN_WARN ? '<div class="rvlg-warn" style="background:#fff8e1;border-left:3px solid #b26a00;border-radius:5px;padding:6px 8px;margin:6px 0;font-size:10.5px;color:#8a5a00">' + esc(RV_SCAN_WARN) + '</div>' : '') +
-    '<table class="rvlg-tb"><thead><tr><th>时间</th><th>股票</th><th>现价</th><th>买入 / 损 / 盈</th><th>操作</th></tr></thead><tbody data-logbody="1"></tbody></table>' +
+    '<table class="rvlg-tb"><thead><tr><th>时间</th><th>股票</th><th>现价</th><th>提示买入价</th><th>买入 / 损 / 盈</th><th>操作</th></tr></thead><tbody data-logbody="1"></tbody></table>' +
     '<div class="rvlg-basis">口径：' + esc(all[0].basis || "结构位") + (all[0].src ? ' · ' + esc(all[0].src) : '') + '（每行口径不同时以各自记录为准）</div>' +
     '<div class="rvlg-foot">' +
       '<span class="rvlg-mbtn" data-logtop="1">↑顶</span>' +

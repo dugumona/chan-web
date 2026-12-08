@@ -2712,7 +2712,7 @@ var WF = (function () {
     emotionOf: emotionOf, emotion: emotionOf,
     evalBook: function (k, kl, opt) { return BOOK[k] ? BOOK[k](kl, opt) : null; },
     BOOK: BOOK, CODEWORDS: CODEWORDS, codeWord: codeWord, monthAgg: monthAgg, cciAt: cciAt,
-    limitPct: limitPct, avgVol: avgVol, VERSION: "1.60.370", WIN_BACK: WIN_BACK,
+    limitPct: limitPct, avgVol: avgVol, VERSION: "1.60.371", WIN_BACK: WIN_BACK,
     LIB: LIB, parseText: parseText, evalCustom: evalCustom, condLabel: condLabel,
     loadCustom: loadCustom, saveCustom: saveCustom, customByKey: customByKey,
     auctionGet: auctionGet, auctionSet: auctionSet, auctionAll: auctionAll
