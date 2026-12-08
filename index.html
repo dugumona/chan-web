@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>缠论分析</title>
+<link rel="stylesheet" href="app.css">
+<script>
+window.__errs=[];window.addEventListener("error",function(e){try{
+  window.__errs.push((e.message||"err")+" @"+(e.lineno||0));
+  var b=document.getElementById("errBar"); if(b){b.style.display="block";b.textContent="页面初始化异常："+(e.message||"")+"（已记录，可截图反馈）";}
+}catch(x){}});
+</script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8b1a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="缠论分析">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+</head>
+<body>
+<div id="errBar" style="display:none;position:fixed;left:0;right:0;bottom:66px;z-index:99;background:#ffebee;color:#b71c1c;font-size:11px;padding:6px 10px;border-top:1px solid #f0caca"></div>
+<header>
+  <div class="brand-row">
+    <div class="brand-mark">缠</div>
+    <div class="brand-txt">
+      <h1>缠论分析</h1>
+      <div class="brand-tag"><b>CHAN-THEORY</b><span>·</span><span>确定性结构终端</span></div>
+    </div>
+    <div class="brand-ver">v1.60.370</div>
+  </div>
+  <div class="brand-sub">Chan-Theory v1.60.370 · 缠论结构 · 结论先行 · 级别联立 · A股/港股/美股 · T+0 · 开发者 情殇</div>
+</header>
+<div class="warn">⚠ 本应用仅做缠论技术结构分析，不构成任何投资建议。股市有风险，决策需谨慎。</div>
+
+<div class="main-tabs" id="mainTabs">
+  <div class="mt on" data-view="analyze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 5-7"/></svg><span>分析</span></div>
+  <div class="mt" data-view="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>选股</span></div>
+  <div class="mt" data-view="wf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6h8M4.5 12h8M4.5 18h5"/><path d="M14.5 15.5l2.6 2.6L22 12.6"/></svg><span>战法</span></div>
+  <div class="mt" data-view="gp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/></svg><span>股评</span></div>
+  <div class="mt" data-view="trade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8 7.5V5h8v2.5"/><path d="M3 12.5h18"/></svg><span>持仓</span></div>
+  <div class="mt" data-view="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"/><path d="M20 19v-5h-5"/><path d="M4.6 10a8 8 0 0 1 13.3-3.3"/><path d="M19.4 14a8 8 0 0 1-13.3 3.3"/></svg><span>复盘</span></div>
+  <div class="mt" data-view="ledger"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>台账</span></div>
+  <div class="mt" data-view="more"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>更多</span></div>
+</div>
+<div id="qnav"><span data-q="top">↑<b>顶</b></span><span data-q="bot">↓<b>底</b></span></div>
+<div id="viewAnalyze">
+<div class="view-hero hero-analyze">
+  <div class="vh-badge"><b>01</b><small>分析</small></div>
+  <div class="vh-copy">
+    <div class="vh-kicker">结构 · 决策</div>
+    <div class="vh-title">分析</div>
+    <div class="vh-desc">选标的、定级别、跑结构；先看操作结论，再展开推导。</div>
+    <div class="vh-steps"><span>选数据源</span><span>跑结构</span><span>读结论</span></div>
+  </div>
+</div>
+<button type="button" class="card coach-entry-strip" id="coachEntryMarker" onclick="COACH.openAnalysis()">
+  <span class="coach-entry-badge">3号</span>
+  <div class="coach-entry-txt"><b>结构解读</b><span id="coachEntryState">只读 · 分析完成后自动生成四段，点这里打开</span></div>
+  <span class="coach-entry-pin">打开3号 ›</span>
+</button>
+<div class="card">
+  <h2>数据源</h2>
+  <!-- v1.60.210：分析页只保留在线行情，内置样例入口不再展示；samples.js 仍保留给回归测试直接调用。 -->
+  <div class="tabs" id="tabs" style="display:none">
+    <div class="tab on" data-mode="online">在线行情</div>
+  </div>
+
+  <div id="panelSample" style="display:none">
+    <label class="fld">选择样例（26 个内置 · 离线可用）</label>
+    <select id="sampleSel"></select>
+  </div>
+
+  <div id="panelOnline">    <div class="row" style="align-items:flex-end">
+      <div style="flex:1 1 auto"><label class="fld">代码 / 名称 / 拼音</label>
+        <input type="text" id="codeInput" value="601398" placeholder="601398 / 工商银行 / gsyh" autocomplete="off"></div>
+      <div style="flex:0 0 32%"><label class="fld">周期</label>
+        <select id="periodSel">
+          <option value="年线">年线</option>
+          <option value="季线">季线</option>
+          <option value="月线">月线</option>
+          <option value="周线">周线</option>
+          <option value="日线" selected>日线</option>
+          <option value="60分钟">60分钟</option>
+          <option value="30分钟">30分钟</option>
+          <option value="15分钟">15分钟</option>
+          <option value="5分钟">5分钟</option>
+          <option value="1分钟">1分钟</option>
+        </select></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;margin-top:6px">
+      <span style="font-size:11px;color:#5f6368;white-space:nowrap">拉取根数</span>
+      <input id="klineReq" type="number" min="60" max="5000" step="1" placeholder="留空=自动"
+        style="width:118px;font-size:11px;padding:5px 6px;border:1px solid #ddd;border-radius:5px">
+      <span style="font-size:10px;color:#999;line-height:1.4;flex:1;min-width:0">留空=用「更多设置→拉取根数」里的按周期值；两处都没填则自动：日线 2400→1500→1023→600，分钟 1023</span>
+    </div>
+    <div id="sbName" style="font-size:11px;color:#5f6368;margin-top:3px;min-height:14px"></div>
+    <div id="sbBox" style="display:none;margin-top:4px;border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#fff"></div>
+    <div style="margin-top:8px;background:#f7f9fc;border:1px solid #e3e8f0;border-radius:8px;padding:8px 10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="font-size:11px;color:#1a56a0;line-height:1.6"><b>自动配级别</b>：<span id="autoTripleTxt">周线定方向 · 日线交易 · 30分钟定精确买卖点</span></div>
+        <label style="font-size:12px;white-space:nowrap;display:flex;align-items:center;flex:0 0 auto"><input type="checkbox" id="autoTripleChk" checked style="width:auto;margin:0 4px 0 0">开启</label>
+      </div>
+      <div style="font-size:10px;color:#5f6368;margin-top:6px;line-height:1.6">
+        级别链（缠论原文，唯一口径）：<b>1分钟 → 5分钟 → 30分钟 → 日线 → 周线 → 月线 → 季线 → 年线</b>；60/15 分钟不在这条链上，选了就按相邻两级夹位配套。
+      </div>
+      <div id="autoTripleNote" style="font-size:10px;color:#888;margin-top:4px;line-height:1.6">
+        开启后按「大一级定方向 + 本级交易 + 小一级定精确买卖点」自动补拉数据；关闭则只算当前周期。三层需要 Pro 授权，未授权自动降为两级。
+      </div>
+    </div>
+    <button class="mini-btn" id="fetchBtn">拉取行情并分析</button>
+    <button class="mini-btn ghost" id="toHoldBtn" style="margin-top:6px">计入持仓（用当前标的登记买入）</button>
+    <div class="d" id="onlineHint" style="font-size:10px;color:#999;margin-top:5px"></div>
+    <div id="srcTag" style="font-size:11px;color:#0a7d3b;margin-top:4px;min-height:14px"></div>
+    <div style="font-size:10px;color:#888;margin-top:6px;line-height:1.6">
+      备用数据源（通达信 MCP）、本地缓存、文档阅读已统一收进底部「<b>设置</b>」板块。
+    </div>
+  </div>
+
+</div>
+
+<div class="card">
+  <h2>分析模式</h2>
+  <div class="mode-row" id="modes">
+    <div class="mode on" data-mode="single">单级别<small>当前周期独立分析</small></div>
+    <div class="mode" data-mode="linked">级别联立<small>大级别定方向 · 小级别找买卖点（日线→30分）</small></div>
+  </div>
+  <div id="linkHint" style="display:none;font-size:11px;color:#8d6e00;background:#fff8e1;border-radius:6px;padding:7px 9px;margin-top:8px"></div>
+  <div id="linkComboWrap" style="display:none">
+    <label class="fld">联立组合（样例）</label>
+    <select id="linkCombo"></select>
+  </div>
+  <div id="lvPickWrap" style="display:none">
+    <label class="fld">级别组合（自由勾选，2~8 级；按周期从大到小自动排序）</label>
+    <div class="lvchips" id="lvChips"></div>
+    <div id="lvOrder" style="font-size:11px;color:#70757a;margin-top:7px;line-height:1.6"></div>
+  </div>
+</div>
+
+<button class="btn" id="runBtn">开 始 分 析</button>
+<div id="status"></div>
+<div class="result" id="result"></div>
+
+  <div class="card"><h2>⑤ 分析筛选记录（每次分析 / 扫描追加一条）</h2>
+        <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次「开始分析」或「开始扫描」把出了结构计划的票记一条：哪天、几点、名称与代码、当时现价、买入区间（区间原样保留）、止损、止盈。同一次结果只记一行，跑几次留几组，不覆盖历史；加入持仓按区间中值带止损进交易登记。</div>
+        <div id="rvLogAna" style="margin-top:4px"></div></div>
+
+    </div><!--/viewAnalyze-->
+
+<div id="viewReview" style="display:none">
+  <div class="view-hero hero-review">
+    <div class="vh-badge"><b>06</b><small>复盘</small></div>
+    <div class="vh-copy">
+      <div class="vh-kicker">市场 · 打法</div>
+      <div class="vh-title">复盘</div>
+      <div class="vh-desc">收盘后填盘面，推演明日三种情景，先定风控线再看方向。</div>
+      <div class="vh-steps"><span>填盘面</span><span>看情景</span><span>定方向</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>① 盘面输入（收盘后 / 开盘前填写）</h2>
+    <div class="row">
+      <div><label class="fld">上证收盘</label><input type="text" id="rvIdx" value="3689.91"></div>
+      <div><label class="fld">昨日最低（风控线）</label><input type="text" id="rvLow" value="3646.57"></div>
+    </div>
+    <div class="row">
+      <div><label class="fld">两市成交额（万亿）</label><input type="text" id="rvAmt" value="2.12"></div>
+      <div><label class="fld">涨停家数</label><input type="text" id="rvZt" value="80"></div>
+    </div>
+    <div class="row">
+      <div><label class="fld">最大板块涨停家数</label><input type="text" id="rvSectorZt" value="19"></div>
+      <div><label class="fld">费半隔夜涨跌 %</label><input type="text" id="rvSox" value="-12"></div>
+    </div>
+    <div class="row">
+      <div><label class="fld">黄金涨跌 %</label><input type="text" id="rvGold" value="0.72"></div>
+      <div><label class="fld">原油涨跌 %</label><input type="text" id="rvOil" value="2.80"></div>
+    </div>
+    <label class="fld">政策对冲（国内同日出台产业/资本政策）</label>
+    <div id="rvPolicyChips">
+      <span class="chip on" data-p="1">有政策对冲</span>
+      <span class="chip" data-p="0">无政策对冲</span>
+    </div>
+    <label class="fld">今日事件标签（可多选）</label>
+    <div id="rvTags">
+      <span class="chip" data-t="eb">电子布涨价</span>
+      <span class="chip" data-t="drug">创新药业绩</span>
+      <span class="chip" data-t="ma">并购重组</span>
+      <span class="chip" data-t="pv">光伏涨停潮</span>
+      <span class="chip" data-t="h2">氢能政策</span>
+      <span class="chip" data-t="low">低空经济</span>
+    </div>
+    <button class="mini-btn" id="rvNet">联网刷新盘面数据</button>
+    <div id="rvNetHint" style="font-size:11px;color:#5f6368;margin-top:6px;line-height:1.6"></div>
+    <button class="mini-btn" id="rvRun">生成复盘与次日展望</button>
+    <div style="font-size:10px;color:#999;margin-top:6px">「联网刷新」自动填：上证收盘/昨日最低/两市成交额（东财指数）、黄金/原油涨跌（新浪外盘）、标的库现价（腾讯批量）。<b>涨停家数与板块涨停</b>取东财涨停池，<b>费半</b>取腾讯 usSOXX（费半 ETF，指数代理）。规则打分 R6/R7/R8 为本地计算，不做个股推荐。</div>
+  </div>
+
+  <div id="rvSummary"></div>
+  <div id="coachReviewHost"></div>
+
+  <details class="analysis-detail" id="rvDetail" open>
+  <summary>详细分析 · 情景推演 / 方向排序 / 规则库 / 今日标的库</summary>
+
+  <div id="rvOut"></div>
+
+  <div class="card">
+    <h2>③ 自主进化 · 规则库</h2>
+    <div id="rvRules"></div>
+    <div style="font-size:11px;color:#888;margin-top:6px">规则来源 evolution/evolution_log.md；样本数来自下方信号台账，n≥5 才显示命中率。</div>
+  </div>
+
+  <div class="card">
+    <h2>④ 今日标的库（联网涨幅榜 + 基本面过滤）</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">
+      <div style="flex:1 1 46%"><label class="fld">PE 上限</label><input type="text" id="fPe" value="60"></div>
+      <div style="flex:1 1 46%"><label class="fld">PB 上限</label><input type="text" id="fPb" value="10"></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <div style="flex:1 1 46%"><label class="fld">流通市值 ≥（亿）</label><input type="text" id="fNmc" value="50"></div>
+      <div style="flex:1 1 46%"><label class="fld">成交额 ≥（亿）</label><input type="text" id="fAmt" value="3"></div>
+    </div>
+    <button class="mini-btn" id="rvUniNet" style="margin-top:6px">联网刷新标的池（涨幅榜 + 基本面过滤）</button>
+    <div id="rvUniNetHint" style="font-size:10px;color:#5f6368;margin:4px 0 8px;line-height:1.6"></div>
+    <button class="mini-btn accent" id="rvRebuild">按缠论结构重建点位（并生成结构图）</button>
+    <div style="font-size:10px;color:#999;margin:-2px 0 8px">逐只拉日线 → 算最近中枢 ZD/ZG/GG/DD → 生成 触发价/止损/目标，替换手写数字；结果存本机，下次打开沿用。</div>
+    <div id="rvUniTable" style="font-size:12px;line-height:1.9"></div>
+    <div id="rvUniHint" style="font-size:10px;color:#999;margin-top:4px">价格为预设收盘参考位；点上方「联网刷新盘面数据」后会拉取实时价并标注距触发价的距离。每行末尾有「分析 ›」，一点就带代码回分析页跑同口径日线；名称旁边是所属板块（取不到写「板块未取到」，不按名字猜）。仅为技术位参考，不构成投资建议。</div>
+  </div>
+  </details>
+
+  <div class="card">
+    <h2>⑤ 复盘筛选记录</h2>
+    <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次「按缠论结构重建点位」就追加一条列表记录：哪一天、几点筛的、筛到的名称与代码、筛选时现价、买入参考（触发价，区间就显示区间）、止损、止盈。跑几次就留几组，历史不覆盖。点「加入持仓」带价带止损进交易登记。</div>
+    <div id="rvLogReview" style="font-size:12px;line-height:1.85"></div>
+  </div>
+
+  </div>
+
+<div id="viewPick" style="display:none">
+<div class="view-hero hero-pick">
+  <div class="vh-badge"><b>02</b><small>选股</small></div>
+  <div class="vh-copy">
+    <div class="vh-kicker">筛选 · 买点</div>
+    <div class="vh-title">选股</div>
+    <div class="vh-desc">按缠论买点扫全市场；命中只是候选，点「分析 ›」同口径复核后才算数。</div>
+    <div class="vh-steps"><span>定股票池</span><span>勾买点</span><span>分析复核</span></div>
+  </div>
+</div>
+<div class="card" id="bpCard">
+  <h2>搜索选股 · 一买 / 二买 / 三买 / 类二买</h2>
+  <div style="font-size:11px;color:#5f6368;line-height:1.6;margin-bottom:6px">
+    按公式买点在指定周期里筛股票。回看窗口按<b>K 线根数</b>算：日线 10 根≈10 个交易日，周线 10 根≈10 周，30 分钟 10 根≈1 个多交易日。<b>全市场</b>按成交额从高到低取前 N 只（0=全部约 5600 只可交易股票，全量很慢）；也可选热门板块或直接填代码。
+  </div>
+  <div class="row" style="align-items:flex-end">
+    <div style="flex:0 0 50%"><label class="fld">股票池</label>
+      <select id="bpScope">
+        <option value="market" selected>全市场 · 成交额</option>
+        <option value="hot">热门板块</option>
+        <option value="watch">复盘池</option>
+        <option value="custom">自定义代码</option>
+      </select></div>
+    <div style="flex:1"><label class="fld">扫描数量（0=全市场）</label>
+      <input id="bpLimit" type="number" min="0" max="6000" step="1" value="200" placeholder="0=全部"></div>
+  </div>
+  <div class="row" style="align-items:flex-end">
+    <div style="flex:0 0 31%"><label class="fld">周期</label>
+      <select id="bpPeriod">
+        <option value="30分钟">30分钟</option>
+        <option value="日线" selected>日线</option>
+        <option value="周线">周线</option>
+        <option value="60分钟">60分钟</option>
+        <option value="15分钟">15分钟</option>
+        <option value="5分钟">5分钟</option>
+        <option value="月线">月线</option>
+      </select></div>
+    <div style="flex:0 0 24%"><label class="fld">回看窗口（根）</label>
+      <input id="bpWindow" type="number" min="1" max="60" step="1" value="10"></div>
+  </div>
+  <label class="fld" style="margin-top:7px">自定义代码 / 名称（逗号、空格分隔；选「自定义」时才用）</label>
+  <input id="bpCodes" type="text" placeholder="600519, 000001, 00700, AAPL" autocomplete="off">
+  <div class="row" style="align-items:flex-end;margin-top:6px">
+    <div style="flex:0 0 34%"><label class="fld">每只根数（不足回溯）</label>
+      <input id="bpBars" type="number" min="80" max="3000" step="1" placeholder="自动"></div>
+    <div style="flex:1;font-size:10px;color:#999;line-height:1.5;padding-bottom:4px">
+      自动：日线 600、30/60 分钟 800、周线按 1000 根日线聚合。若不足 4 笔，自动向更长历史回溯（最多 3 档）。
+    </div>
+  </div>
+  <div class="bpt-wrap">
+    <div class="bpt-lb">买点类型（可多选，全部不选＝四类都算）</div>
+    <div class="bpt-row">
+      <label class="bpt on"><input type="checkbox" data-bp-type="one" checked><span>一买</span></label>
+      <label class="bpt on"><input type="checkbox" data-bp-type="two" checked><span>二买</span></label>
+      <label class="bpt on"><input type="checkbox" data-bp-type="three" checked><span>三买</span></label>
+      <label class="bpt on"><input type="checkbox" data-bp-type="class2" checked><span>类二买</span></label>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="mini-btn" id="bpSearchBtn" style="flex:1;margin-top:0">搜索买点</button>
+    <button class="mini-btn ghost" id="bpStopBtn" style="display:none;flex:0 0 28%;margin-top:0">停止</button>
+  </div>
+  <div id="bpLicLine" style="font-size:10.5px;color:#8e0000;margin-top:4px;line-height:1.6"></div>
+  <div id="bpHint" style="font-size:11px;color:#5f6368;margin-top:5px;line-height:1.5"></div>
+  <div id="bpOut" style="font-size:12px;line-height:1.8;margin-top:6px"></div>
+</div>
+<details class="analysis-detail" id="quickScan">
+<summary>自选池快速扫描 · 含自动登记（只在复盘标的库里跑）</summary>
+<div class="card">
+  <h2>今日标的库 · 一键扫描</h2>
+  <div class="row">
+    <div><label class="fld">标的池</label><select id="agUniverse"></select></div>
+    <div><label class="fld">级别</label><select id="agLevel"><option value="240">日线</option><option value="30">30分钟</option><option value="multi">多级联立（按分析页勾选）</option></select></div>
+  </div>
+  <button class="mini-btn" id="agRun">开始扫描（联网取数 + 结构计算）</button>
+  <div id="agProgress" style="font-size:11px;color:#666;margin-top:6px"></div>
+  <div id="agOut"></div>
+  <div style="margin:8px 0"><span id="agMemChips"><span class="chip on" data-m="auto">扫描后自动登记</span></span></div>
+  <div style="font-size:10px;color:#999;margin-top:6px">只扫复盘页维护的标的库，不替代上面的全市场选股；任一只失败只跳过该只。结论为结构初判，不构成投资建议。</div>
+</div>
+</details>
+<div id="rvPickSummary"></div>
+<details class="analysis-detail" id="pickDetail" open>
+<summary>详细分析 · 板块热度榜 / 个股推荐 / 结构图</summary>
+
+<div class="card">
+    <h2>① 板块热度榜（联网）</h2>
+    <button class="mini-btn ghost" id="rvHotOnly">刷新板块榜</button>
+    <div id="rvHotStamp" style="font-size:10px;color:#8a8a8a;margin:4px 0 2px"></div>
+    <div id="rvHotHint" style="font-size:11px;color:#5f6368;margin-bottom:6px">取东财行业板块（496 个）实时涨幅 / 真实涨停家数 / 主力净流入，按热度分排序。</div>
+    <div id="rvHotOut" style="font-size:12px;line-height:1.85"></div>
+  </div>
+
+<div class="card">
+    <h2>② 热门个股推荐 · 操作建议（联网）</h2>
+    <button class="mini-btn" id="rvHotScan">扫描并生成操作建议</button>
+    <div id="rvPickStamp" style="font-size:10px;color:#8a8a8a;margin:4px 0 2px"></div>
+    <div id="rvPickHint" style="font-size:11px;color:#5f6368;margin-bottom:6px">从热度前 8 的板块拉成分股，剔除已涨停 / 主力净流出 / 换手>25%，按主力净流入选股，再逐只算日线结构给出买入区间、止损、止盈、周期、仓位。</div>
+    <div id="rvPickOut" style="font-size:12px;line-height:1.85"></div>
+  </div>
+</details>
+
+<div class="card">
+  <h2>③ 选股筛选记录</h2>
+  <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次扫描命中并算出操作建议的票会逐只记一行：哪天、几点、筛选时现价、买入参考（区间就显示区间）、止损、止盈。每次扫描都追加，同一只票多次命中就留多条，历史不覆盖。点「加入持仓」直接带价带止损进交易登记。</div>
+  <div id="rvLogPick" style="font-size:12px;line-height:1.85"></div>
+</div>
+</div>
+
+<div id="viewWf" style="display:none">
+<div class="view-hero hero-wf">
+  <div class="vh-badge"><b>03</b><small>战法</small></div>
+  <div class="vh-copy">
+    <div class="vh-kicker">战法 · 自定义 · 定时</div>
+    <div class="vh-title">战法选股</div>
+    <div class="vh-desc">书本战法按原书操作分解逐条内置（战法 1—26 共 26 个：含情绪周期·龙头剖析、蚂蚁上树、擒龙捉妖、双指标妖股、SAR 抛物线、可转债三步成妖、量价反包、涨停三连阴低吸、双阳定乾坤、三连阴涨停、双阳单阴）+ 通用形态模板 + 自己写的操作分解；判不了的步骤记「未判定」。书本的分时段操作已内置成时刻表，到点自动跑。</div>
+    <div class="vh-steps"><span>选战法</span><span>扫描</span><span>定时提醒</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">① 战法库
+    <span id="wfCount" style="font-weight:700;font-size:10px;color:#0f7b3f;background:#eefaf3;border:1px solid #cfe8d9;border-radius:999px;padding:1px 7px">未启用</span>
+    <span style="margin-left:auto;display:flex;gap:6px;font-size:10px;font-weight:700;white-space:nowrap">
+      <span style="cursor:pointer;color:#1a4b8c;background:#f7fbff;border:1px solid #cddff5;border-radius:6px;padding:2px 7px" onclick="wfOpenAll(1)">全部展开</span>
+      <span style="cursor:pointer;color:#4b5563;background:#f7f8fa;border:1px solid #e2e6ec;border-radius:6px;padding:2px 7px" onclick="wfOpenAll(0)">全部收起</span>
+    </span>
+  </h2>
+  <div style="font-size:11px;color:#5f6368;line-height:1.65;margin-bottom:6px">
+    勾选要跑的战法（多个按<b>并集</b>：命中任一即入选）。点名称或右侧「展开」看逐条条件；模板与自定义可「编辑」改名改条件，书本战法的口径固定在引擎里、不可改。
+  </div>
+  <div class="ctl-search" id="wfQueryWrap">
+    <input id="wfQ" type="text" placeholder="搜战法：双阳 / 三连阴 / 妖股 / 可转债 / 量价…" autocomplete="off" enterkeyhint="search">
+    <span class="ctl-tip" id="wfQTip">共 26 个</span>
+    <button type="button" class="ctl-x" id="wfQClear" aria-label="清空搜索">×</button>
+  </div>
+  <div id="wfLibList"></div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button class="mini-btn plain" id="wfLibClear" style="flex:1;width:auto;height:34px;font-size:12px;margin-top:0">清空勾选</button>
+    <button class="mini-btn plain" id="wfLibSelectBook" style="flex:1;width:auto;height:34px;font-size:12px;margin-top:0">只勾书本战法</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>② 新建 / 编辑战法 · 写操作分解</h2>
+  <div id="wfEditBar" style="display:none;align-items:center;gap:8px;background:#fdeeec;border:1px solid #f0cdc8;color:#8e0000;border-radius:8px;padding:6px 9px;font-size:11px;margin-bottom:7px"></div>
+  <div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:6px">
+    一行一步，写一条判据。<details style="display:inline-block"><summary style="display:inline;color:#8e0000;cursor:pointer;font-weight:600">能识别这 19 类条件（点开看写法）</summary>
+    <div style="color:#333;margin-top:4px">高开 1%~5% · 涨幅 ≥3% · 量比 ≥1 · 成交额 1000万~6000万 · 手数 3000~50000 · 股价 5~30 元 ·
+    站上 20 日线 · 5 日线上穿 10 日线 · 创 60 日新高 · 突破平台 · 回撤 ≤10% · 缩量 · 放量 · 收阳线 ·
+    近 25 日有涨停 · 横盘 1 个月 · 低位 · 止跌</div></details><br>
+    <span style="color:#8a6d3b">认不出的句子会原样列出来，既不当已判定，也不悄悄丢掉；缺数据的条件记「未判定」，不计入命中。</span>
+  </div>
+  <label class="fld">战法名称</label>
+  <input id="wfCName" type="text" placeholder="例：小盘低价突破" autocomplete="off">
+  <label class="fld" style="margin-top:6px">操作分解（一行一步）</label>
+  <textarea id="wfCText" rows="6" style="width:100%;box-sizing:border-box;font-size:12px;line-height:1.6;height:128px" placeholder="在此输入，一行写一步（此灰字仅为提示）"></textarea>
+  <div style="display:flex;gap:8px;margin-top:7px">
+    <button class="mini-btn plain" id="wfCParse" style="flex:1;margin-top:0;height:44px;padding:0">解析预览</button>
+    <button class="mini-btn" id="wfCSave" style="flex:1;width:auto;height:44px;padding:0;margin-top:0">保存为战法</button>
+  </div>
+  <div id="wfCParseOut" style="font-size:11.5px;line-height:1.75;margin-top:6px"></div>
+</div>
+
+<div class="card">
+  <h2>②′ 竞价流水线（战法10 · 书本 9:15 / 9:25 / 9:30 三步 · 全自动）</h2>
+  <div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:6px">
+    书页的三段操作做成一条自动流水线：<b>A</b> 9:15—9:20 扫全市场、把摸过涨停价的「涨停试盘」股全部收藏；<b>B</b> 9:25 只留高开 1%~5%；<b>C</b> 9:30 用机构特征（量比 1~5 · 成交额 100~6000 万 · 手数 3000~50000）+ 日线图形细筛，剔除上涨遇阻、多方减缓。战法1 的第①③步由它写入，不再手抄。
+  </div>
+  <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px">
+    <input id="wfPipeOn" type="checkbox" checked style="width:auto;margin:0">周一至周五自动跑（窗口内每 2 分钟补扫）</label>
+  <div class="row" style="align-items:flex-end;gap:6px">
+    <div style="flex:1;min-width:0"><label class="fld">A 涨停试盘</label><input id="wfPipeA" type="time" value="09:15" step="60" style="padding:0 4px;font-size:12.5px"></div>
+    <div style="flex:1;min-width:0"><label class="fld">B 高开 1%~5%</label><input id="wfPipeB" type="time" value="09:25" step="60" style="padding:0 4px;font-size:12.5px"></div>
+    <div style="flex:1;min-width:0"><label class="fld">C 机构+图形</label><input id="wfPipeC" type="time" value="09:30" step="60" style="padding:0 4px;font-size:12.5px"></div>
+  </div>
+  <div id="wfPipeState" style="font-size:11px;line-height:1.8;color:#333;margin-top:8px;background:#f7f8fa;border-radius:8px;padding:7px 9px">流水线未启动</div>
+  <div style="display:flex;gap:8px;margin-top:7px">
+    <button class="mini-btn plain" id="wfPipeRunA" style="flex:1;height:38px;margin-top:0">A 试盘</button>
+    <button class="mini-btn plain" id="wfPipeRunB" style="flex:1;height:38px;margin-top:0">B 高开</button>
+    <button class="mini-btn plain" id="wfPipeRunC" style="flex:1;height:38px;margin-top:0">C 细筛</button>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:6px">
+    <button class="mini-btn" id="wfPipeAll" style="flex:1;height:34px;margin-top:0">按顺序全跑（补跑）</button>
+    <button class="mini-btn plain" id="wfPipeClear" style="flex:0 0 30%;height:34px;margin-top:0">清空池子</button>
+  </div>
+  <div id="wfPipeOut" style="font-size:11.5px;line-height:1.85;margin-top:7px"></div>
+  <div id="wfPipeHint" style="font-size:10.5px;color:#5f6368;line-height:1.65;margin-top:5px">
+    源：新浪涨幅榜（前 300 只，分页 100）取候选 → 腾讯批量快照（现价/昨收/今开/最高/量比/成交额/手数/流通市值/涨停价）。A 段价 ≥ 涨停价×0.999 即记「试盘并收藏」，窗口内每 2 分钟补扫一次取并集；B、C 各跑一次。
+  </div>
+</div>
+
+<div class="card">
+  <h2>②″ 情绪周期（战法15 · 书页 P43—P49 九阶段）</h2>
+  <div id="wfEmoHead" style="font-size:11.5px;line-height:1.7;color:#333"></div>
+  <div id="wfEmoRing" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:7px"></div>
+  <div style="font-size:10px;color:#8a6d3b;line-height:1.6;margin-top:6px">
+    书页圆环：<b style="color:#b3261e">上升</b> 低位分歧 → 分歧转强（弱转强）→ 加速（大阳线）→ 一致（高潮）；
+    <b style="color:#146c33">下跌</b> 高位分歧 → 分歧转弱（强转弱）→ 分歧加速（最美大阴）→ 一致（冰点）。九阶段是定性描述，引擎用「当日/5 日涨幅 + 5·20 日线 + 距 20 日高 + 量能」做可复算代理，口径写在卡片里，不冒充原文。
+  </div>
+  <div id="wfEmoNow" style="margin-top:7px;font-size:11px;line-height:1.7;color:#333"></div>
+  <div style="display:flex;gap:8px;margin-top:7px">
+    <button class="mini-btn plain" id="wfEmoRefreshBtn" style="flex:1;height:36px;margin-top:0">刷新指数（上证 / 深成）</button>
+  </div>
+  <div id="wfEmoHint" style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-top:5px">指数日线取自新浪，缓存 5 分钟；阶段判定跟着最新一根日线走，盘中不变（日线口径）。</div>
+</div>
+
+<div class="card">
+  <h2>③ 扫描</h2>
+  <div class="row" style="align-items:flex-end">
+    <div style="flex:0 0 50%"><label class="fld">股票池</label>
+      <select id="wfScope">
+        <option value="market" selected>全市场 · 成交额</option>
+        <option value="hot">热门板块</option>
+        <option value="watch">复盘池</option>
+        <option value="custom">自定义代码</option>
+      </select></div>
+    <div style="flex:1"><label class="fld">扫描数量（0=全市场）</label>
+      <input id="wfLimit" type="number" min="0" max="6000" step="1" value="200"></div>
+  </div>
+  <label class="fld" style="margin-top:6px">自定义代码（选「自定义」时用，逗号或空格分隔）</label>
+  <input id="wfCodes" type="text" placeholder="600519, 000001" autocomplete="off">
+  <div style="font-size:10px;color:#8a6d3b;line-height:1.6;margin-top:4px">日线 320 根 · 只判战法条件，不判缠论买点</div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+    <button class="mini-btn" id="wfScanBtn" style="flex:1;background:#0f7b3f;border-color:#0f7b3f;color:#fff">按战法选股</button>
+    <button class="mini-btn ghost" id="wfStopBtn" style="display:none;flex:0 0 24%;margin-top:0">停止</button>
+  </div>
+  <div id="wfHint" style="font-size:11px;color:#5f6368;margin-top:5px;line-height:1.6"></div>
+  <div id="wfOut" style="font-size:12px;line-height:1.8;margin-top:6px"></div>
+</div>
+
+<div class="card">
+  <h2>③′ 战法时刻表（内置 · 全自动）</h2>
+  <div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:4px">
+    书页把一天拆成几个时间点，这里就是那张表 —— <b>不用手动点</b>：竞价三段走②′ 流水线，五个扫描点走④ 里的内置任务（已默认建好，不能删、只能关）。
+  </div>
+  <div id="wfPlanList" style="font-size:12px;line-height:1.7"></div>
+  <div style="font-size:10px;color:#8a6d3b;line-height:1.6;margin-top:6px">都在 App 进程内跑：进程被杀不跑，下次打开若当天已过点且没跑过会补跑一次并标「补跑」。</div>
+</div>
+
+
+<div class="card">
+  <h2>③″ 可转债三项录入（战法20 · 集思录照抄，不自动抓）</h2>
+  <div style="font-size:11px;color:#5f6368;line-height:1.7">
+    战法20 只看三条：<b>剩余规模 ≤5 亿</b> · <b>剩余年限 &gt;5.5 年</b> · <b>股东配售率 &gt;60%</b>。可转债的这三项不在 A 股日线里，集思录也没有公开接口，所以这里手动填一遍，战法20 立刻按你填的数判（缺哪项就标哪项「未判定」，绝不替你猜）。
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;font-size:11.5px">
+    <span>剩余规模(亿)</span><input id="cbScale" inputmode="decimal" placeholder="如 3.2" style="width:64px;padding:3px 5px;border:1px solid #ddd6c8;border-radius:6px">
+    <span>剩余年限(年)</span><input id="cbYears" inputmode="decimal" placeholder="如 5.96" style="width:64px;padding:3px 5px;border:1px solid #ddd6c8;border-radius:6px">
+    <span>股东配售率(%)</span><input id="cbAllot" inputmode="decimal" placeholder="如 81" style="width:64px;padding:3px 5px;border:1px solid #ddd6c8;border-radius:6px">
+    <button class="mini-btn" id="cbSave">保存</button>
+  </div>
+  <div id="cbTip" style="font-size:10px;color:#8a6d3b;margin-top:4px;line-height:1.6">填完点保存；下次打开自动带出上次的值。</div>
+</div>
+<div class="card">
+  <h2>④ 定时任务</h2>
+  <div style="font-size:11px;color:#5f6368;line-height:1.7">
+    内置 5 个扫描点（09:35 / 10:30 / 14:30 / 14:55 / 15:05）已按书页战法配好，打开就在跑；也可以自己按<b>当时勾选的战法</b>另建。结果写进下面「战法提醒」。<br>
+    <span style="color:#8a6d3b">任务保存后<b>一直有效</b>：改时刻/开关即存，切页、刷新、杀进程都不会被重置回默认。<b>只有两件事会替换它</b>——重新设置，或点「关闭」（关掉只停表，时刻/星期/战法全保留，随时可再启用）。</span><br>
+    <span style="color:#1a56a0">后台也会跑：到点由系统闹钟（AlarmManager）唤醒；进程还活着就真跑一轮，被系统回收就发通知点一下补跑。当前守护状态见下面任务条。</span>
+  </div>
+  <div id="wfTaskBar" style="font-size:11.5px;line-height:1.6;margin-top:7px;padding:6px 8px;background:#f7f8fa;border:1px solid #e6e9ee;border-radius:8px;color:#5f6368">正在读任务…</div>
+  <div class="row" style="align-items:flex-end;margin-top:6px">
+    <div style="flex:0 0 46%"><label class="fld">时间</label><input id="wfSchedAt" type="time" value="09:25"></div>
+    <div style="flex:1"><label class="fld">重复</label>
+      <select id="wfSchedDays">
+        <option value="1,2,3,4,5" selected>周一至周五</option>
+        <option value="1,2,3,4,5,6,0">每天</option>
+        <option value="1">周一</option>
+        <option value="2">周二</option>
+        <option value="3">周三</option>
+        <option value="4">周四</option>
+        <option value="5">周五</option>
+      </select></div>
+  </div>
+  <button class="mini-btn" id="wfSchedAdd" style="margin-top:7px">用当前勾选的战法建任务</button>
+  <div id="wfSchedList" style="margin-top:8px;font-size:12px;line-height:1.7"></div>
+</div>
+
+<div class="card">
+  <h2>⑤ 战法提醒</h2>
+  <div id="wfAlertList" style="font-size:12px;line-height:1.75;color:#5f6368">还没有提醒。定时任务跑完会写在这里。</div>
+</div>
+
+<div class="card">
+  <h2>⑥ 战法筛选记录</h2>
+  <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次「按战法选股」命中的票逐只记一行（每次追加，不覆盖历史），含命中战法、筛选时价格、买入参考（区间就显示区间）与止损/止盈（止损=近 10 日最低 −0.5%，止盈=2R），点「加入持仓」直接进交易登记。</div>
+  <div id="rvLogWf" style="font-size:12px;line-height:1.85"></div>
+</div>
+</div>
+
+<div id="viewGp" style="display:none">
+<div class="view-hero hero-cmt">
+  <div class="vh-badge"><b>04</b><small>股评</small></div>
+  <div class="vh-copy">
+    <div class="vh-kicker">多维 · 组合</div>
+    <div class="vh-title">股评</div>
+    <div class="vh-desc">自选维度做组合分析：哪些板块能跟进、板块里哪只票可买卖、买卖点在哪、主力与游资何时进出、止盈止损与持仓周期。</div>
+    <div class="vh-steps"><span>勾维度</span><span>出板块</span><span>到个股买卖点</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>① 分析维度（多选组合 · 权重固定可复算）</h2>
+  <div id="gpDims" style="margin:2px 0 6px"></div>
+  <div class="row" style="align-items:flex-end">
+    <div style="flex:0 0 26%"><label class="fld">板块数</label>
+      <input id="gpSectorN" type="number" min="1" max="60" step="1" value="6"></div>
+    <div style="flex:0 0 30%"><label class="fld">每板块股票</label>
+      <input id="gpStockN" type="number" min="1" max="100" step="1" value="2"></div>
+    <div style="flex:1;font-size:10px;color:#999;line-height:1.5;padding-bottom:3px">板块与成分取新浪，报价与外盘取腾讯，财务/公告/龙虎榜取东财</div>
+  </div>
+  <button class="mini-btn" id="gpRun" style="margin-top:8px">生成股评（真实数据 · 约 30~60 秒）</button>
+  <button class="mini-btn ghost" id="gpClear" style="margin-top:6px">清空结果</button>
+  <div id="gpProg" style="font-size:11px;color:#5f6368;margin-top:6px;line-height:1.65"></div>
+  <div id="gpLicNote" style="display:none;font-size:10.5px;color:#8e0000;margin-top:5px;line-height:1.6"></div>
+  <div style="font-size:10px;color:#999;margin-top:6px;line-height:1.6">
+    维度缺失时显式写「—」并注明不参与合成，不拿中性分冒充已分析。买区/止损/止盈由本级别中枢与买卖点推导，价位次序（止损 &lt; 买区 &lt; 止盈）由程序强制。<br>
+    <b>取样口径</b>：板块数 N = 先扫全量板块（行业 + 概念）做准入过滤，再按热度+环境预分排序取前 N，不是「先截 N 再筛」。每板块个股：合格数 ≤ 设置值全显示，&gt; 设置值只显示综合分排名靠前的；过滤原因（封板/换手/流动性/结构）逐项计数并展示。
+  </div>
+</div>
+
+<div id="gpOut"></div>
+
+  <div class="card"><h2>② 股评筛选记录（每次生成追加一条）</h2>
+        <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次「生成股评」评估到的票逐只记一条：哪天、几点、名称与代码、当时价、买区、止损、止盈。买区是区间就原样保留区间（如 26.78~27.10），加入持仓按区间中值带止损进交易登记；买点未成立的只给观察区间，止损止盈记「—」。</div>
+        <div id="rvLogGp" style="margin-top:4px"></div></div>
+
+</div><!--/viewGp-->
+
+<div id="viewLedger" style="display:none">
+<div class="view-hero hero-ledger">
+  <div class="vh-badge"><b>07</b><small>台账</small></div>
+  <div class="vh-copy">
+    <div class="vh-kicker">信号 · 战绩</div>
+    <div class="vh-title">台账</div>
+    <div class="vh-desc">每个信号入账、联网回算，把“感觉准”变成可统计的胜率与盈亏。</div>
+    <div class="vh-steps"><span>信号入账</span><span>联网回算</span><span>统计迭代</span></div>
+  </div>
+</div>
+<div class="card">
+    <h2>① 信号台账（状态由联网日线回算 · 自主进化闭环）</h2>
+    <label class="fld">从今日标的库登记一条待验证信号</label>
+    <select id="rvUniverse"></select>
+    <div class="row" style="margin-top:6px">
+      <div><label class="fld">触发价</label><input type="text" id="rvEntry"></div>
+      <div><label class="fld">止损</label><input type="text" id="rvStop"></div>
+      <div><label class="fld">目标</label><input type="text" id="rvTarget"></div>
+    </div>
+    <button class="mini-btn" id="rvAddSig">登记信号</button>
+    <button class="mini-btn ghost" id="rvSigVerify" style="margin-top:6px">联网校验全部待验证信号（按真实日线回算）</button>
+    <div id="rvSigStats" style="font-size:12px;color:#555;margin-top:8px"></div>
+    <div id="rvSigList"></div>
+    <div style="font-size:10px;color:#999;margin-top:6px">闭环：分析→登记→点「联网校验」按真实日线回算先碰目标还是先碰止损→统计胜率；<b>n≥5 显示命中率，n≥30 才调权</b>。命中/未命中也可手动改。</div>
+  </div>
+  <div class="card">
+    <h2>② 战绩统计（盈亏 / 期望值 / 分组）</h2>
+    <div id="agMem" style="font-size:12px;line-height:1.95"></div>
+    <div style="font-size:10px;color:#999;margin-top:6px">与①同一份 <code>ct_signals_v1</code>，只保留这一套验证与统计口径；导出用于备份或外部分析。</div>
+    <button class="mini-btn" id="agExport">导出信号 JSON</button>
+    <textarea id="agExportBox" style="display:none;width:100%;height:120px;margin-top:6px;font-family:monospace;font-size:10px"></textarea>
+  </div>
+</div>
+
+<div id="viewTrade" style="display:none">
+<div class="view-hero hero-trade">
+  <div class="vh-badge"><b>05</b><small>持仓</small></div>
+  <div class="vh-copy">
+    <div class="vh-kicker">仓位 · 风险</div>
+    <div class="vh-title">持仓</div>
+    <div class="vh-desc">记真实成本、刷新现价；先看浮盈与止损距离，再决定加、减、守。</div>
+    <div class="vh-steps"><span>记成本</span><span>刷新价</span><span>看风险</span></div>
+  </div>
+</div>
+<div class="card">
+    <h2>① 交易登记（买入后记录 · 本地保存）</h2>
+    <div class="row">
+      <div><label class="fld">代码 / 名称 / 拼音</label><input type="text" id="rvTdCode" placeholder="600176 / 中国巨石｜00700 / 腾讯控股｜AAPL / 苹果" autocomplete="off"></div>
+      <div><label class="fld">名称（选中后自动填）</label><input type="text" id="rvTdName" placeholder="中国巨石（也可直接输名称搜索）" autocomplete="off"></div>
+    </div>
+    <div id="rvTdSb" style="display:none;border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#fff;margin-top:6px"></div>
+    <div class="row">
+      <div><label class="fld">买入价</label><input type="text" id="rvTdPrice"></div>
+      <div><label class="fld">数量（股）</label><input type="text" id="rvTdQty" placeholder="1000"></div>
+    </div>
+    <div class="row">
+      <div><label class="fld">买入日期</label><input type="text" id="rvTdDate"></div>
+      <div><label class="fld">止损价</label><input type="text" id="rvTdStop"></div>
+    </div>
+    <label class="fld">登记理由（选填）</label>
+    <input type="text" id="rvTdNote" placeholder="例如：板块热度前三 + 回抽中枢上沿">
+    <button class="mini-btn" id="rvTdAdd">登记买入</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+      <button class="mini-btn ghost" id="rvTdQuote">拉现价刷新盈亏</button>
+      <button class="mini-btn ghost" id="rvTdExport">导出记录</button>
+      <button class="mini-btn ghost" id="rvTdAudit">按结构复核持仓</button>
+    </div>
+    <div id="rvTdAuditBox" style="display:none;font-size:11.5px;line-height:1.7;margin:6px 0 8px;padding:7px 9px;background:#fafafa;border-left:3px solid #8e0000;border-radius:4px"></div>
+    <div id="rvTdHint" style="font-size:11px;color:#5f6368;margin-bottom:6px">登记后自动按现价算浮动盈亏；每笔可「卖出 N 股」分批结算，「平仓」等于把剩余全部卖出。</div>
+    <div id="rvTdStats" style="font-size:12px;color:#333;font-weight:700;margin:6px 0"></div>
+    <div id="rvTdList" style="font-size:12px;line-height:1.9"></div>
+</div>
+
+<div class="card">
+  <h2>② 自动巡检（周一到周五 · 可配置）</h2>
+  <div style="font-size:11px;color:#666;line-height:1.7">到点自动拉现价 + 强制刷新日线，重算每笔的「第几天 / 还剩几天」，有该走的直接列在下面。默认每 30 分钟、只在周一到周五的交易时段（9:30-11:30 / 13:00-15:00）跑。<b>后台守护</b>：前台由页面定时器跑；切后台或锁屏后由系统闹钟到点唤醒页面照常跑一轮；进程被系统回收时发一条「巡检到点」通知，点开立即补跑。闹钟在开机 / 覆盖安装后按已存配置自动重排，保存过的任务不会因为重启消失——除非你改配置换掉它，或选「关闭」。</div>
+  <div class="row" style="margin-top:6px">
+    <div><label class="fld">自动巡检</label><select id="rvAutoOn"><option value="1">开启</option><option value="0">关闭</option></select></div>
+    <div><label class="fld">间隔</label><select id="rvAutoMin">
+      <option value="5">5 分钟</option><option value="10">10 分钟</option><option value="15">15 分钟</option>
+      <option value="20">20 分钟</option><option value="30">30 分钟（默认）</option><option value="45">45 分钟</option>
+      <option value="60">60 分钟</option><option value="120">120 分钟</option>
+    </select></div>
+  </div>
+  <div class="row">
+    <div><label class="fld">只在周一到周五</label><select id="rvAutoWeekday"><option value="1">是</option><option value="0">否（每天都跑）</option></select></div>
+    <div><label class="fld">只在交易时段</label><select id="rvAutoSession"><option value="1">是（竞价时段）</option><option value="0">否（全天）</option></select></div>
+  </div>
+  <div id="rvAutoKeepHint" style="font-size:11px;color:#8a8a8a;line-height:1.6;margin:2px 0 6px">选「关闭」只停任务、并撤掉系统闹钟：间隔、星期、时段四组参数原样保留，重新打开直接沿用；任意一项改完即自动保存并立刻重排闹钟（按钮只是再确认一次）。</div>
+  <div id="rvAutoTask" style="font-size:11.5px;line-height:1.6;margin:0 0 6px;padding:6px 8px;background:#f7f8fa;border-radius:6px;color:#1a7f37">● 任务生效中 · 每 30 分钟</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+    <button class="mini-btn" id="rvAutoSaveBtn" style="flex:1 1 45%">保存并应用</button>
+    <button class="mini-btn ghost" id="rvAutoRunBtn" style="flex:1 1 45%">立即巡检</button>
+  </div>
+  <div id="rvAutoStat" style="font-size:11.5px;color:#5f6368;line-height:1.6">尚未巡检</div>
+  <div id="rvAutoBanner" style="display:none;margin-top:6px"></div>
+</div>
+
+</div>
+
+<div id="viewSettings" style="display:none">
+
+  <div class="sub-head"><button class="sub-back" data-back="more">← 返回更多</button><span class="more-note" style="margin:0">设置 · 改口径前先看清影响</span></div>
+
+  <div class="view-hero hero-settings">
+    <div class="vh-badge"><b>设</b><small>设置</small></div>
+    <div class="vh-copy">
+      <div class="vh-kicker">参数 · 口径</div>
+      <div class="vh-title">设置</div>
+      <div class="vh-desc">授权、数据源、原文口径和文档阅读都收在这里；改口径前先看清影响。</div>
+      <div class="vh-steps"><span>授权</span><span>数据源</span><span>原文口径</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⓪ 授权与激活</h2>
+    <div id="licState" style="font-size:12px;color:#333;font-weight:700;margin-bottom:6px">读取中…</div>
+    <div id="licMatrix" class="lic-matrix"></div>
+    <div id="licQuota" style="font-size:10px;color:#5f6368;line-height:1.7;margin-bottom:6px"></div>
+    <div style="font-size:11px;color:#5f6368;margin-bottom:4px">本机机器码（发给软件方换授权码）：</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input type="text" id="licMachine" readonly style="flex:1;font-family:monospace;letter-spacing:1px">
+      <button class="mini-btn ghost" id="licCopy" style="flex:0 0 30%;margin:0">复制</button>
+    </div>
+    <label class="fld">授权码</label>
+    <input type="text" id="licCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXXX" autocomplete="off" autocapitalize="characters">
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="mini-btn" id="licAct" style="flex:1;margin:0">激活</button>
+      <button class="mini-btn ghost" id="licClear" style="flex:1;margin:0">清除授权</button>
+    </div>
+    <div id="licHint" style="font-size:10px;color:#8a8a8a;margin-top:6px;line-height:1.7"></div>
+  </div>
+
+  <div class="card">
+    <h2>① 数据源与备用线路</h2>
+    <div style="font-size:11px;color:#5f6368;line-height:1.75;margin-bottom:4px">
+      在线行情按 <b>新浪 → 东财 → 腾讯 → 通达信 MCP（可选）</b> 的顺序自动兜底，任一路失败自动切下一路；
+      东财按 IP 限流，失败后自动冷却 10 分钟；全部失败才会报错，不会用假数据顶上。
+    </div>
+    <label class="fld">MCP 地址</label>
+    <input type="text" id="mcpUrl" placeholder="https://mcp.tdx.com.cn:3001/mcp" autocomplete="off">
+    <label class="fld">API Key（通达信会员中心创建，格式 TDX:xxxxxx）</label>
+    <input type="text" id="mcpKey" placeholder="TDX:你的密钥" autocomplete="off">
+    <div class="row">
+      <div><label class="fld">工具名</label><input type="text" id="mcpTool" placeholder="tdx_wenda_quotes" autocomplete="off"></div>
+      <div style="flex:0 0 36%"><label class="fld">启用</label>
+        <select id="mcpOn"><option value="0">不用</option><option value="1">作为兜底源</option></select></div>
+    </div>
+    <label class="fld">参数模板（占位符 {code} / {tssymbol} / {period} / {count}）</label>
+    <input type="text" id="mcpTpl" placeholder='{"symbol":{tssymbol},"period":{period},"count":{count}}' autocomplete="off">
+    <div style="display:flex;gap:8px;margin-top:7px">
+      <button class="mini-btn" id="mcpTestBtn" style="flex:1">测试连接</button>
+      <button class="mini-btn ghost" id="mcpSaveBtn" style="flex:1">保存配置</button>
+    </div>
+    <div id="mcpHint" style="font-size:10px;color:#888;margin-top:5px;line-height:1.5"></div>
+    <div style="font-size:10px;color:#8a8a8a;margin-top:4px;line-height:1.6">
+      MCP 属积分计费服务，单次约 1~2 积分，查询失败不扣分；不填 Key 完全不启用，不产生任何消耗。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>③ 定时提醒（到点发通知，点击即跑）</h2>
+    <div class="row">
+      <div><label class="fld">盘前提醒 HH:MM</label><input type="text" id="agPre" value="08:30"></div>
+      <div><label class="fld">收盘复盘 HH:MM</label><input type="text" id="agPost" value="15:30"></div>
+    </div>
+    <div id="agAlarmChips">
+      <span class="chip on" data-a="pre">盘前开启</span>
+      <span class="chip on" data-a="post">收盘开启</span>
+    </div>
+    <button class="mini-btn" id="agSaveAlarm">保存并注册系统闹钟</button>
+    <div id="agAlarmHint" style="font-size:11px;color:#666;margin-top:6px"></div>
+    <div class="more-note">Android 后台限制下没有常驻扫描：闹钟到点只发通知，点通知后回到「选股」跑一次自选池扫描。</div>
+  </div>
+
+  <div class="card">
+    <h2>④ 原文口径（v1.60.201）</h2>
+    <div style="font-size:11px;color:#5f6368;line-height:1.75;margin-bottom:4px">
+      原文没给的阈值集中在这里，改完下一次分析生效。默认面积比 0.70、变慢 0.80、回抽 3 根收盘。
+    </div>
+    <div class="row">
+      <div><label class="fld">强背驰面积比（分级线，不参与判定）</label><input type="number" id="cfgMacd" step="0.05" min="0.30" max="1.20" placeholder="0.70"></div>
+      <div><label class="fld">变慢比（诊断）</label><input type="number" id="cfgSlow" step="0.05" min="0.30" max="1.20" placeholder="0.80"></div>
+      <div><label class="fld">回抽收盘根数</label><input type="number" id="cfgReenter" step="1" min="1" max="10" placeholder="3"></div>
+    </div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:11px;color:#5f6368;margin-top:6px">
+      <input type="checkbox" id="cfgPivotStrict" style="width:auto">
+      严格中枢（单位=次级别走势类型；需次级别数据，可能明显改变结论，默认不开）
+    </label>
+    <div style="display:flex;gap:8px;margin-top:7px">
+      <button class="mini-btn" id="cfgSaveBtn" style="flex:1">保存阈值</button>
+      <button class="mini-btn ghost" id="cfgResetBtn" style="flex:1">恢复默认</button>
+    </div>
+    <div id="cfgHint" style="font-size:10px;color:#8a8a8a;margin-top:5px;line-height:1.6"></div>
+    <hr style="border:none;border-top:1px dashed #e3e8f0;margin:12px 0 8px">
+    <div style="font-size:12px;color:#1a56a0;font-weight:600">拉取根数（按周期，留空=自动）</div>
+    <div style="font-size:10px;color:#8a8a8a;line-height:1.6;margin-top:3px">
+      只影响在线行情拉多少根。不填就按当前默认：日线 2400→1500→1023→600 逐档补拉、分钟 1023、月线 300、季线 600、年线 1000、周线按日线÷5 合成。
+      分析页顶部「拉取根数」填了数字，仍临时覆盖这里的设置。
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:7px">
+      <div><label class="fld">年线</label><input class="klcnt" data-lv="年线" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">季线</label><input class="klcnt" data-lv="季线" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">月线</label><input class="klcnt" data-lv="月线" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">周线</label><input class="klcnt" data-lv="周线" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">日线</label><input class="klcnt" data-lv="日线" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">60 分钟</label><input class="klcnt" data-lv="60分钟" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">30 分钟</label><input class="klcnt" data-lv="30分钟" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">15 分钟</label><input class="klcnt" data-lv="15分钟" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">5 分钟</label><input class="klcnt" data-lv="5分钟" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+      <div><label class="fld">1 分钟</label><input class="klcnt" data-lv="1分钟" type="number" min="60" max="5000" step="1" placeholder="自动"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:7px">
+      <button class="mini-btn" id="klCntSaveBtn" style="flex:1">保存根数</button>
+      <button class="mini-btn ghost" id="klCntResetBtn" style="flex:1">全部恢复自动</button>
+    </div>
+    <div id="klCntHint" style="font-size:10px;color:#8a8a8a;margin-top:5px;line-height:1.6"></div>
+  </div>
+
+  <div class="card">
+    <h2>④′ 数据体检阈值（证据充分度怎么算）</h2>
+    <div style="font-size:10px;color:#8a8a8a;line-height:1.6;margin-top:3px">
+      结果卡顶部那条「数据体检」按这些阈值判「充分 / 勉强 / 不足」。<b>留空＝按级别默认</b>：日线 120 根 / 周线 100 / 月线 48 / 季线 24 / 年线 20 / 分钟级 300 根（笔数与时效同步分档），填了才覆盖该级别。
+      改小了会把次品数据也报成充分，改大了会天天报不足；换市场（港股/美股）或换数据源时才需要动。
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:7px">
+      <div><label class="fld">最少 K 线根数</label><input class="hcfg" data-k="min_bars" type="number" min="30" max="3000" step="10" placeholder="120"></div>
+      <div><label class="fld">最少笔数</label><input class="hcfg" data-k="min_pens" type="number" min="3" max="50" step="1" placeholder="5"></div>
+      <div><label class="fld">充分档笔数</label><input class="hcfg" data-k="strong_pens" type="number" min="5" max="80" step="1" placeholder="9"></div>
+      <div><label class="fld">时效天数</label><input class="hcfg" data-k="lag_days" type="number" min="1" max="60" step="1" placeholder="10"></div>
+      <div><label class="fld">日线缺口门限（天）</label><input class="hcfg" data-k="gap_d" type="number" min="5" max="60" step="1" placeholder="14"></div>
+      <div><label class="fld">周线缺口门限（天）</label><input class="hcfg" data-k="gap_w" type="number" min="8" max="120" step="1" placeholder="21"></div>
+      <div><label class="fld">月线缺口门限（天）</label><input class="hcfg" data-k="gap_m" type="number" min="30" max="400" step="5" placeholder="70"></div>
+      <div><label class="fld">缺口处数上限</label><input class="hcfg" data-k="gap_max" type="number" min="0" max="10" step="1" placeholder="2"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:7px">
+      <button class="mini-btn" id="hCfgSaveBtn" style="flex:1">保存阈值</button>
+      <button class="mini-btn ghost" id="hCfgResetBtn" style="flex:1">恢复默认</button>
+    </div>
+    <div id="hCfgHint" style="font-size:10px;color:#8a8a8a;margin-top:5px;line-height:1.6"></div>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 文档阅读</h2>
+    <button class="mini-btn" onclick="openDocReader()">打开文档阅读 · PDF / Word / PPT / Excel / 文本</button>
+    <div class="hintbox" style="margin-top:6px">
+      离线解析本地文档（PDF/Word/PPT/Excel/TXT/Markdown），可在阅读页直接对照缠论结构做笔记，不上传服务器。
+    </div>
+  </div>
+
+  <div class="card" id="aboutCard">
+    <h2>⑥ 关于</h2>
+    <div style="font-size:11px;color:#5f6368;line-height:1.9">
+
+<span style="color:#8e0000">v1.60.369 <b>空 catch 不再静默 + 触控 30px + 无信号归因</b>：95 处空 catch 接入诊断环，存储写入回读校验，设置页可看异常；战法展开 25→30px、chip 26→32px；段中枢 <2 座直接写「未构成趋势」；失败按网络/接口/格式/引擎分型。</span>
+
+<span style="color:#8e0000">v1.60.370 <b>股票名自动补全：记录不再只显示代码</b>：扫描只给数字代码时，记录名留空被写成代码；本版加三层名称层（本地缓存 / 内置 40 只+标的池+持仓 / 腾讯 smartbox 在线兜底），老记录渲染即补名并回写，未知代码每轮最多 6 只、650ms 间隔，取不到不乱猜。</span>
+
+<span style="color:#8e0000">v1.60.368 <b>关掉「自动配级别」拉不到数据（lower is not defined）</b>：单级别在线入口回填次级别时把 <b>lowerLevel: lower &amp;&amp; low.level</b> 写成了一个不存在的变量名，而这条分支只有在「自动配级别」<b>关掉</b>时才走——所以行情已经拉到、屏幕上却只有一句 <b>lower is not defined</b>。改为 <b>low &amp;&amp; low.level</b>；页面用例补一条真跑：关勾选 + 601398 真实 460 根日线 / 1,023 根 30 分钟注入 → 拉取成功、次级别 30 分钟 1,023 根、分析 23,396 字符、0 报错。</span>
+
+<span style="color:#8e0000">v1.60.367 <b>笔中枢两口径并报 + 判定基准单一</b>：笔中枢延伸一直有两把尺子——影线擦到即延伸（wick）与笔内 ≥3 根收盘落区间（close_confirm）。129 只真实标的一个算 557 座、一个算 743 座，页面此前只给一个数字，同一个「笔中枢 5 座」在两处含义不同。本版把两个数字同时给（展示几座 / 判定几座 / 差多少），并钉死<b>凡作判定（背驰回退 / 区间套 / 买卖点派生）一律用 close_confirm</b>，与段中枢同一把尺子；两口径差 ≥30% 的标的（129 只里 67 只）直接提示「本级笔中枢不稳，次级别参考要打折」。</span>
+
+<span style="color:#8e0000">v1.60.366 <b>判据同源 + 区间套自动下钻 + 中阴可判</b>：① 背驰回落笔中枢时不再把候选写成本级别「趋势背驰」——129 只真实数据里 35 只 / 56 条「走势盘整却标趋势背驰」的矛盾清零，候选改标「次级别趋势背驰（笔中枢回退）」，分析卡新增「判据同源对账」（走势中枢 / 背驰中枢 / 是否回落 / 矛盾条数）。② 笔中枢回退先用第 20 课「≥3 根收盘落区间」口径重算再配对，所用口径写进卡面。③ 单级别分析自动挂一档次级别（样例与在线两路），次级别窗口内 / 外候选分开报，窗口外标「超窗未验证」；中阴不再恒「不可判定」（3 只真实标的 2 none / 1 中阴）。</span>
+
+<span style="color:#8e0000">v1.60.365 <b>分钟级日期按「日期+时间」比 + 近似命中不压真极值</b>：30 分钟一天 8 根，上一版自检把日期压到 10 位，同一天不同时段被当成同一个端点——报「一致」而其实差两根（sz000858 一买真极值 68.87 在 10:00，容差内 10:30 的 68.91 顶替了它）。落点改为<b>价差最小者胜、价差相同再取离区间末端最近</b>，自检改用<b>完整日期串</b>。20 只真实 30 分钟（各 1,023 根）候选日期落在笔端点 <b>25/25</b>（修前 23/25、天粒度假通过 1 例→0）；109 只日线仍 <b>142/142</b>。</span>
+
+<span style="color:#8e0000">v1.60.364 <b>信号日期与笔端点同源 + 同价并列口径统一</b>：上一版把笔端点日期改到「极值那根原始K」后，候选日期还在用 v258 的老办法「在笔区间里找同价、<b>取最先命中</b>」——同一价位连续两根时，笔端点取的是<b>离区间末端最近</b>那根，候选取的是最先那根，等于同一个端点挂两个日期。109 只真实日线实测 <b>6 例</b>（600019 一买候选 06-08 / 笔端点 06-09 等）。本版统一为「同价并列取离区间末端最近」，与笔端点对齐同一口径：<b>142 个带价候选 142/142</b> 的「日期 + 价格」落在同一个笔端点、日期 <b>142/142</b> 落在当日 K 区间内；（线段端点、中枢越界同轮自审均 0 不符，明细见 v1.60.364 日志③。）分析卡新增「信号日期自检」块。</span>
+
+<span style="color:#8e0000">v1.60.363 <b>笔端点日期对齐极值日 + 周线标签修时区：端点日期不再取合并组首，改为极值那根原始K（原值留 *_decl），周线改本地日期拼接；109 只日线 6,962 端点对齐后 0 不符。<b>① 毛病</b>：端点日期与价格不同一根；<b>② 改法</b>：alignFractalDatesToExtreme 在 buildPens 前跑；<b>③ 验证</b>：对齐 0 不符、142 候选日期不变；<b>④ 边界</b>：同价并列取离原下标最近。全文见 docs/changelog/v1.60.363.md。</span>
+
+<span style="color:#8e0000">v1.60.362 <b>复核配置加「测试连接」：先证明连得上，再谈复核</b>：配好地址 / Key / 模型后点一下，真发一条 8 token 的 ping，把三件事分开验——<b>200</b> 显示「连接成功 · HTTP 200 · 耗时 · 模型回话」，才算三件事都对；<b>401/403</b> = Key 无效或无权限；<b>404</b> = 模型 ID / 接入点不对；<b>429</b> = 限流；<b>12 秒无响应</b> = 地址不通。失败时同时给<b>错误原文</b>前 220 字，不用靠猜。测试只探活、<b>不写配置</b>，成功后再点「保存复核配置」。</span>
+
+<span style="color:#8e0000">v1.60.361 <b>内置模型加「火山引擎 · 火山方舟（豆包）」</b>：模型下拉新增分组 doubao-seed-2-1-pro / 2-1-lite / 2-1-turbo / 2-0-lite（LTS） / doubao-seed-evolving，自带默认端点 https://ark.cn-beijing.volces.com/api/v3/chat/completions，选中即填；Key 用方舟控制台的 ARK_API_KEY；自建接入点 ID（ep-…）走「自定义 / 中转专用」。复核与副驾共用。…（全文见 docs/changelog）</span>
+
+<span style="color:#8e0000">v1.60.360 <b>巡检状态行「保存后是什么样，重开就还是什么样」</b>：拼装收成 holdAutoSavedLine()，口径｜上次巡检｜下次（绝对时刻+倒计时）｜守护方式四段固定，保存/切页/重开/唤醒/每 30 秒刷新全走它，瞬时态只追加后缀。…（全文见 docs/changelog）</span>
+
+<span style="color:#8e0000">v1.60.359 <b>全部定时任务「后台真跑 + 保存后一直有效」</b>：战法任务/流水线状态改 nvSet/nvGet 双写并由副本回填；WfTickReceiver 链式闹钟到点唤醒，被回收则通知补跑；开机与覆盖安装自动重排。…（全文见 docs/changelog）</span>
+
+<span style="color:#8e0000">v1.60.358 <b>持仓自动巡检「关闭即保留」+ 巡检设置改完即存 + 原生镜像补齐：修掉三个真实丢法（下拉不落盘、关闭态清掉整行、两个 key 未进 __nvSyncAll 镜像）。全文见 docs/changelog/v1.60.358.md。</span>
+
+<span style="color:#8e0000">v1.60.357 <b>战法信号有效期窗口（近 3 日）+ 战法 9/24 口径修正：WIN_BACK=3 统一包裹 evalW1—evalW26，末根不成立回退 1—3 根重判，打 back/sigDate/windowed。全文见 docs/changelog/v1.60.357.md。</span>
+
+<span style="color:#8e0000">v1.60.356 <b>（上一版）战法 9/12/16 真实数据复核修正 + 控件美化 v3：战法12 数据不足 380 根直接标「数据不足」，筑底改 0 轴踩线不破。全文见 docs/changelog/v1.60.356.md。</span>
+
+<span style="color:#8e0000">v1.60.355 <b>（上一版）战法 23—26 按书页复核修正 + 控件统一美化 v2 + 指南 ㉔ 界面操作</b>：按 P85—P99 收紧 w23 间隔到 3—7 天、w26 改双阳合计 ≥2 倍，全文见 docs/changelog/v1.60.355.md。</span>
+<span style="color:#8e0000">v1.60.354 （上一版）<b>战法 23—26 四个书本战法（共 26 个）+ 洗盘缩量口径收紧</b>：按书 P85—P99 新增 w23—w26，时刻表扩到 9 行，全文见 docs/changelog/v1.60.354.md。</span>
+
+<span style="color:#8e0000">v1.60.353 <b>战法 17—22 六个书本战法 + 战法10 严格按书页删非书页步骤</b>：新增 w17—w22 与 14:55 内置任务，全文见 docs/changelog/v1.60.353.md。</span>
+
+<span style="color:#8e0000">v1.60.352 <b>战法15 情绪周期·龙头剖析 + 战法16 蚂蚁上树 + 内置时刻表</b>（上一版）：按书 P43—P61 新增 w15（九阶段定性圆环落成上证日线的量价代理，判定顺序 9→…→2 命中即止）与 w16（10 步：寻底→缩量→5 连小阳→收复失地→放量大阳→突破 10 日线→回调加仓→走软减仓）；战法页新增「情绪周期」面板与时刻表，分时段操作全部内置成定时任务（只可关不可删）。明细见 changelog。</span>
+
+<span style="color:#8e0000">v1.60.351 <b>战法10 按书页 P23—P24 重做 + 战法指南 ⑳</b>：书页四条（涨幅 3%~5%、量比 ≥5、流通股 ≤10 亿股、外盘>内盘）回硬判主链；9:15 试盘 / 9:25 高开 / 机构特征降为扩展口径；补「题材形态优中选优」「分仓买入」两步；指南 ⑳ 7 节。  版本：<b>Chan-Theory v1.60.370</b>（versionCode 554）</span>
+      包名：com.chantheory.app · minSdk 24 / target 34<br>
+开发者：<b>情殇</b>（独立开发 · 引擎/页面/验收全部自研自测）<br>
+      签名 SHA-256：c08656ac25631d5a06b461d898e6c3e22795dbcfb66a4f1bb86dcb03e157fa91<br>
+      数据来源：新浪 / 东财 / 腾讯（免费公开接口，失败自动切换）· 通达信 MCP（用户自填 Key）
+    </div>
+    <details class="analysis-detail" id="changelog">
+      <summary>本版修复日志（点击展开；历史版本已按版本归档为文件，App 内只显示当前版本）</summary>
+      <div style="font-size:11px;color:#5f6368;line-height:1.9">
+                                    <span style="color:#8e0000">v1.60.369 <b>① 毛病</b>：空 catch 静默、写失败仍提示已保存、触控 25–26px、断链只写“等次级别”。<b>② 改法</b>：__diag 60 条 + setItem 回读 + 触控 30–32px + seg_pivots 归因 + 失败四类 + alert 改 toast。<b>③ 验证</b>：13/13、8 视图 smallTap 116→0、回归 EXIT=0、包检全绿。<b>④ 边界</b>：诊断环仅本次运行，引擎判据零改动。</span>
+
+<span style="color:#8e0000">v1.60.368 <b>① 毛病</b>：关掉「自动配级别」后点「拉取行情并分析」，提示 <b>拉取失败：lower is not defined</b>——K 线其实已经拉下来了，挂在回填次级别那一步。<b>② 改法</b>：app.js 单级别在线入口 <b>lowerLevel: lower &amp;&amp; low.level</b> → <b>low &amp;&amp; low.level</b>（该分支只在自动配级别关闭时执行，所以勾选开着永远看不到这个错）。<b>③ 验证</b>：tools/_v368_off.js 用真实 K 线替掉网络真跑该路径——拉取成功 460 根（日线）· 次级别 30分钟 1,023 根，分析 23,396 字符、pageerror 0；v366 页面套件 24 例与 31 套件全量回归不变。<b>④ 边界</b>：本次只修这一处变量名，单级别路径的其余行为（是否自动挂次级别、拉不到时如实标「未接次级别」）不变。</span>
+
+<span style="color:#8e0000">v1.60.367 <b>① 毛病</b>：笔中枢延伸口径两套并存，界面只显示一个数字，同一个「笔中枢 N 座」在不同块里含义不同；判次级别时用的哪套也没落盘，回退块还要临时重建一次中枢。<b>② 改法</b>：chan.js 加 <b>pen_pivot_caliber</b>（display_rule / judge_rule / n / cc_n / diff / ratio / sensitive），判定基准固定 close_confirm；回退块直接复用同一份 close_confirm 中枢（pivotsCCmp），不再临时重建；cards.js 分析卡加「笔中枢口径」块，差额与敏感度直接写给用户；PIVOT_EXTEND_RULE 改为「段/笔同一把尺子」。<b>③ 验证</b>：129 只真实（109 日线 + 20 个 30 分钟）展示 557 座 vs 判定 743 座（+186 / +33.4%）；几何 0 违例（零宽 0 / 9 段未升级 0 / 口径缺失 0）；只换判定口径时候选 187→174、带价出手 6→5，仅 9/129 只候选数变化；敏感度 ≥30% 的 67 只；页面 23 例 0 FAIL；31 套件 ALL TESTS EXIT=0。<b>④ 边界</b>：两口径差是「影线算不算重回」的取舍，本版不强行统一展示口径，只保证判定只有一个基准并逐屏披露差额；差 ≥30% 的标的次级别数量只作参考。</span>
+
+                                    <span style="color:#8e0000">v1.60.366 <b>① 毛病</b>：上一版审计（129 标的 / 4,655 笔）查出判据不同源——<b>走势判</b>盘整、<b>背驰</b>却按段口径前方 2 座中枢标「本级别趋势背驰」，35 只 / 56 条候选自相矛盾；笔中枢回退用 wick 口径，影线擦区间就把趋势前半段吞成一座中枢（557→743 座，+33.4%）；区间套 177/177 空转（未自动挂次级别）。<b>② 改法</b>：新增 annotateDivSameSource——回落笔中枢时候选改标「次级别××（笔中枢回退）」，走势与背驰同一套中枢才有"本级别"字样；回退前先用「笔内 ≥3 根收盘落区间」重建笔中枢配对，扫不出才退 wick，口径写进卡面；单级别分析自动挂一档次级别（样例与在线两路），窗口内/外分报，窗口外标「超窗未验证」。<b>③ 验证</b>：矛盾 <b>56→0</b>；20 只真实 30 分钟 + 真实 5 分钟，33 条候选里 10 条落窗口内、15 条拿到次级别证据、0 条误标本级别趋势背驰；页面 22 例 0 FAIL；回归 EXIT=0。<b>④ 边界</b>：次级别只有 1,023 根（30m≈6 个月 / 5m≈1 个月），历史候选仍标「超窗」，属取数长度限制，不当已验证。</span>
+
+            <span style="color:#8e0000">v1.60.365 <b>① 毛病</b>：v364 自检用 slice(0,10) 建键，分钟级同一天 8 根 30m 互相顶替——<b>报一致而其实差两根</b>；候选落点用相对容差（≈0.055）扫极值，容差内 68.91 与真极值 68.87 同权，降序扫描让 10:30 胜出。<b>② 改法</b>：hitAt 改「先比价差、价差最小者胜，价差相同再取离区间末端最近」，全超容差才退回原「任一侧命中」；自检键改完整日期串，分钟级写明「同一天不同时段不是同一个端点」。<b>③ 验证</b>：20 只真实 30 分钟（20,460 根 / 1,174 笔）带价候选 <b>25/25</b>（修前 23/25、假通过 1→<b>0</b>）、端点日期即该方向极值 0 不符；109 只日线 <b>142/142</b>，v364 的 6 例不回退。<b>④ 边界</b>：价差在容差内仍算命中，否则插针会让候选判成「无落点」；价差并列取离末端最近者，属口径选择。</span>
+
+            <span style="color:#8e0000">v1.60.364 <b>① 毛病</b>：<b>a</b> 笔端点日期（v363 已对齐到极值那根）与候选日期仍是两套算法——候选按 v258 在笔区间里扫同价、<b>取最先命中</b>，同价并列时与笔端点的「取离末端最近」打架，同一个端点出现两个日期（如 600019 一买候选 06-08 / 笔端点 06-09）；<b>b</b> 候选日期早一天，图上标点、区间套窗口右端、失效价复查都跟着早一天；<b>c</b> 观察类候选（无价）日期来源不统一，无法用一句话说清「这个信号在哪根K上」。<b>② 改法</b>：chan.js <b>annotateCandDates</b> 的 hitAt 改为<b>反向扫描</b>（从区间末端往前找），多单仍取低点、空单仍取高点，同价并列一律取离末端最近那根——与 alignFractalDatesToExtreme 口径一致；cards.js 分析卡新增「<b>信号日期自检</b>」块，把「带价候选 N/M 的日期+价格落在同一个笔端点」直接写给用户看，不符时列前三例。价格、笔序、买卖点判定一律不动。<b>③ 验证</b>：109 只真实前复权日线（3,481 笔 / 571 段 / 424 中枢 / 142 候选）——带价候选日期落在笔端点 <b>142/142</b>（修前 6 例不符）、价格落在当日 K 区间 <b>142/142</b>、笔端点价 vs 当日极值 <b>0</b> 不符、线段端点 <b>571/571</b> 同时是笔端点、中枢 ZG/ZD 越界 <b>0</b>；页面真跑 601398 出现「信号日期自检 2/2」、pageerror 0。<b>④ 边界</b>：无价观察候选（三卖观察 / 中枢破位观察）仍按「触发日」保留，不替它挑落点；同价并列跨越多根（一字板/连续同低）时取最靠近末端者，属口径选择。</span>
+
+            <span style="color:#8e0000">v1.60.363 <b>① 毛病</b>：笔端点日期取的是合并组首那根，与端点价那根不是同一根 K；周线用 toISOString 把周一退成周日。<b>② 改法</b>：alignFractalDatesToExtreme 在 buildPens 之前跑（原日期留 *_decl），周线标签改本地年月日拼接。<b>③ 验证</b>：109 只日线 6,962 端点对齐后 0 不符，142 个带价候选日期不变，周线轴全为周一。<b>④ 边界</b>：同价并列取离原下标最近；该区间无同价 K 时保留原日期并标 unresolved。旧文摘：端点日期对齐极值日 + 周线标签修时区，全文见 docs/changelog/v1.60.363.md。</span>
+
+<span style="color:#8e0000">v1.60.362 <b>① 毛病</b>：v361 加了方舟 5 个模型，但填完地址 / Key / 模型后没有任何办法知道「到底连不连得上」，只能等真跑复核时失败，且失败只回一句笼统报错，分不清是 Key 错、模型 ID 错还是地址不通。<b>② 改法</b>：evo.js 加 testConn()——读三字段、校验 https 与非空、POST 一条 max_tokens=8 / stream=false 的 ping、12 秒 AbortController 超时；errClass(status) 把 401·403 / 404 / 429 / 400 / 5xx 分别翻译成可执行结论；成功显示状态码 + 耗时 + 模型回复，失败显示状态码 + 结论 + 原文前 220 字；结果行换行显示（<br> + pre-wrap）。index.html 把「保存复核配置」与「测试连接」并排，下方新增结果行 evoTestOut。<b>③ 验证</b>：node tools/_v362_test.js 17 组全 PASS、pageerror 0——参数缺失 / 非 https / 空 Key 三种前置拦截、200 成功文案、请求体（model·max_tokens=8·stream=false·Bearer）、401·404·429 归类与原文、挂起时按钮不误恢复、点测试不落盘；另用<b>真实网络</b>对 ark.cn-beijing.volces.com 发无 Key 请求，实收 <b>HTTP 401 AuthenticationError</b>，证明端点存活且归类与真实响应一致。<b>④ 边界</b>：探活只证明鉴权 / 路由 / 模型名可解析，不证明答案质量；每次点击产生极少量计费 token。</span>
+
+<span style="color:#8e0000">v1.60.361 <b>① 毛病</b>：内置模型配置只有 OpenAI / DeepSeek / 通义 / Kimi / 智谱，没有火山引擎。<b>② 改法</b>：<b>index.html</b> 的 <b>evoModelSel</b> 加分组「火山引擎 · 火山方舟（豆包）」5 个模型（2-1-pro / 2-1-lite / 2-1-turbo / 2-0-lite LTS / seed-evolving），每个都带 <b>ark.cn-beijing.volces.com/api/v3/chat/completions</b>；下拉下方写清 Key 用 ARK_API_KEY、自建接入点 ep-… 走「自定义 / 中转专用」。不用改 JS：onModelSelect 按 data-url 带端点、syncModelSelect 按 value 回显，optgroup 天然兼容；复核与副驾共用同一份 K_CFG。<b>③ 验证</b>：Playwright 真跑 17 组断言——分组与 5 个模型在、5 个端点全等于方舟地址、选中 pro 后模型名与地址同时填入、保存后刷新仍回显、选自定义地址不被改写、切 lite 端点跟着换；pageerror 0。<b>④ 边界</b>：先用方舟控制台开通该模型并拿到 Key，否则会返回鉴权/未开通错误，原文会显示在复核结果里。</span>
+
+<span style="color:#8e0000">v1.60.360 <b>① 毛病</b>：保存后是完整整句，杀进程重开缩成半句。<b>② 根</b>：保存与启动各拼一套模板，巡检跑完 / 跳过 / 失败又整行覆盖。<b>③ 改法</b>：一个 holdAutoSavedLine() 出整句，holdAutoSay() 只加后缀，tick 每 30 秒重画（结论 5 分钟收起），副本读回时回填本地。<b>④ 验收</b>：_v360_stat_test.js 17 组，含「保存后 vs reload 逐字比对」「只留原生副本」「关闭后重开」。</span>
+
+<span style="color:#8e0000">v1.60.359 <b>① 毛病</b>：定时任务「设了跟没设一样」——关掉/改过的时间过一会又回到内置默认；切后台或锁屏后到点不跑；任务区有时整块空白，看不出自己到底设过什么。<b>② 三条根</b>：读写只走 localStorage（进程回收即丢，丢了就重新 seed 默认）；只有页面定时器（后台被节流/锁屏即停）；任务区按「有没有跑过」渲染（没跑过就写「待跑/还没跑过」，关闭态不显示下次），没有一条「配置推出来的下一次」。<b>③ 改法</b>：7 个任务 key 双写原生 + 挂 __nvSyncAll + 副本回填；新增 WfTickReceiver 与页面 __wfBgTick/__wfOnBackground/__wfOnForeground 三个回调；wfNextAt / wfSchedState / wfAlarmPlan 三个纯函数算「下一次」与「最早唤醒」；任务条与每张卡常显「生效/停止 + 下次绝对时刻 + 守护方式」；关闭只停表、参数保留；新增「改时刻」并跳过当天已过的补跑；盘前/收盘提醒进来即显示已存配置。<b>④ 已知边界</b>：闹钟可能晚几分钟；强行停止会撤闹钟（下次打开重排）；进程被回收且通知权限被拒时，那一次只能等打开后补跑。</span>
+
+<span style="color:#8e0000">v1.60.358 <b>持仓自动巡检「关闭即保留」+ 巡检设置改完即存 + 原生镜像补齐：修掉三个真实丢法（下拉不落盘、关闭态清掉整行、两个 key 未进 __nvSyncAll 镜像）。全文见 docs/changelog/v1.60.358.md。</span>
+            <span style="color:#8e0000">v1.60.357 <b>战法信号有效期窗口（近 3 日）+ 战法 9/24 口径修正：WIN_BACK=3 统一包裹 evalW1—evalW26，末根不成立回退 1—3 根重判，打 back/sigDate/windowed。全文见 docs/changelog/v1.60.357.md。</span>
+            <span style="color:#8e0000">v1.60.356 <b>（上一版）战法 9/12/16 真实数据复核修正 + 控件美化 v3：战法12 数据不足 380 根直接标「数据不足」，筑底改 0 轴踩线不破。全文见 docs/changelog/v1.60.356.md。</span>
+            <span style="color:#8e0000">v1.60.355 <b>（上一版）① 毛病</b>：书页复核发现两处口径与原文不符——战法23「间隔 5 个交易日左右」落成 2—10 天，间隔 8~10 天的也判成立；战法26 备注「双阳成交量是前一天的两倍以上」落成「两阳取较大值」，只有一根倍量、另一根缩量的形态也算通过。界面上一批控件各写各的：输入框与下拉框圆角/边框/聚焦态不统一，数字框原生箭头抢视线，按钮没有悬停与聚焦态，战法库 26 张卡只能一路往下翻、没有搜索。 <b>② 改法</b>：wf.js 第 ④ 步窗口改 3~7 天；w26 第 ④ 步改「双阳合计 ≥2 倍 + 第二阳 ≥ 第一阳一半」，步骤名与说明同步；w25 第 ④ 步补书页原句。app.css 追加控件统一层（输入/下拉/按钮/搜索/勾选/标签，含 :hover / :focus / :disabled / :focus-visible）。…（全文见 docs/changelog 对应版本）</span>
+            <span style="color:#8e0000">v1.60.354 <b>① 毛病</b>：书 P85—P99 的四个战法（双阳定乾坤 / 三连阴涨停 / 双指标妖股标准参数版 / 双阳单阴）一个都没内置，战法库停在 22 个；w23 初版洗盘缩量只比首末量，洗盘段中间冒一根巨量也被判成「逐步缩量」，会把主力出货当洗盘。 <b>② 改法</b>：wf.js 新增 evalW23—evalW26（各 8 步）、LIST 增至 26 条、evalAll 四分支、BOOK 26、导出同步；w23 缩量改为「最多一次反弹 + 末量 &lt; 首根 85% + 任一根 ≤ 启动板量」；w24「真实阴线」按书页原意为真阴（收&lt;开，长上影阴也算），不再要求实体占振幅一半（原口径会把书页 P90 那根长上影阴判成假阴）；w25 与战法18 并存（18 用 KDJ 60,20,5，本章用默认 9,3,3）；app.js 时刻表 09:35 / 14:55 / 15:05 三个内置任务按 key 并集补入 w23/w24/w25/w…（全文见 docs/changelog 对应版本）</span>
+            <span style="color:#8e0000">v1.60.353 <b>① 毛病</b>：书 P63—P84 的六个战法（擒龙捉妖 / 双指标妖股 / SAR / 可转债三步成妖 / 量价反包 / 涨停三连阴低吸）一个都没内置，战法库停在 16 个；战法 10 里混着两条书上没有的扩展步骤（图形六条细筛、竞价流水线扩展口径），用户按书页复盘时会被扩展口径误导。 <b>② 改法</b>：wf.js 新增指标内核（emaArr / macdAt / kdjSeries(n,m1,m2) / sarSeries(step,maxAf) / chipConc 90% 集中度）与 evalW17—evalW22，LIST 增至 22 条，evalAll/BOOK/导出同步；evalW10 删掉第 5 步「图形指标细筛」与第 8 步「竞价流水线扩展口径」两条 st()，重编号 1—6，pipe 对象仍在 extra 里给流水线 C 段读；app.js 时刻表扩到 9 行、内置任务 5 个、老任务自动合并 key；index.ht…（全文见 docs/changelog 对应版本）</span>
+            <span style="color:#8e0000">v1.60.352 <b>① 毛病</b>：战法模块只到 14 个，书 P43—P61 的「战法15 龙头剖析·情绪节奏」「战法16 蚂蚁上树」完全没有；分时段操作只做了竞价三段（09:15/09:25/09:30），9:35 之后的一天（早盘、盘中、尾盘、收盘）全靠手工点，书上的「什么时间做什么」没落地；情绪周期只有文字描述，没有一个能看的当前阶段，用户只能凭感觉判断「现在是高潮还是冰点」。 <b>② 改法</b>：wf.js 新增 emotionOf（上证日线 + 池内涨跌 → 九阶段，顺序 9→8→7→6→5→4→3→1→2 命中即止）、evalW15（8 步）、evalW16（10 步），LIST 增至 16 条；app.js 增加指数日线缓存（新浪 90 根，5 分钟）、wfEmoRender 九阶段环、wfPlanRender 时刻表；wfLoadSched 种入 4 个内置任务（09:35 / 10:30 / 14:30 / 15:05，builtin 标记…（全文见 docs/changelog 对应版本）</span>    </details>
+  </div>
+</div>
+
+<div id="viewGuide" style="display:none"></div>
+<script src="guide.js"></script>
+
+<div id="viewCj" style="display:none"></div>
+<div id="viewMore" style="display:none">
+  <div class="view-hero hero-more">
+    <div class="vh-badge"><b>多</b><small>更多</small></div>
+    <div class="vh-copy">
+      <div class="vh-kicker">帮助 · 参数 · 状态</div>
+      <div class="vh-title">更多</div>
+      <div class="vh-desc">指南、3号用法、自主进化、设置和关于都收在这里；日常交易主要走前七页：分析 / 选股 / 战法 / 股评 / 持仓 / 复盘 / 台账。</div>
+      <div class="vh-steps"><span>指南</span><span>3号</span><span>进化</span><span>设置</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>常用入口</h2>
+    <div class="more-grid">
+      <button class="more-link" data-sub="guide" data-anchor="g19"><b>⑲ 完整流程</b><small>从选股到买卖点，第一次用先看这页</small></button>
+      <button class="more-link" data-sub="guide" data-anchor="g1i7"><b>① 3号怎么用</b><small>分析页点入口、自动拉取、弹面板、四段与边界</small></button>
+      <button class="more-link" data-sub="guide" data-anchor="g18"><b>⑱ 结论词典 · 固定目录</b><small>6 类结论，吸顶目录点一下直达</small></button>
+      <button class="more-link" data-sub="guide" data-anchor="g0"><b>全部知识 · 18 节</b><small>白话、定义、定理、量能、公式与四家理论</small></button>
+      <button class="more-link" data-sub="more" data-anchor="evoHome"><b>自主进化</b><small>审计、模型复核、结果打分、进化包与回滚</small></button>
+      <button class="more-link" data-sub="settings"><b>设置与关于</b><small>授权、数据源、原文阈值、版本与更新日志</small></button>
+    </div>
+  </div>
+
+  <div class="card more-jump-card" id="moreGuideNav">
+    <h2>指南 · 固定目录</h2>
+    <div class="jump-sec">
+      <div class="jump-title">⑲ 完整流程 · 9 步直达</div>
+      <div class="jump-desc">点任意一步直接跳过去；流程页顶部目录会吸住，看完可点“回流程目录”。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g19s0">0 设开关</button>
+        <button data-sub="guide" data-anchor="g19s1">1 选候选</button>
+        <button data-sub="guide" data-anchor="g19s2">2 读结果</button>
+        <button data-sub="guide" data-anchor="g19s3">3 点「分析」</button>
+        <button data-sub="guide" data-anchor="g19s4">4 看结论</button>
+        <button data-sub="guide" data-anchor="g19s5">5 多级别</button>
+        <button data-sub="guide" data-anchor="g19s6">6 仓位</button>
+        <button data-sub="guide" data-anchor="g19s7">7 记录</button>
+        <button data-sub="guide" data-anchor="g19s8">8 复盘</button>
+      </div>
+    </div>
+    <div class="jump-sec">
+      <div class="jump-title">⑱ 结论词典 · 6 类直达</div>
+      <div class="jump-desc">操作结论、公式共振、买卖点、选股命中、T+0、模块边界；同样吸顶并可返回。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g18a">① 操作结论</button>
+        <button data-sub="guide" data-anchor="g18b">② 公式共振</button>
+        <button data-sub="guide" data-anchor="g18c">③ 买卖点</button>
+        <button data-sub="guide" data-anchor="g18d">④ 选股命中</button>
+        <button data-sub="guide" data-anchor="g18e">⑤ T+0</button>
+        <button data-sub="guide" data-anchor="g18f">⑥ 模块边界</button>
+      </div>
+    </div>
+    <div class="jump-sec">
+      <div class="jump-title">全部知识 · 18 节直达</div>
+      <div class="jump-desc">白话、定义、定理、量能、公式、T+0、道氏/江恩/波浪、牛熊、位置、级别；每节顶部都有本节目录。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g0">读前白话</button>
+        <button data-sub="guide" data-anchor="g1">① 操作指南</button>
+        <button data-sub="guide" data-anchor="g2">② 形态学</button>
+        <button data-sub="guide" data-anchor="g3">③ 动力学</button>
+        <button data-sub="guide" data-anchor="g4">④ 定理买卖点</button>
+        <button data-sub="guide" data-anchor="g5">⑤ 同级别分解</button>
+        <button data-sub="guide" data-anchor="g6">⑥ 成交量</button>
+        <button data-sub="guide" data-anchor="g7">⑦ 走势必完美</button>
+        <button data-sub="guide" data-anchor="g8">⑧ 震荡与背驰</button>
+        <button data-sub="guide" data-anchor="g9">⑨ 缺口特例</button>
+        <button data-sub="guide" data-anchor="g10">⑩ 公式速查</button>
+        <button data-sub="guide" data-anchor="g11">⑪ T+0</button>
+        <button data-sub="guide" data-anchor="g12">⑫ 道氏</button>
+        <button data-sub="guide" data-anchor="g13">⑬ 江恩</button>
+        <button data-sub="guide" data-anchor="g14">⑭ 波浪</button>
+        <button data-sub="guide" data-anchor="g15">⑮ 牛熊划分</button>
+        <button data-sub="guide" data-anchor="g16">⑯ 位置测算</button>
+        <button data-sub="guide" data-anchor="g17">⑰ 级别配套</button>
+      </div>
+    </div>
+    <div class="jump-sec">
+      <div class="jump-title">⑳ 战法指南 · 26 个战法 · 7 节直达</div>
+      <div class="jump-desc">26 个书本战法怎么进、怎么读三档判定；战法10 只认书页 P23—P24 的六步（已删非书页扩展）；9:15/9:25/9:30 三节点；战法13/14 操作要点与常见误读。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g20s0">0 入口判定</button>
+        <button data-sub="guide" data-anchor="g20s1">1 26 战法表</button>
+        <button data-sub="guide" data-anchor="g20s2">2 战法10 口径</button>
+        <button data-sub="guide" data-anchor="g20s3">3 三时间段</button>
+        <button data-sub="guide" data-anchor="g20s4">4 主力521</button>
+        <button data-sub="guide" data-anchor="g20s5">5 换手捉妖</button>
+        <button data-sub="guide" data-anchor="g20s6">6 常见误读</button>
+      </div>
+    </div>
+    <div class="jump-sec">
+      <div class="jump-title">㉑ 战法15/16 · 6 节直达</div>
+      <div class="jump-desc">情绪周期九阶段怎么落到日线上、龙头剖析的浙江建投四步、蚂蚁上树十步、买点卖点与仓位梯度、内置时刻表与常见误读。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g21s0">0 入口判定</button>
+        <button data-sub="guide" data-anchor="g21s1">1 九阶段总表</button>
+        <button data-sub="guide" data-anchor="g21s2">2 浙江建投四步</button>
+        <button data-sub="guide" data-anchor="g21s3">3 蚂蚁上树十步</button>
+        <button data-sub="guide" data-anchor="g21s4">4 买卖点</button>
+        <button data-sub="guide" data-anchor="g21s5">5 时刻表与误读</button>
+      </div>
+    </div>
+    <div class="jump-sec">
+      <div class="jump-title">㉒ 战法17—22 · 6 节直达</div>
+      <div class="jump-desc">擒龙捉妖八步、双指标妖股（KDJ 改 60,20,5）、SAR 抛物线参数与红绿圆点、可转债三步成妖（手工录入）、量价反包与筹码集中度、涨停三连阴低吸落到 14:55 定时任务。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g22s0">0 擒龙捉妖</button>
+        <button data-sub="guide" data-anchor="g22s1">1 双指标妖股</button>
+        <button data-sub="guide" data-anchor="g22s2">2 SAR 抛物线</button>
+        <button data-sub="guide" data-anchor="g22s3">3 可转债三步</button>
+        <button data-sub="guide" data-anchor="g22s4">4 量价反包</button>
+        <button data-sub="guide" data-anchor="g22s5">5 三连阴 + 时刻表</button>
+      </div>
+    </div>
+    <div class="jump-sec">
+      <div class="jump-title">㉓ 战法23—26 · 4 节直达</div>
+      <div class="jump-desc">双阳定乾坤（首板倍量 + 洗盘缩量 + 二板过高）、三连阴涨停（非一字/T 字 + 三真阴缩量 + 大阳反包）、双指标妖股（默认 KDJ 9,3,3 版）、双阳单阴（站上 MA60 + 平台高点 + 双阳 5% + 单阴缩半）。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g23s0">0 双阳定乾坤</button>
+        <button data-sub="guide" data-anchor="g23s1">1 三连阴涨停</button>
+        <button data-sub="guide" data-anchor="g23s2">2 双指标妖股（标准）</button>
+        <button data-sub="guide" data-anchor="g23s3">3 双阳单阴</button>
+      </div>
+    </div>
+    <div class="jump-sec">
+      <div class="jump-title">㉔ 界面操作 · 5 节直达</div>
+      <div class="jump-desc">输入框怎么填、下拉框怎么选、按钮三档怎么区分、战法库搜索框怎么用、表格与筛选怎么配合；每个控件都写了「填什么 / 会怎样 / 填错的后果」。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g24s0">0 输入框</button>
+        <button data-sub="guide" data-anchor="g24s1">1 下拉框</button>
+        <button data-sub="guide" data-anchor="g24s2">2 按钮三档</button>
+        <button data-sub="guide" data-anchor="g24s3">3 搜索框</button>
+        <button data-sub="guide" data-anchor="g24s4">4 表格与筛选</button>
+      </div>
+    </div>
+    <div class="jump-sec">
+      <div class="jump-title">㉕—㉘ 实测分布 · 信号窗口 · 巡检设置 · 后台守护 · 全部任务 · 直达</div>
+      <div class="jump-desc">26 个战法在 109 只真实行情上多久出一次成立（五态怎么读 / 命中排行 / 0 命中的三类原因），以及「近 3 个交易日内走完也算成立」的有效期窗口口径（怎么判 / 真实数字 / 徽标怎么读 / 什么不认），还有持仓自动巡检的设置存在哪、关掉之后哪些东西仍然保留、怎么验证自己的设置真的生效，以及「切后台/锁屏还跑不跑、任务为什么一直在、真机怎么验」的后台守护口径。</div>
+      <div class="jump-grid">
+        <button data-sub="guide" data-anchor="g25s0">㉕ 五态怎么读</button>
+        <button data-sub="guide" data-anchor="g25s1">㉕ 命中排行</button>
+        <button data-sub="guide" data-anchor="g25s3">㉕ 0 命中原因</button>
+        <button data-sub="guide" data-anchor="g26s0">㉖ 只在末根判的问题</button>
+        <button data-sub="guide" data-anchor="g26s1">㉖ 回退 3 根口径</button>
+        <button data-sub="guide" data-anchor="g26s3">㉖ 徽标怎么读</button>
+        <button data-sub="guide" data-anchor="g27s0">㉗ 关了为什么回弹</button>
+        <button data-sub="guide" data-anchor="g27s1">㉗ 现在存在哪</button>
+        <button data-sub="guide" data-anchor="g27s3">㉗ 怎么验证生效</button>
+        <button data-sub="guide" data-anchor="g28s0">㉘ 后台为什么停</button>
+        <button data-sub="guide" data-anchor="g28s1">㉘ 两条腿怎么跑</button>
+        <button data-sub="guide" data-anchor="g28s3">㉘ 真机怎么验证</button>
+        <button data-sub="guide" data-anchor="g28s5">㉘ 全部任务同一套</button>
+      </div>
+    </div>
+    <div class="toc-return">
+      <button data-sub="guide" data-anchor="g25">打开实测分布</button>
+      <button data-sub="guide" data-anchor="g26">打开信号窗口</button>
+      <button data-sub="guide" data-anchor="g27">打开巡检设置</button>
+      <button data-sub="guide" data-anchor="g28">打开后台守护</button>
+      <button data-sub="guide" data-anchor="g20">打开战法指南</button>
+      <button data-sub="guide" data-anchor="g21">打开 15/16 指南</button>
+      <button data-sub="guide" data-anchor="g22">打开 17—22 指南</button>
+      <button data-sub="guide" data-anchor="g23">打开 23—26 指南</button>
+      <button data-sub="guide" data-anchor="g24">打开界面操作</button>
+      <button data-sub="guide" data-anchor="g19">打开完整流程</button>
+      <button data-sub="guide" data-anchor="g18">打开结论词典</button>
+      <a href="#moreGuideNav">↑ 回本模块</a>
+    </div>
+  </div>
+
+  <div class="card" id="evoHome">
+    <h2>自主进化 · 审计与复核 <span id="evoRuleVer" style="font-size:10px;color:#999;font-weight:400">r0</span></h2>
+    <div id="evoSummary" style="font-size:12px;line-height:1.8;color:#333">审计 0 条</div>
+    <div class="evo-actions">
+      <button class="mini-btn" id="evoReviewLast">复核最近一次</button>
+      <button class="mini-btn ghost" id="evoVerify">验证到期结果</button>
+      <button class="mini-btn ghost" id="evoProposalBtn">生成进化建议</button>
+      <button class="mini-btn ghost" id="evoExport">导出进化包</button>
+      <button class="mini-btn ghost" id="evoRollback">回滚上一版规则</button>
+    </div>
+    <div id="evoHint" style="font-size:10px;color:#8a8a8a;line-height:1.65;margin-top:5px"></div>
+    <div id="evoProposal"></div>
+
+    <details class="evo-fold" id="evoCfgBox">
+      <summary>复核配置 <span id="evoCfgState" style="font-size:10px;color:#999;font-weight:400">未配置 · 仅本地审计</span></summary>
+      <div class="evo-body">
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <div style="flex:1 1 100%"><label class="fld">模型（下拉选择，自动带出默认端点）</label>
+            <select id="evoModelSel" class="inp">
+              <option value="">选择常用模型…</option>
+              <optgroup label="火山引擎 · 火山方舟（豆包）">
+                <option value="doubao-seed-2-1-pro-260915" data-url="https://ark.cn-beijing.volces.com/api/v3/chat/completions">doubao-seed-2-1-pro · 火山方舟（Seed 2.1 Pro）</option>
+                <option value="doubao-seed-2-1-lite-260915" data-url="https://ark.cn-beijing.volces.com/api/v3/chat/completions">doubao-seed-2-1-lite · 火山方舟（Seed 2.1 Lite）</option>
+                <option value="doubao-seed-2-1-turbo-260628" data-url="https://ark.cn-beijing.volces.com/api/v3/chat/completions">doubao-seed-2-1-turbo · 火山方舟（Seed 2.1 Turbo）</option>
+                <option value="doubao-seed-2-0-lite-260428" data-url="https://ark.cn-beijing.volces.com/api/v3/chat/completions">doubao-seed-2-0-lite · 火山方舟（Seed 2.0 Lite · LTS）</option>
+                <option value="doubao-seed-evolving" data-url="https://ark.cn-beijing.volces.com/api/v3/chat/completions">doubao-seed-evolving · 火山方舟（快速迭代）</option>
+              </optgroup>
+              <option value="gpt-4o-mini" data-url="https://api.openai.com/v1/chat/completions">gpt-4o-mini · OpenAI</option>              <option value="gpt-4o" data-url="https://api.openai.com/v1/chat/completions">gpt-4o · OpenAI</option>
+              <option value="deepseek-chat" data-url="https://api.deepseek.com/v1/chat/completions">deepseek-chat · DeepSeek</option>
+              <option value="deepseek-reasoner" data-url="https://api.deepseek.com/v1/chat/completions">deepseek-reasoner · DeepSeek</option>
+              <option value="qwen-plus" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions">qwen-plus · 通义千问</option>
+              <option value="qwen-max" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions">qwen-max · 通义千问</option>
+              <option value="moonshot-v1-8k" data-url="https://api.moonshot.cn/v1/chat/completions">moonshot-v1-8k · Kimi</option>
+              <option value="glm-4-flash" data-url="https://open.bigmodel.cn/api/paas/v4/chat/completions">glm-4-flash · 智谱</option>
+              <option value="glm-4-plus" data-url="https://open.bigmodel.cn/api/paas/v4/chat/completions">glm-4-plus · 智谱</option>
+              <option value="__custom">自定义 / 中转专用（不改地址）</option>
+            </select>
+            <div style="font-size:10px;color:#8a8a8a;line-height:1.65;margin-top:4px">方舟接口：<b>https://ark.cn-beijing.volces.com/api/v3/chat/completions</b>；Key 填 <b>ARK_API_KEY</b>；自建<b>接入点 ep-…</b> 走下面「自定义模型名」，地址不变。</div>
+            <div id="evoModelCustom" style="display:none">
+              <label class="fld">自定义模型名</label>
+              <input id="evoModel" class="inp" type="text" placeholder="例如 my-relay-model" autocomplete="off">
+            </div></div>
+          <div style="flex:1 1 100%"><label class="fld">中转地址（OpenAI 兼容 /v1/chat/completions，仅 https）</label>
+            <input id="evoUrl" class="inp" type="text" placeholder="https://你的中转服务/v1/chat/completions" autocomplete="off"></div>
+          <div style="flex:1 1 100%"><label class="fld">API Key / 中转令牌（只存本机，不上传）</label><input id="evoToken" class="inp" type="password" placeholder="relay token / API Key" autocomplete="off"></div>
+        </div>
+        <div id="evoChips" style="margin-top:6px"><span class="chip on" id="evoAutoChip" data-evo="auto">每次分析自动复核（产生 token 费用）</span></div>
+        <div style="display:flex;gap:8px;margin-top:2px">
+          <button class="mini-btn" id="evoBind" style="flex:1 1 60%">保存复核配置</button>
+          <button class="mini-btn ghost" id="evoTestBtn" style="flex:1 1 40%">测试连接</button>
+        </div>
+        <div id="evoTestOut" style="font-size:10.5px;line-height:1.7;margin-top:5px;color:#8a8a8a"></div>
+      </div>
+    </details>
+
+    <details class="evo-fold" id="evoPasteBox">
+      <summary>粘贴复核 JSON（没有中转服务时用）</summary>
+      <div class="evo-body">
+        <textarea id="evoPaste" class="inp" style="height:64px" placeholder='{"verdict":"pass|suspect|fail","findings":[...]}'></textarea>
+        <button class="mini-btn ghost" id="evoPasteBtn">导入复核 JSON</button>
+      </div>
+    </details>
+    <div class="more-note">模型只审“这次分析是否自洽”，不预测涨跌；真实准确率由到期后的 K 线打分。自动复核每次分析会消耗一次 token，可随时关闭。规则变更必须 n≥20、单次 ±20%、人工点采纳，并可回滚上一版。自动审计覆盖「分析」页每次结论；选股扫描不逐只调用模型。</div>
+  </div>
+
+  <div class="card" id="moreStatus">
+    <h2>诊断与修复</h2>
+    <div id="agStatus" style="font-size:12px;line-height:1.9"></div>
+    <div id="setStoreInfo" style="font-size:11px;color:#5f6368;line-height:1.8;margin-top:6px"></div>
+    <div id="vpInfo" style="font-size:10.5px;color:#9aa0a6;line-height:1.6;margin-top:6px"></div>
+    <button class="mini-btn" id="netSelfChk" style="margin-top:6px">取数链路自检（6 条接口逐条测）</button>
+    <div id="netSelfOut" style="font-size:11px;color:#5f6368;line-height:1.7;margin-top:5px"></div>
+    <button class="mini-btn ghost" id="setSyncBtn" style="margin-top:8px">重建设置镜像（同步到原生存储）</button>
+    <button class="mini-btn ghost" id="setClearSrcBtn" style="margin-top:6px">清空通达信 MCP 配置</button>
+    <button class="mini-btn ghost" id="setClearCoolBtn" style="margin-top:6px">重置数据源冷却（网络恢复后立刻重试）</button>
+    <div id="setHint" style="font-size:10px;color:#8a8a8a;margin-top:5px;line-height:1.6"></div>
+    <div id="diagBox" style="font-size:11px;line-height:1.7;margin-top:8px"></div>
+    <div class="more-note">这里只做诊断和修复：数据源健康、本地存储、设置镜像、冷却重置。运行日志已去掉，全 App 只保留「版本修复日志」这一份变更记录。参数口径在「设置」里改。</div>
+  </div>
+
+  <div class="card">
+    <h2>运行边界</h2>
+    <div class="more-note" style="font-size:11px;color:#5f6368">
+      · 没有常驻后台进程：盘前/收盘提醒是系统闹钟，点通知才回到「选股」跑自选池扫描。<br>
+      · 信号台账存本机 <code>ct_signals_v1</code>，覆盖安装不丢，卸载会清空；导出在「台账」。<br>
+      · 选股扫描的是公开行情，失败只跳过该只，不用假数据顶上；结论只是结构初判。
+    </div>
+  </div>
+</div>
+
+<footer>算法源自 chan_core.py v352.0 确定性核心 · 多级别联立（2~8 级，按分析页勾选，各级跑同一套结构分解），JS 移植与 Python 基准逐字段回归一致（含级别联立区间套）。在线行情来自新浪财经公开接口，仅限个人分析。仅技术结构分析，不构成投资建议。开发者：情殇。</footer>
+
+<script src="chan.js"></script>
+<script src="lic.js"></script>
+<script src="gp.js"></script>
+<script src="echarts.min.js"></script>
+<script src="samples.js"></script>
+<script src="evo.js"></script>
+<script src="coach.js"></script>
+<script src="gpui.js"></script>
+<script src="wf.js"></script>
+<script src="cards.js"></script>
+<script src="review.js"></script>
+<script src="app.js"></script>
+<div class="coach-sheet-mask" id="coachSheet" aria-hidden="true" onclick="if(event.target===this)COACH.closeSheet()">
+  <div class="coach-sheet" role="dialog" aria-modal="true" aria-label="3号结构解读">
+    <div class="coach-sheet-head">
+      <span class="coach-entry-badge">3号</span>
+      <b>结构解读</b>
+      <button type="button" class="coach-sheet-x" onclick="COACH.closeSheet()" aria-label="关闭">×</button>
+    </div>
+    <div class="coach-kicker" id="coachSheetKicker">结构结论 / 三条证据 / 反证 / 下一步</div>
+    <div id="coachSheetOut" class="coach-out"></div>
+    <div class="coach-actions">
+      <button class="mini-btn" onclick="COACH.runAnalysis()">重新生成四段解读</button>
+      <button class="mini-btn ghost" onclick="COACH.closeSheet()">收起</button>
+    </div>
+    <div class="coach-meta">点位、方向、仓位全部取自引擎；3号只解释，不预测、不改规则。</div>
+  </div>
+</div>
+<script src="cj.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(e){ console.warn('SW 注册失败', e); });
+  });
+}
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+

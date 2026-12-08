@@ -1,0 +1,1805 @@
+/* v1.60.329 页面拆包：帮助指南（原 index.html 内 viewGuide，77KB）外置到本文件。
+   解析到本脚本时 #viewGuide 已存在，同步注入，保证后续脚本绑定时元素已在；
+   用模板字面量保存原样 HTML，便于包检/回归直接做文本断言。 */
+window.__GUIDE_HTML = `
+
+  <div class="sub-head"><button class="sub-back" data-back="more">← 返回更多</button><span class="more-note" style="margin:0">使用指南 · 低频参考</span></div>
+
+  <div class="view-hero hero-guide">
+    <div class="vh-badge"><b>帮</b><small>帮助</small></div>
+    <div class="vh-copy">
+      <div class="vh-kicker">打法 · 词典</div>
+      <div class="vh-title">指南</div>
+      <div class="vh-desc">第一次用先看 ⑲ 完整流程；结论看不懂再查 ⑱ 词典；3号怎么点看 ① 操作指南。</div>
+      <div class="vh-steps"><span>⑲ 流程</span><span>⑱ 词典</span><span>① 3号用法</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g0">读前白话：三分钟看懂这套东西在干什么</h2>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        这一节不带公式，全用大白话。<b>如果只想知道「这页在讲什么、我该看哪块」</b>，看这里就够；想核对定义再往后翻。
+      </div>
+
+      <div class="rule"><b>一根K线 ＝ 一天里多空打架留下的脚印</b><br>
+        红的是收得比开得高（多方赢），绿的是收得比开得低（空方赢）。单看一根没意义，要看脚印连起来往哪个方向走。</div>
+
+      <div class="rule"><b>分型 ＝ 打架打出一个转折</b><br>
+        连着三根K线，中间那根最高、两边都低 → <b>顶分型</b>，往上顶不动了；中间那根最低、两边都高 → <b>底分型</b>，往下砸不动了。就爬山到山顶、踩水到水底那一下。</div>
+
+      <div class="rule"><b>笔 ＝ 一次像样的上涨或下跌</b><br>
+        从底分型连到顶分型（或反过来），中间不许掺别的转折。相当于「一口气能走完的一段路」。</div>
+
+      <div class="rule"><b>线段 ＝ 几笔连成的一条坡</b><br>
+        至少三笔，方向一致、有重叠。上坡就是上坡，中途喘两下不改方向。线段比笔更稳，不容易被一两根K线搞变形。</div>
+
+      <div class="rule"><b>中枢 ＝ 多空谁也赢不了的那段价格带</b><br>
+        最好记的比喻是<b>菜市场讨价还价</b>：买家卖家在一个区间里来回拉，上不去也下不来。这个区间的<b>上沿叫 ZG、下沿叫 ZD</b>，中枢就是「僵持区」。分析页里「中枢 N 个」指的就是这些僵持区。</div>
+
+      <div class="rule"><b>走势类型 ＝ 僵持区在往上挪还是往下挪</b><br>
+        中枢一个比一个高 → <b>上涨趋势</b>；一个比一个低 → <b>下跌趋势</b>；只有一个中枢横着磨 → <b>盘整</b>。这就是缠论对「趋势」的定义，比看均线实在。</div>
+
+      <div class="rule"><b>背驰 ＝ 跑得比上次远，但喘得更凶</b><br>
+        价格创了新高（新低），推动它的力气（MACD 面积）却比上一次小。就像人跑得更远、喘得更厉害 → 后继乏力。<b>背驰不等于马上反转</b>，它只说明「这一波快到头了」。</div>
+
+      <div class="rule"><b>三类买卖点 ＝ 三种「力气耗尽」的位置</b><br>
+        <b>一买</b>：跌到底、第一次力气明显不足。位置最低也最险，全靠背驰判。<br>
+        <b>二买</b>：反弹后回踩，<b>不破前低</b>——比一买安全，因为前低已经被验证过一次。<br>
+        <b>三买</b>：突破中枢上沿后回踩，<b>不跌回中枢里</b>——趋势确认了再上车。<br>
+        卖点反过来：一卖、二卖、三卖。</div>
+
+      <div class="rule"><b>级别 ＝ 同一套结构在放大镜下重复</b><br>
+        5分钟、30分钟、日线、周线，看到的都是「分型 → 笔 → 线段 → 中枢」这一套，只是尺度不同。<br>
+        <b>口诀：大级别定方向，小级别定位置。</b>日线在涨，才去 30 分钟找买点；日线在跌，30 分钟的买点多半是反弹陷阱。</div>
+
+      <div class="rule"><b>那为什么还要学道氏、江恩、波浪？</b><br>
+        缠论解决的是<b>结构在哪</b>（图上的位置）；<b>道氏</b>管趋势到底确认没确认，<b>江恩</b>提醒时间也会到点，<b>波浪</b>给一个「现在是第几浪」的节奏感。四家说法不同，指向常常一致——一致的地方才是概率高的地方。分别见 ⑫ ⑬ ⑭ 节，牛熊怎么划见 ⑮ 节。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="guideIndex">指南目录（点一下就跳过去）</h2>
+    <div style="font-size:12px;line-height:1.95;color:#333">
+      <div><a href="#g0" style="color:#1a73e8;text-decoration:none"><b>读前白话</b></a><span style="color:#666"> —— 不带公式的大白话总览，先看这节</span></div>
+      <div><a href="#g1" style="color:#1a73e8;text-decoration:none"><b>① 操作指南</b></a><span style="color:#666"> —— 六个页面各管什么，T+0 和 3号卡怎么用</span></div>
+      <div><a href="#g2" style="color:#1a73e8;text-decoration:none"><b>② 形态学</b></a><span style="color:#666"> —— K线怎么一步步算到中枢，纯几何</span></div>
+      <div><a href="#g3" style="color:#1a73e8;text-decoration:none"><b>③ 动力学</b></a><span style="color:#666"> —— 看力气够不够，靠 MACD 面积比背驰</span></div>
+      <div><a href="#g4" style="color:#1a73e8;text-decoration:none"><b>④ 买卖点与区间套</b></a><span style="color:#666"> —— 哪里进哪里出，怎么用小级别确认</span></div>
+      <div><a href="#g5" style="color:#1a73e8;text-decoration:none"><b>⑤ 同级别分解</b></a><span style="color:#666"> —— 把乱行情切成一段段处理</span></div>
+      <div><a href="#g6" style="color:#1a73e8;text-decoration:none"><b>⑥ 成交量</b></a><span style="color:#666"> —— 量和价要往同一个方向使劲</span></div>
+      <div><a href="#g7" style="color:#1a73e8;text-decoration:none"><b>⑦ 走势必完美</b></a><span style="color:#666"> —— 走势只有趋势和盘整两种</span></div>
+      <div><a href="#g8" style="color:#1a73e8;text-decoration:none"><b>⑧ 中枢震荡与背驰</b></a><span style="color:#666"> —— 横着怎么高抛低吸，背了怎么用</span></div>
+      <div><a href="#g9" style="color:#1a73e8;text-decoration:none"><b>⑨ 缺口</b></a><span style="color:#666"> —— 跳空的空档算强还是陷阱</span></div>
+      <div><a href="#g10" style="color:#1a73e8;text-decoration:none"><b>⑩ 公式速查</b></a><span style="color:#666"> —— 所有能算的数都抄这页</span></div>
+      <div><a href="#g11" style="color:#1a73e8;text-decoration:none"><b>⑪ T+0 日内回转</b></a><span style="color:#666"> —— 有底仓才做T，收盘数量必须还原</span></div>
+      <div><a href="#g12" style="color:#1a73e8;text-decoration:none"><b>⑫ 道氏理论</b></a><span style="color:#666"> —— 趋势确认了没有，不猜顶底</span></div>
+      <div><a href="#g13" style="color:#1a73e8;text-decoration:none"><b>⑬ 江恩理论</b></a><span style="color:#666"> —— 什么时候会转折，只留三条能用的</span></div>
+      <div><a href="#g14" style="color:#1a73e8;text-decoration:none"><b>⑭ 波浪理论</b></a><span style="color:#666"> —— 现在是主升还是最后一冲</span></div>
+      <div><a href="#g15" style="color:#1a73e8;text-decoration:none"><b>⑮ 牛熊划分</b></a><span style="color:#666"> —— 中枢一个个抬高才是牛</span></div>
+      <div><a href="#g16" style="color:#1a73e8;text-decoration:none"><b>⑯ 位置测算</b></a><span style="color:#666"> —— 填高低点，自动出八分法与斐波那契价位</span></div>
+      <div><a href="#g17" style="color:#1a73e8;text-decoration:none"><b>⑰ 级别自动配套</b></a><span style="color:#666"> —— 选日线＝周线定方向 + 30分钟定买卖点</span></div>
+      <div><a href="#g18" style="color:#1a73e8;text-decoration:none"><b>⑱ 结论怎么读</b></a><span style="color:#666"> —— 可试单、等回踩、观望、强共振……每个结论的人话解释</span></div>
+      <div><a href="#g19" style="color:#1a73e8;text-decoration:none"><b>⑲ 从选股到买卖点</b></a><span style="color:#666"> —— 一套完整的软件操作流程，照着点就行</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g1">① 操作指南（每块怎么用）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：底部只有六个页面：<b>分析 / 选股 / 持仓 / 复盘 / 台账 / 更多</b>。T+0 和 3号不是独立页面，它们是嵌在结果里的卡。<br><b>第一次用，直接看 ⑲ 从选股到买卖点</b>，那里有一套照着点的完整流程；看不懂结论名，翻 ⑱ 结论怎么读。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+      <div style="font-weight:700;color:#8e0000;margin-bottom:3px">分析</div>
+      <div>直接输代码或名称（A股 601398 / 工商银行 / gsyh，港股 hk00700），点「拉取行情并分析」；离线样例入口已移除，分析统一走真实在线行情。<br>
+      默认「自动配级别」会跑<b>大级别定方向 → 交易级别 → 小级别定买卖点</b>；结果页现在固定是：<b>3号结构解读第一张 → 选股联动复核（从选股进来时才有）→ 操作结论 → 详细分析</b>。想要自定义联立，切「级别联立」勾 2~8 个级别。</div>
+
+      <div style="font-weight:700;color:#8e0000;margin:10px 0 3px">选股</div>
+      <div>「刷新板块榜」看今天哪些方向热；「扫描并生成操作建议」支持全市场 / 热门板块 / 自定义代码，逐只算日线结构，给出买点徽标、公式结论、买入区间、止损、止盈、周期、仓位。每条候选下面有「加入持仓」，一点就带着现价跳到持仓页；点「分析 ›」会把选股同周期、同根数带回分析页做联动复核。</div>
+
+      <div style="font-weight:700;color:#8e0000;margin:10px 0 3px">战法</div>
+      <div>内置书上的 <b>14 个战法</b>（战法1 竞价选股 … 战法14 换手捉妖），每个都把书页的操作分解<b>逐步摊开</b>：硬判（✔/✘）是书上写死的、对照（—）只摆实测值、执行是你自己下单的动作。勾好战法、填池子、点扫描即可；战法1 / 10 / 14 含竞价与分时口径，要 9:25 后跑。第三张卡是<b>竞价流水线</b>：9:15 试盘池 → 9:25 高开保留 → 9:30 竞价精选，三段自动跑，也能手动补跑。表格化讲解见 ⑳ 战法指南。</div>
+
+      <div style="font-weight:700;color:#8e0000;margin:10px 0 3px">持仓</div>
+      <div>登记买入后点「拉现价刷新盈亏」，按现价算浮盈浮亏；点某条的「平仓」输卖出价结算，顶部会统计胜率。数据都存在本机。</div>
+
+      <div style="font-weight:700;color:#8e0000;margin:10px 0 3px">复盘</div>
+      <div>先点「联网刷新盘面数据」把上证收盘、昨日最低、成交额、黄金原油拉下来（结果自动保存，下次进来还在），再点「生成复盘与次日展望」。下面是情景推演、规则库、今日标的库。复盘结果页第一张是 3号「复盘副驾」，用「复盘 / 最近复盘 / 生成四段复盘」这套文案，不和分析页混用。<br>本轮起，热门板块候选股与下方标的库每只票都标了<b>所属板块</b>（来自板块榜成分或东财 f127，取不到写「板块未取到」），旁边多一个<b>「分析 ›」</b>：一点就把代码带回分析页、按同口径日线自动拉取并分析，不用手抄代码。</div>
+
+      <div style="font-weight:700;color:#8e0000;margin:10px 0 3px">台账</div>
+      <div>信号登记与状态追踪。登记一笔「触发价 / 止损 / 目标」，到点后手动标成立或失效，用来算这套判断的胜率。</div>
+
+      <div style="font-weight:700;color:#8e0000;margin:10px 0 3px">更多</div>
+      <div>日常不交易时再进来：<b>常用入口</b>（完整流程 / 结论词典 / 设置 / 关于与更新）、<b>指南固定目录</b>（9 步流程、6 类结论、18 节缠论知识、7 节战法指南）、<b>自主进化</b>（审计 + 模型复核 + 结果打分 + 进化包 / 回滚）都在这里。指南目录和正文已按当前八页导航（分析 / 选股 / 战法 / 股评 / 持仓 / 复盘 / 台账 / 更多）、3号卡和 T+0 卡更新，不再按旧版入口讲。</div>
+
+      <div style="font-weight:700;color:#8e0000;margin:10px 0 3px">T+0 做T（卡，不是独立页）</div>
+      <div>分析结果、选股候选、复盘标的下面都有 T+0 卡。读法固定：先看模式（正T / 反T / 禁做T / 观望），再看现价落在买回区还是卖出区，最后看仓位与差价目标。卡上只给结构层的区间与纪律，不给分时强弱——白线黄线那一步要自己在行情软件上看。没有底仓不做T，收盘持股数量必须还原。原理、底仓与仓位、时间窗口、常见错误见第 ⑪ 节。</div>
+
+      <div style="font-weight:700;color:#8e0000;margin:10px 0 3px">3号结构解读（分析 / 复盘卡，不是独立页）</div>
+      <div><b>它是什么</b>：只读的结构解释器，把引擎已经算出的结论、买卖点、中枢、背驰和点位翻成四段人话；不预测、不生成新数字、不改任何规则、不自动交易。<br>
+      <b>结论锚定哪个级别</b>：3号结论锚你当前选的交易级别（30分钟页看 30分钟、日线页看日线、周线页看周线），最大级别只写方向；卡上还会列出“各级结论”，周/日/30分钟分别给结论，不再拿最大级别的买区套到所有周期。<br>
+      <b>分析页怎么点</b>：没跑分析时，点结果区上方的红色「3号 结构解读」入口，App 会直接用当前代码拉行情并分析；代码为空会提示先填代码。分析完成后自动弹底部「结构解读」面板，已有结果时点入口直接弹面板。<br>
+      <b>四段是什么</b>：结论 / 三条证据 / 最可能错在哪 / 下一步只做一件事；面板底部还有「引擎点位」和本机「最近解读」。点「重新生成四段解读」会重算本地版；「AI 深化」要先在“更多 → 复核配置”里配好模型和中转，未配置时自动保留本地版。<br>
+      <b>复盘页怎么用</b>：同一套卡叫「3号复盘副驾」，文案是「复盘 / 最近复盘 / 生成四段复盘」，解释的是当日盘面与次日情景，不是个股结构。<br>
+      <b>边界</b>：3号只解释引擎，不能拿它替代操作结论；所有买区、止损、目标、仓位仍以操作卡和引擎为准。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g2">② 缠论定义 · 形态学（几何部分）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：从一根K线到中枢是怎么一步步算出来的，纯几何、不猜。看数字对不上时来这查定义。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        形态学是缠论的根本：K线 → 分型 → 笔 → 线段 → 中枢 → 走势类型。应用里每一层的数字都是按这一节的定义算的，不是画上去的。
+      </div>
+
+      <div class="rule"><b>定义一 · K线包含关系</b><br>
+        相邻两根K线，若其中一根的高低点全在另一根的范围之内，就构成包含关系。<br>
+        <b>向上处理</b>：前一根已处理K线方向向上 → 取两根的最高点为高点、较高的低点为低点。<br>
+        <b>向下处理</b>：方向向下 → 取两根的最低点为低点、较低的高点为高点。<br>
+        处理后可能产生新的包含，必须<b>递归处理</b>直到不再包含。</div>
+
+      <div class="fig">
+        <svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="20" width="22" height="60" fill="none" stroke="#888" stroke-width="1.2"/>
+          <line x1="21" y1="8" x2="21" y2="20" stroke="#888" stroke-width="1.2"/>
+          <line x1="21" y1="80" x2="21" y2="96" stroke="#888" stroke-width="1.2"/>
+          <rect x="50" y="34" width="22" height="34" fill="#ffe0e0" stroke="#c62828" stroke-width="1.2"/>
+          <line x1="61" y1="20" x2="61" y2="34" stroke="#c62828" stroke-width="1.2"/>
+          <line x1="61" y1="68" x2="61" y2="80" stroke="#c62828" stroke-width="1.2"/>
+          <text x="14" y="112" font-size="10" fill="#666">第2根的高低点全在第1根范围内 → 构成包含关系，按方向合并</text>
+          <path d="M130 55 L165 55" stroke="#1a73e8" stroke-width="1.5" marker-end="url(#ar1)"/>
+          <defs><marker id="ar1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#1a73e8"/></marker></defs>
+          <text x="136" y="46" font-size="10" fill="#1a73e8">向上处理</text>
+          <rect x="180" y="20" width="22" height="60" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+          <line x1="191" y1="8" x2="191" y2="20" stroke="#2e7d32" stroke-width="1.4"/>
+          <line x1="191" y1="80" x2="191" y2="96" stroke="#2e7d32" stroke-width="1.4"/>
+          <text x="312" y="40" font-size="10" fill="#2e7d32" text-anchor="end">合并后：高高</text>
+          <text x="312" y="58" font-size="10" fill="#2e7d32" text-anchor="end">低点取较高者</text>
+          <text x="312" y="76" font-size="10" fill="#2e7d32" text-anchor="end">（方向决定取哪组）</text>
+        </svg>
+        <div class="cap">图1 包含处理：向上时取"高高、较高的低"，向下时取"低低、较低的高"</div>
+      </div>
+
+      <div class="rule"><b>定义二 · 分型</b><br>
+        <b>顶分型</b>：连续三根处理后的K线，中间那根的高点最高、低点也最高。<br>
+        <b>底分型</b>：中间那根的低点最低、高点也最低。<br>
+        分型是笔的端点，没有分型就没有笔。</div>
+
+      <div class="fig">
+        <svg viewBox="0 0 320 148" xmlns="http://www.w3.org/2000/svg">
+          <text x="30" y="16" font-size="11" fill="#c62828">顶分型</text>
+          <rect x="20" y="70" width="18" height="26" fill="none" stroke="#888"/><line x1="29" y1="58" x2="29" y2="70" stroke="#888"/><line x1="29" y1="96" x2="29" y2="104" stroke="#888"/>
+          <rect x="52" y="34" width="18" height="46" fill="#ffe0e0" stroke="#c62828" stroke-width="1.5"/><line x1="61" y1="20" x2="61" y2="34" stroke="#c62828" stroke-width="1.5"/><line x1="61" y1="80" x2="61" y2="90" stroke="#c62828" stroke-width="1.5"/>
+          <rect x="84" y="66" width="18" height="30" fill="none" stroke="#888"/><line x1="93" y1="54" x2="93" y2="66" stroke="#888"/><line x1="93" y1="96" x2="93" y2="104" stroke="#888"/>
+          <line x1="52" y1="28" x2="70" y2="28" stroke="#c62828" stroke-dasharray="3 2"/>
+          <line x1="52" y1="84" x2="70" y2="84" stroke="#c62828" stroke-dasharray="3 2"/>
+          <text x="24" y="114" font-size="10" fill="#c62828">高点最高 · 低点也最高</text>
+
+          <text x="180" y="16" font-size="11" fill="#137333">底分型</text>
+          <rect x="180" y="40" width="18" height="26" fill="none" stroke="#888"/><line x1="189" y1="28" x2="189" y2="40" stroke="#888"/><line x1="189" y1="66" x2="189" y2="74" stroke="#888"/>
+          <rect x="212" y="62" width="18" height="46" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/><line x1="221" y1="48" x2="221" y2="62" stroke="#2e7d32" stroke-width="1.5"/><line x1="221" y1="108" x2="221" y2="116" stroke="#2e7d32" stroke-width="1.5"/>
+          <rect x="244" y="36" width="18" height="30" fill="none" stroke="#888"/><line x1="253" y1="24" x2="253" y2="36" stroke="#888"/><line x1="253" y1="66" x2="253" y2="74" stroke="#888"/>
+          <text x="180" y="130" font-size="10" fill="#2e7d32">低点最低 · 高点也最低</text>
+        </svg>
+        <div class="cap">图2 分型：顶分型是上转折，底分型是下转折，各由三根处理后的K线构成</div>
+      </div>
+
+      <div class="rule"><b>定义三 · 笔</b><br>
+        相邻一个顶分型和一个底分型之间连接成一笔。<br>
+        <b>基本要求</b>：顶底分型之间至少有 1 根独立K线（不属于两个分型本身）。<br>
+        <b>严格标准</b>（原文）：顶分型第一根K线到底分型第一根K线之间至少间隔 5 根K线。<br>
+        <b>本应用实际口径</b>：两个分型下标差 <b>≥ 3</b>（minGap=3）。理由：严格 5 根会让笔过少、中枢识别滞后；这是明确偏离原文的选择，写在指南里便于核对。<br>
+        同方向出现多个分型时，取极值更大的那个（顶取更高、底取更低）。</div>
+
+      <div class="fig">
+        <svg viewBox="0 0 320 110" xmlns="http://www.w3.org/2000/svg">
+          <polyline points="20,30 70,85 130,40 190,90 250,45 300,88" fill="none" stroke="#1a73e8" stroke-width="2"/>
+          <circle cx="20" cy="30" r="4" fill="#2e7d32"/>
+          <circle cx="70" cy="85" r="4" fill="#c62828"/>
+          <circle cx="130" cy="40" r="4" fill="#2e7d32"/>
+          <circle cx="190" cy="90" r="4" fill="#c62828"/>
+          <circle cx="250" cy="45" r="4" fill="#2e7d32"/>
+          <text x="24" y="22" font-size="10" fill="#888">顶</text>
+          <text x="60" y="100" font-size="10" fill="#888">底</text>
+          <text x="134" y="32" font-size="10" fill="#888">顶</text>
+          <text x="180" y="105" font-size="10" fill="#888">底</text>
+          <text x="254" y="37" font-size="10" fill="#888">顶</text>
+          <text x="20" y="104" font-size="10" fill="#1a73e8">顶底必须交替，一顶一底才成一笔</text>
+        </svg>
+        <div class="cap">图3 笔：顶底交替，中间必须有独立K线</div>
+      </div>
+
+      <div class="rule"><b>定义四 · 线段</b><br>
+        <b>线段</b>：至少由三笔组成，且前三笔必须有重叠部分。<br>
+        <b>特征序列</b>：向上线段的特征序列 = 所有向下笔；向下线段的特征序列 = 所有向上笔。<br>
+        <b>线段破坏</b>：特征序列出现反方向分型，即线段被终结。<br>
+        <span style="color:#5f6368">应用里用的是特征序列分型驱动（buildSegmentsFeatureTerminal），旧的三笔固定切法只作对照。</span></div>
+
+      <div class="rule"><b>定义五 · 中枢（核心公式）</b><br>
+        某级别走势中，<b>至少三个连续次级别走势类型的重叠部分</b>构成中枢。设构成中枢的各段高点为 H1…Hn、低点为 L1…Ln：<br>
+        <b>ZG（中枢上沿）= min(H1…Hn)</b> —— 各段高点的最小值<br>
+        <b>ZD（中枢下沿）= max(L1…Ln)</b> —— 各段低点的最大值<br>
+        <b>GG（中枢最高）= max(H1…Hn)</b>，<b>DD（中枢最低）= min(L1…Ln)</b><br>
+        要求 ZG &gt; ZD，否则不构成重叠，也就不是中枢。</div>
+
+      <div class="fig">
+        <svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg">
+          <polyline points="20,100 60,40 100,95 140,50 180,100 220,45 260,92 300,60" fill="none" stroke="#1a73e8" stroke-width="1.8"/>
+          <rect x="60" y="55" width="160" height="40" fill="#fff3e0" stroke="#e65100" stroke-width="1.2"/>
+          <line x1="55" y1="55" x2="225" y2="55" stroke="#e65100" stroke-dasharray="4 2"/>
+          <line x1="55" y1="95" x2="225" y2="95" stroke="#e65100" stroke-dasharray="4 2"/>
+          <text x="316" y="59" font-size="10" fill="#e65100" text-anchor="end">ZG = min(各段高点)</text>
+          <text x="316" y="99" font-size="10" fill="#e65100" text-anchor="end">ZD = max(各段低点)</text>
+          <text x="314" y="34" font-size="10" fill="#666" text-anchor="end">GG（最高）</text>
+          <text x="314" y="114" font-size="10" fill="#666" text-anchor="end">DD（最低）</text>
+          <text x="20" y="130" font-size="10" fill="#5f6368">重叠区间 [ZD, ZG] 就是中枢，价格在里面对应盘整</text>
+        </svg>
+        <div class="cap">图4 中枢：三个连续次级别走势的重叠区；ZG 取各高最小值，ZD 取各低最大值</div>
+      </div>
+
+      <div class="rule"><b>定义六 · 走势类型</b><br>
+        <b>盘整</b>：只有一个中枢。<br>
+        <b>上涨趋势</b>：两个或以上依次升高的中枢（后面的中枢整体高于前面）。<br>
+        <b>下跌趋势</b>：两个或以上依次降低的中枢。<br>
+        <b>走势必完美</b>：任何级别的任何走势类型终要完成——这是所有推演的前提。</div>
+
+      <div class="rule"><b>定义七 · 中枢的演化</b><br>
+        <b>延伸</b>：价格在 [ZD, ZG] 内继续震荡，笔数可以一直延长下去；够 9 笔就是段中枢（见第 ⑧ 节）。<br>
+        <b>新生</b>：离开中枢后不再回来，形成新的同级别中枢。<br>
+        <b>升级</b>：延伸够 9 笔 = 3 个笔中枢合成 1 个段中枢，也就是本图级别中枢；27 笔才再上一级。<br>
+        <b>扩张</b>：两个同级别中枢出现价格重叠区间。<br>
+        <span style="color:#5f6368">应用里中枢的 count / upgraded / level_offset 三个字段就对应这三件事。</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g3">③ 缠论定义 · 动力学（力度部分）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：看「力气」够不够——同样创新高，用 MACD 面积比一比，力气小的那一次就是背驰。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div class="rule"><b>概念一 · 背驰</b><br>
+        <b>趋势背驰</b>：趋势中最后一个中枢之后的离开段，与前一个同方向离开段相比，力度明显减弱。<br>
+        <b>盘整背驰</b>：盘整中离开中枢的段，与进入中枢的同方向段相比力度减弱。<br>
+        背驰的三种判断方式：<b>形态背驰</b>（走势长度/角度）、<b>MACD 指标背驰</b>（柱面积与 DIF）、<b>均线相交面积背驰</b>。<br>
+        <b>背驰是转折的必要条件，不是充分条件</b>——背驰之后可能只是盘整而非反转。</div>
+
+      <div class="rule"><b>公式一 · MACD</b><br>
+        DIF = EMA(收盘, 12) − EMA(收盘, 26)<br>
+        DEA = EMA(DIF, 9)<br>
+        HIST = 2 × (DIF − DEA)<br>
+        应用里背驰比较用的是同向两段之间的 <b>MACD 柱面积</b>，落后段面积 / 前段面积 &lt; <b>0.70</b> 判为力度减弱（macdRatio=0.7）。</div>
+
+      <div class="rule"><b>防狼术（仓位保护）</b><br>
+        <b>DIF 在 0 轴以下时不做多</b>，只观望或做空。这是最简单也最有效的大方向过滤器，比任何复杂判据都先执行。</div>
+
+      <div style="text-align:center;margin:10px 0">
+        <svg viewBox="0 0 320 132" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
+          <line x1="18" y1="34" x2="302" y2="34" stroke="#bbb"/>
+          <text x="314" y="26" font-size="10" fill="#888" text-anchor="end">DIF &gt; 0 可做多</text>
+          <polyline points="20,20 60,46 100,92 140,70 180,42 220,20 260,14 300,26" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="100" cy="92" r="4" fill="#c62828"/>
+          <text x="60" y="112" font-size="10" fill="#c62828">0轴下方不追</text>
+          <text x="18" y="128" font-size="10" fill="#888">DIF &lt; 0：防狼术不做多</text>
+        </svg>
+        <div class="cap">图5 防狼术：DIF 破 0 轴之后不参与做多</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g4">④ 缠论定理 · 买卖点与区间套</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：哪里进、哪里出，以及为什么要用小一级别去确认大级别的信号。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div class="rule"><b>定理一 · 三类买卖点（判定条件）</b><br>
+        <b>第一类买点（一买）</b>：下跌趋势中，最后一个中枢后的向下离开段出现<b>趋势背驰</b>，反转的最低点。<br>
+        前提：此前必须是下跌趋势（<b>至少两个依次降低的中枢</b>）。<br><br>
+        <b>第二类买点（二买）</b>：一买之后的第一个次级别回调，回调低点<b>不跌破一买最低点</b>，该低点即二买。<br>
+        跌破一买 = 一买失败，要重新找。<br><br>
+        <b>第三类买点（三买）</b>：价格向上突破中枢上沿 ZG 后回抽，<b>回抽最低点 &gt; ZG</b>（不重新回到中枢内），该回抽低点即三买。<br><br>
+        <b>三类卖点完全对称</b>：一卖（上涨趋势末段顶背驰）、二卖（反弹不破一卖高点）、三卖（跌破 ZD 后反抽 &lt; ZD）。</div>
+
+      <div style="text-align:center;margin:10px 0">
+        <svg viewBox="0 0 340 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
+          <polyline points="20,110 55,126 90,70 125,105 160,50 195,45 230,78 265,40 300,30" fill="none" stroke="#1a73e8" stroke-width="1.8"/>
+          <rect x="90" y="55" width="70" height="35" fill="#fff3e0" stroke="#e65100" stroke-dasharray="3 2"/>
+          <text x="100" y="48" font-size="9" fill="#e65100">中枢</text>
+          <circle cx="55" cy="126" r="5" fill="#c62828"/><text x="30" y="142" font-size="10" fill="#c62828">一买</text>
+          <circle cx="125" cy="105" r="5" fill="#d81b60"/><text x="112" y="120" font-size="10" fill="#d81b60">二买</text>
+          <circle cx="230" cy="78" r="5" fill="#7b1fa2"/><text x="216" y="94" font-size="10" fill="#7b1fa2">三买</text>
+          <line x1="160" y1="55" x2="300" y2="55" stroke="#e65100" stroke-dasharray="4 2" opacity="0.6"/>
+          <text x="316" y="66" font-size="9" fill="#e65100" text-anchor="end">回抽 &gt; ZG</text>
+        </svg>
+        <div class="cap">图6 三类买点：一买在下跌末段背驰处，二买是一买后的回调低点，三买是突破中枢后回抽不破 ZG</div>
+      </div>
+
+      <div class="rule"><b>定理二 · 区间套（逐级精确定位）</b><br>
+        用大级别定方向，用小级别找精确点位：<br>
+        日线出现一买 → 到 30 分钟找精确买点 → 到 5 分钟确认转折点 → 逐级缩小到 1 分钟。<br>
+        <b>本应用的硬判据</b>：小级别背驰点的时间戳必须<b>落在上级别背驰的时间窗口内</b>；数据不覆盖该日期时直接标「时间未覆盖」，不拿别的时段的分钟数据冒充确认。</div>
+
+      <div style="text-align:center;margin:10px 0">
+        <svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
+          <rect x="20" y="20" width="280" height="100" fill="none" stroke="#1a73e8" stroke-width="1.5"/>
+          <text x="26" y="36" font-size="10" fill="#1a73e8">周线 / 日线：定方向</text>
+          <rect x="60" y="45" width="200" height="60" fill="none" stroke="#d81b60" stroke-width="1.5"/>
+          <text x="66" y="59" font-size="10" fill="#d81b60">30分钟：找买卖点</text>
+          <rect x="110" y="68" width="100" height="30" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+          <text x="114" y="80" font-size="10" fill="#e65100">5分钟：精确定位</text>
+          <circle cx="160" cy="90" r="4" fill="#c62828"/>
+          <text x="168" y="94" font-size="9" fill="#c62828">背驰点</text>
+          <text x="20" y="134" font-size="10" fill="#5f6368">级别越小，点越精确；但能覆盖的时间窗也越短</text>
+        </svg>
+        <div class="cap">图7 区间套：同一段走势逐级下钻，每一级的背驰点必须落在上一级的窗口内</div>
+      </div>
+
+      <div class="rule"><b>定理三 · 级别联立</b><br>
+        <b>大级别定方向，小级别找买卖点。</b>禁止只看单一级别下结论——那等于把不同量级的东西混在一起比较。<br>
+        大级别上涨 + 小级别回调 = 低吸机会；大级别下跌 + 小级别反弹 = 减仓机会，不是反转。</div>
+
+      <div class="rule"><b>定理四 · 走势分解的多义性</b><br>
+        同一段走势可以有多种分解方式，选择最有利于操作的那一种——<b>就低不就高、就复杂不就简单</b>。<br>
+        不同分解下，关键价位（中枢上下沿、背驰位）应基本一致；若差得远，说明分解有错。</div>
+
+      <div class="rule"><b>中阴阶段</b><br>
+        走势类型转换的中间阶段（上涨转下跌、或下跌转上涨之间）：方向不明、震荡加剧。<br>
+        策略：减少操作、停止做T、等方向明确。此时多空双向挨打。</div>
+
+      <div style="margin-top:10px;padding:8px 10px;background:#fff8e1;border-radius:6px;font-size:11px;color:#8a6d00;line-height:1.7">
+        以上是理论框架，不是收益承诺。结构算对了，方向依然可能错——结构只描述已走出来的走势，不决定明天。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g5">⑤ 同级别分解 · 定义与操作流程</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：把一段乱糟糟的行情切成一段段同样级别的走势，一段一段处理，别混着看。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div class="rule"><b>定义</b><br>
+        <b>同级别分解</b>：把已经走出来的走势，在<b>同一个固定级别</b>上拆成若干段首尾相连的走势类型，每一段内部自成一个完整的盘整或趋势（一个中枢算盘整，两个及以上同向中枢算趋势），段与段之间由"该级别走势类型终结"连接。<br>
+        关键在"同一级别"四个字：拆出来的每一段必须是同级别的，不能把 5 分钟的一段和日线的一段混着拼。</div>
+
+      <div class="rule"><b>与区间套的区别（最容易混的两个概念）</b><br>
+        <b>区间套</b>＝<b>跨级别下钻</b>：大级别定窗口，小级别在窗口内找精确点，级别逐级变小。<br>
+        <b>同级别分解</b>＝<b>同级内切段</b>：级别始终不变，只是把一条长走势切成一段一段。<br>
+        应用里「逐级区间套确认」用的是前者；标的结构卡里的"当前段/第 N 段"用的是后者。</div>
+
+      <div class="rule"><b>操作流程（六步）</b><br>
+        <b>第一步 · 定级别</b>：先固定一个操作级别（例如 30 分钟），本次分析内不换。<br>
+        <b>第二步 · 划段</b>：把这个级别的走势拆成已完成走势类型的序列，每段标一个方向（上涨/下跌/盘整）。<br>
+        <b>第三步 · 判终结</b>：一段结束有两个信号——<b>本级别背驰</b>出现，或<b>本级别中枢被有效突破且不回</b>。两个都没出现，这段就没结束，不能提前切。<br>
+        <b>第四步 · 接起点</b>：上一段的终点就是下一段的起点，同时是买卖点候选（一买/一卖就在段与段的分界处）。<br>
+        <b>第五步 · 定操作</b>：当前段是上涨就持有/低吸，当前段是下跌就观望/减仓，当前段是盘整就只在中枢上下沿做波段。<br>
+        <b>第六步 · 不跨级</b>：本级别还没终结时，即使小级别出现反向信号，也只能当成"段内波动"，不能据此判定段已结束。</div>
+
+      <div style="margin-top:8px;padding:8px 10px;background:#fce8e6;border-radius:6px;font-size:11px;color:#8a1c1c;line-height:1.7">
+        <b>最常见的错误：级别漂移。</b>一会儿看日线、一会儿看 5 分钟，看到哪个级别有利就拿哪个级别当依据——这等于同时用两把尺子量同一根线，结论必然自相矛盾。定好级别，就只看这一级，小级别只用来在窗口内精确定位。
+      </div>
+
+      <div style="text-align:center;margin:12px 0 4px">
+        <svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
+          <line x1="14" y1="18" x2="14" y2="132" stroke="#ddd"/>
+          <polyline points="14,110 52,66 90,96 130,52 172,84 214,40 258,72 300,34" fill="none" stroke="#1a73e8" stroke-width="1.8"/>
+          <line x1="90" y1="20" x2="90" y2="136" stroke="#d81b60" stroke-dasharray="5 3"/>
+          <line x1="172" y1="20" x2="172" y2="136" stroke="#d81b60" stroke-dasharray="5 3"/>
+          <line x1="258" y1="20" x2="258" y2="136" stroke="#d81b60" stroke-dasharray="5 3"/>
+          <text x="20" y="34" font-size="10" fill="#888">段1</text>
+          <text x="96" y="34" font-size="10" fill="#888">段2</text>
+          <text x="180" y="34" font-size="10" fill="#888">段3</text>
+          <text x="264" y="34" font-size="10" fill="#888">段4</text>
+          <text x="14" y="146" font-size="10" fill="#d81b60">虚线＝段分界：本级别背驰 或 中枢被有效突破</text>
+        </svg>
+        <div class="cap">图8 同级别分解：级别不变，只按"是否终结"把走势切段</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g6">⑥ 成交量与缠论的配合</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：量和价得往同一个方向使劲才可信；背离的量，等于有人在偷偷出货或进货。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        缠论原文不以成交量为核心判据——结构（笔/中枢/背驰）才是主判据。成交量是<b>验证层</b>：它不能单独给出买卖点，但能大大提高结构信号的可靠度，也能提前否掉假信号。
+      </div>
+
+      <div class="rule"><b>一 · 三买必须放量</b><br>
+        突破中枢上沿 ZG 的那一下如果缩量，多半是假突破，回抽很容易跌回中枢内（假三买）。<br>
+        <b>用法</b>：三买成立且突破段量能明显大于中枢内均量 → 可顺势；三买成立但缩量 → 降为观察，等回抽确认。</div>
+
+      <div class="rule"><b>二 · 一买常伴地量</b><br>
+        下跌末段成交量缩到极致，代表卖压衰竭，是趋势可能结束的旁证。<br>
+        <b>用法</b>：地量 + MACD 底背驰 + 至少两个依次降低的中枢 → 一买成立度高；三者缺一，只能算"疑似一买"，轻仓或不参与。</div>
+
+      <div class="rule"><b>三 · 背驰段应缩量（量价背离）</b><br>
+        后一段的成交额/成交量小于前一同向段，与 MACD 柱面积缩小同向，才是真背驰。<br>
+        <b>反例</b>：后段价格新低但成交量放大 → 抛压还在增强，MACD 面积缩小也可能只是时间不够，不是背驰。</div>
+
+      <div class="rule"><b>四 · 中枢震荡的量能含义</b><br>
+        中枢内缩量震荡＝蓄势，后面突破概率大；中枢内放量滞涨（量大但价格不涨）＝有人在派发，要警惕向下破。<br>
+        <b>用法</b>：中枢内只做上下沿波段，不追中间；放量滞涨那天不新开仓。</div>
+
+      <div class="rule"><b>五 · 突破后回抽要缩量</b><br>
+        有效突破＝放量突破 + <b>缩量回踩</b>；如果回抽也放量，说明多空分歧大，突破不稳。<br>
+        <b>用法</b>：回抽缩量且不破 ZG → 三买可加；回抽放量跌回中枢 → 认假突破，止损。</div>
+
+      <div class="rule"><b>与结构冲突时怎么办</b><br>
+        结构给方向，量能给确认，<b>两者矛盾时以结构为主</b>，同时把仓位降一档。<br>
+        例：结构显示三买成立但量能萎缩 → 可以买，但只买计划的 1/3~1/2，等回抽后再补。<br>
+        反过来，量能很好但结构不成立（比如还在中枢里没突破）→ 不能因为"放量"就提前介入，那是猜突破。</div>
+
+      <div class="rule" style="border-left-color:#2e7d32"><b>六 · 本应用已经接入了这一层（v1.50 起）</b><br>
+        每个级别的结构卡上都有一行「量能」判定，用的是下面三个可复算的口径：<br>
+        <span style="color:#5f6368">① 缩量/放量</span> = 末笔均量 ÷ 前一同向笔均量（＜0.85 缩量、＞1.15 放量）<br>
+        <span style="color:#5f6368">② 突破量能</span> = 三买/三卖离开段均量 ÷ 中枢内均量（≥1.3 放量突破、＜1.0 缩量突破）<br>
+        <span style="color:#5f6368">③ 中枢蓄势</span> = 近 5 根均量 ÷ 近 20 根均量（＜0.75 判定为缩量蓄势）<br>
+        结论会直接落到结构卡和操作建议里：缩量突破的三买，操作建议会自动降仓并提示"等回抽放量确认"。</div>
+
+      <div style="margin:12px 0 6px;font-weight:700;font-size:12.5px;color:#1a56a0">成交量与缠论配合 · 六步操作流程</div>
+      <div style="font-size:11.5px;line-height:1.8;color:#333;background:#fafafa;border-radius:6px;padding:9px 11px">
+        <b>第 1 步 · 先定结构，不看量</b>　按级别把中枢、走势类型、买卖点画出来。量能此时不参与判断，避免"看着量做单"先入为主。<br>
+        <b>第 2 步 · 找出结构给的信号</b>　是一买（低背驰）还是三买（突破回抽）？信号类型决定后面查哪一条量能。<br>
+        <b>第 3 步 · 按信号类型查对应量能</b>　一买查"是否地量"＋"背驰段是否缩量"；三买查"突破是否放量"＋"回抽是否缩量"。<br>
+        <b>第 4 步 · 量能与结构同向 → 按原计划执行</b>　结构成立且量能配合，仓位按买卖点级别给足（一买轻、二买加、三买顺势）。<br>
+        <b>第 5 步 · 量能与结构矛盾 → 以结构为主、仓位降一档</b>　结构成立但量能不符，只做计划的 1/3~1/2，等下一次量能补上再加。<br>
+        <b>第 6 步 · 量能好但结构不成立 → 不动手</b>　放量但还没突破中枢，那是在猜突破；等它真突破、回抽不破 ZG 再进。<br>
+        <b style="color:#c62828">禁止的用法</b>：拿"放量"当买点单独用。缠论的买点必须由结构定义，量只能做加减仓的修正系数。
+      </div>
+
+      <div style="margin-top:8px;padding:8px 10px;background:#fff8e1;border-radius:6px;font-size:11px;color:#8a6d00;line-height:1.7">
+        提醒：量能判据是<b>验证层</b>，不改变笔/中枢的划分。它只在结构算出结果之后追加一句"这个信号有没有量配合"，结构本身仍只由 K 线几何决定。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g7">⑦ 走势必完美与走势分类</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：任何走势最后只会走成两种：趋势或盘整，没有第三种。所以「说不清」的时候就是盘整。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        "走势必完美"是缠论的总纲：<b>任何级别的任何走势类型，最终一定要走完</b>。它不是预测涨跌，而是告诉你——现在这段是什么类型、走到哪一步了、还剩什么没走完。
+      </div>
+
+      <div class="rule"><b>定义 · 走势类型只有两种基本形式</b><br>
+        <b>盘整</b>：只有一个中枢，价格在这个中枢内来回。<br>
+        <b>趋势</b>：两个或以上中枢，且中枢依次抬高（上涨）或依次降低（下跌）。<br>
+        没有第二个中枢，就不叫趋势，只能叫盘整。这条是判断"到底是趋势还是震荡"的唯一标准，比数波浪可靠。</div>
+
+      <div class="rule"><b>定义 · 走势的级别是递归来的</b><br>
+        本级别的"一笔"，在次级别上是一段走势；本级别的"一段"，在次级别上是完整的中枢结构。<br>
+        所以<b>级别不是周期长短，而是递归层级</b>。日线的一笔 ≈ 30分钟的一段趋势，不是"日线比30分钟大"这么简单。<br>
+        <b>操作含义</b>：在日线看到一笔结束，去 30 分钟找那一段的背驰点，才有精确入场位。</div>
+
+      <div class="rule"><b>定义 · 走势段（段与段的连接）</b><br>
+        一段走势结束的标志是<b>该级别走势类型终结</b>：趋势终结＝最后中枢之后出现背驰；盘整终结＝中枢被有效突破且不再回到中枢内。<br>
+        终结之后接上的新一段，起点就是上一段的终点，两者首尾相连、不重叠不留缝。这就是同级别分解的基础。</div>
+
+      <div class="rule"><b>操作流程 · 判断"这段走完没有"的四步</b><br>
+        <b>第一步</b>　数中枢：这一段里有几个中枢？一个＝盘整，两个以上同向＝趋势。<br>
+        <b>第二步</b>　看最后一段离开中枢的力度：与前一个同向离开段比，MACD 面积/柱高是否缩小。<br>
+        <b>第三步</b>　力度减弱 + 出现该级别背驰 = 这一段接近走完，准备接反向段。<br>
+        <b>第四步</b>　背驰不成立或还没背驰 = 这段没走完，不要逆势猜顶底。</div>
+
+      <div class="rule"><b>常见误判</b><br>
+        <b>① 把盘整当趋势</b>：只看到一个中枢就说"上涨趋势"，实际上随时会回中枢，做多容易被打。<br>
+        <b>② 把趋势中的回调当反转</b>：趋势里第一个次级别回调不是反转，是中继；要等第二个中枢被破才算趋势坏了。<br>
+        <b>③ 拿不同级别的"完美"混用</b>：日线的走势没走完，不代表 5 分钟不能先走完一段。级别必须锁定，混用就会得出"又要涨又要跌"的自相矛盾结论。</div>
+
+      <div style="margin-top:8px;padding:8px 10px;background:#e8f5e9;border-radius:6px;font-size:11px;color:#2e7d32;line-height:1.7">
+        一句话记法：<b>先数中枢定类型，再比力度定终点，级别锁定不串用</b>。结构卡上"走势类型/位置"两栏就是这条规则的输出。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g8">⑧ 中枢震荡与背驰的两种用法</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：横着磨的时候怎么在中枢上下沿高抛低吸；背了以后是等反转还是等确认。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        中枢是缠论里唯一"有边界"的东西（ZD 下沿 / ZG 上沿）。有边界就能做区间，这是缠论最稳的用法——比追突破稳得多。
+      </div>
+
+      <div class="rule"><b>中枢震荡的六条操作规则</b><br>
+        <b>1</b>　价格到 ZD 附近（不破）→ 低吸；到 ZG 附近（不过）→ 减仓。<br>
+        <b>2</b>　中枢中间位置（ZD~ZG 的中间三分之一）不动手，那里既没支撑也没压力。<br>
+        <b>3</b>　中枢内做波段只用小仓位（不超过总仓 1/3），因为方向没定。<br>
+        <b>4</b>　<b>中枢延伸够 9 笔</b>：已经是段中枢（本图级别中枢），不再是笔中枢。操作口径从「次级别震荡」换成「本级中枢」；要到 +1 级得 27 笔。<br>
+        <b>5</b>　中枢内放量滞涨（量大价不涨）＝派发，此时到 ZG 必须减，不要等突破。<br>
+        <b>6</b>　跌破 ZD 且反抽回不到中枢内 → 中枢失效，此前所有"下沿支撑"的说法作废，立即止损。</div>
+
+      <div style="background:#fff5f5;border-left:3px solid #e53935;border-radius:6px;padding:8px 10px;margin:10px 0;color:#8e0000;font-size:12px;line-height:1.8">
+        <b>延伸够长，为什么只能「切级别」而不能「拆成两个中枢」</b><br>
+        延伸期间只改波动区间 GG/DD，<b>不改中枢区间 ZG/ZD</b>。只要每一笔还碰得到 [ZD,ZG]，按原文中心定理一它就一直是同一个中枢——判断延伸看的是重叠，不是笔数。<br>
+        级别按 3 倍递进数。先分清一件事：<b>本 App 的中枢是用「笔」构成的，所以它是「笔中枢」，级别比本图低一级</b>。原文第 63 课写的是「<b>有了线段，就可以定义1分钟的中枢</b>」——构成中枢的单位是线段（次级别走势类型），不是笔。<b>9 笔 = 3 个笔中枢 = 1 个段中枢 = 本图级别</b>，这才是升级。<br>
+        硬拆出来的两个中枢，震荡区间必然互相重叠；按走势级别延续定理二（连续两个同级别中枢的波动区间重叠即构成更大级别中枢），拆完当场又合并回去。等于白拆，还凭空多出两个假中枢，后面的买点定位全部错位。<br>
+        <b>正确做法</b>：认它是段中枢（本图级别中枢），按本级中枢对待，不再是「次级别震荡」。App 的「中枢级别」行会把这类中枢标红，并给出内部次级别递归——看到标红就别当笔中枢做波段了。<br><br>
+        <b>再往上还有几级，按笔数数，不是按 9 的倍数除</b><br>
+        笔中枢 → 段中枢 → 高一级：每上一级都要 <b>3 个下一级结构</b>重叠，所以档位是 <b>9 笔 = 本级、27 笔 = +1 级、81 笔 = +2 级</b>。<br>
+        18 笔看着像「两个 9 笔」，但只有 2 个段中枢，凑不满 3 个，<b>够不上 +1 级</b>，只到本级。用 18÷9=2 去认成两级，等于把「每 9 笔一个刻度」当成了级别——那已经不是递归，是刻度尺。<br><br>
+        <b>笔口径与线段口径并列显示</b><br>
+        既然笔中枢比段中枢低一级，App 就同时给两个数：<b>按笔</b>和<b>按线段</b>（3 段线段 = 本级中枢，9 段线段 = +1 级，27 段 = +2 级）。<br>
+        两者差一档时，<b>以线段那个低的为准</b>——宁可认成还没升级，多等它长；也不要拿高估的级别去做跨级别判断，那是把「本级别震荡」当成了「上级别中枢的下沿」，买卖点会整个错位。<br><br>
+        <b>页面上怎么切换</b>：分析页「中枢级别」块顶上有三个按钮——<b>笔中枢 / 段中枢 / 都显示</b>，选完会记住，下次打开还是这个口径。切到段中枢时，图上中枢框也换成线段中枢（蓝/黄粗虚线）；笔中枢是绿/红细虚线。每个中枢行前面都有徽标（<span style="background:#fff3e0;color:#b26a00;padding:0 5px;border-radius:3px">笔中枢</span> / <span style="background:#e8f0fe;color:#1a56a0;padding:0 5px;border-radius:3px">段中枢</span>），一眼能看出这个中枢是哪一档。两套数量本来就不一样：601398 日线笔中枢 6 个、段中枢 4 个，段中枢更少是正常的。<br><br>
+        <b>这一版的口径变了：买卖点按段中枢算</b><br>
+        原文讲的一、二、三类买卖点，都是相对「<b>本级别中枢</b>」讲的。本级别中枢 = 线段构成（段中枢）。以前 App 拿笔中枢做买卖点，等于用次级别中枢冒充本级别中枢，信号会偏多、也更容易假。现在默认按<b>段中枢</b>算：601398 日线四个段中枢，三买候选从 4 个降到 3 个——少掉的那一个，正是笔中枢多给出来的。线段不足 3 段（数据太短）时自动回退笔中枢，并在中枢级别块上标红写明「主口径已回退」，那种情况下买卖点只能当次级别参考。<br>
+        想对照可以随手切：中枢级别块上有<b>「计算口径」</b>两个按钮——<b>段中枢</b>（默认，原文口径）/ <b>笔中枢</b>（次级别，信号更多）。切换后买卖点、背驰、结构立刻按新口径重算，不用重新取数；选择记在本机，下次打开还是你选的那套。「显示口径」只管图上画哪一套框，和计算口径分开。</div>
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin:10px 0;color:#1a56a0;font-size:12px;line-height:1.8">
+        <b>级别升一级，该切到哪个周期看</b><br>
+        原文的级别链只有这几档：<b>1分钟 → 5分钟 → 30分钟 → 日 → 周 → 月 → 季 → 年</b>。<br>
+        第 63 课：「有了线段，就可以定义1分钟的中枢……然后按照递归的方法，可以逐步定义 <b>5分钟、30分钟、日、周、月、季度、年</b> 的中枢和走势类型」；第 33 课列的也是「1分钟、5分钟、30分钟、日线、周线、月线、季线、年线」；第 102 课说得更直接：「一般来说，<b>1、5、30</b> 分钟三个级别的分解，就足以应付所有的走势，大资金可以考虑加上日级别」。<br>
+        第 35 课那句「1、5、15、30、60分钟，日、周、月、季、年」是把能查到的周期一并列出来，它紧接着就自认这是「<b>不大严格的说法</b>」——那是周期清单，不是递归链。<br>
+        <b>为什么 15 和 60 进不了链</b>：级别是「三个连续次级别走势类型的重叠」递归长出来的，每一级都得装得下足够多的 K 线才长得稳。15 分钟相对 5 分钟只放大 3 倍，60 分钟相对 30 分钟只放大 2 倍；A 股一天 4 小时，60 分钟图一天只有 4 根 K，三笔都摆不开，硬算出来的中枢一根长阳就推翻。所以 15/60/120 只是同一层里更细的显微镜倍数，不进链，只当细分图用。<br>
+        结论：<b>1→5、5→30、30→日、日→周、周→月</b>，一档一档走，别跳也别插。看到「级别 +N · 切某周期看」，切过去以那边真实的重叠结构为准——中枢成没成立，不由周期承诺。</div>
+
+      <div class="rule"><b>背驰的两种用法（很多资料混着讲，容易误用）</b><br>
+        <b>趋势背驰</b>：出现在<b>两个以上中枢的趋势末端</b>，比较的是"最后中枢后的离开段 vs 前一个同向离开段"。它给的是一买/一卖，是反转信号，级别大、力度强。<br>
+        <b>盘整背驰</b>：出现在<b>一个中枢的盘整里</b>，比较的是"离开中枢的段 vs 进入中枢的同向段"。它给的是中枢内的波段点，不是反转，只能做短差。<br>
+        <b>最关键的区别</b>：盘整背驰不能当趋势背驰用。在盘整里出现"类背驰"就重仓抄底，是把波段点当成了反转点——这是假一买最常见的来源。</div>
+
+      <div class="rule"><b>背驰的三种确认方式（按可靠度排序）</b><br>
+        <b>① 形态背驰</b>：后段的价格幅度小于前段（新高/新低幅度收窄）。最直接，但最容易被假突破骗。<br>
+        <b>② MACD 指标背驰</b>：后段对应的 MACD 柱面积/柱高小于前段。本应用用的是这个（面积比阈值）。<br>
+        <b>③ 均线面积背驰</b>：后段价格与均线围成的面积小于前段，属辅助。<br>
+        <b>用法</b>：三者中至少两条同向，才认背驰；只有一条成立时标"背驰候选"，别当结论。</div>
+
+      <div class="rule"><b>类买卖点（不是标准买卖点，别混名）</b><br>
+        在盘整里、用盘整背驰找到的高低点，叫<b>类一买/类一卖</b>；它的力度弱于标准买卖点，只能做中枢内的短差。<br>
+        <b>操作</b>：类买点只做"到 ZG 就走"的波段，不当作趋势起点持有；类卖点同理，减完等回中枢再决定。</div>
+
+      <div style="margin-top:8px;padding:8px 10px;background:#fff3e0;border-radius:6px;font-size:11px;color:#8a4b00;line-height:1.7">
+        本应用的对应关系：结构卡"背驰"一栏出现「背驰候选」= 只有一条确认方式成立，属待确认；「力度观察」= 力度在减弱但还没到背驰阈值。两者都不等于买卖点，要配合位置（中枢上方/内/下方）一起看。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g9">⑨ 缺口与特殊情形</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：跳空留下的空档算不算强，要看它后面回不回补、补了守不守得住。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div class="rule"><b>缺口算不算一笔</b><br>
+        跳空缺口<b>不是独立的笔</b>，它只是相邻两根 K 线之间的价格空档。笔仍按顶底分型划分，缺口不改变笔的数量。<br>
+        <b>但缺口有结构含义</b>：向上跳空且不回补，说明这一段力度强；回补了，说明力度不足，这段走势的"背驰"更容易成立。</div>
+
+      <div class="rule"><b>缺口在中枢里的特殊处理</b><br>
+        如果缺口横跨中枢上沿 ZG，那么这个中枢的边界要按<b>缺口前的实际成交区间</b>算，不能把缺口内的空白价格算进中枢。<br>
+        <b>操作</b>：缺口上沿当压力、缺口下沿当支撑，比中枢边界更硬——因为那里是真的没成交过。</div>
+
+      <div class="rule"><b>除权/停牌造成的假缺口</b><br>
+        除权日、长期停牌复牌日会出现巨大跳空，那不是真实的多空力量，是数据断层。<br>
+        <b>必须处理</b>：用不复权数据算结构时，除权缺口会让笔和中枢全部错位。遇到这类标的，要么换复权数据，要么把断层前后分成两段分别分析。</div>
+
+      <div class="rule"><b>涨跌停与一字板</b><br>
+        一字板当天 OHLC 几乎相同，包含处理后会被合并成一根，对笔的划分没有贡献。<br>
+        <b>操作</b>：连续一字板期间不做结构判断（没有有效波动），等打开涨停、出现正常 K 线后再算。</div>
+
+      <div class="rule"><b>数据不足时怎么办</b><br>
+        根数太少（&lt;20 根）算不出稳定中枢，此时所有结论都只能标"样本不足"。<br>
+        <b>本应用的处理</b>：结构卡会显示"最后一笔【未确认】"，且区间套表会标"时间未覆盖"——这两处出现时，不要据此下单。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g10">⑩ 公式速查表</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：所有能算出来的数都抄在这一页，核对数字用，不用背。</div>
+    <div style="font-size:12px;line-height:1.8">
+      <table style="width:100%;border-collapse:collapse;font-size:11px">
+        <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:38%">量</td><td>公式 / 判据</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">中枢上沿 ZG</td><td>min(构成中枢各段的高点)</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">中枢下沿 ZD</td><td>max(构成中枢各段的低点)</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">中枢最高 GG / 最低 DD</td><td>max(高点) / min(低点)</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">中枢成立条件</td><td>至少 3 段连续次级别走势重叠，且 ZG &gt; ZD</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">笔成立（本应用）</td><td>顶底分型下标差 ≥ 3（minGap=3）</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">DIF / DEA / HIST</td><td>EMA12−EMA26 / EMA9(DIF) / 2×(DIF−DEA)</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">背驰判据（本应用）</td><td>后段 MACD 柱面积 / 前段同向面积 &lt; 0.70</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">三买成立</td><td>突破 ZG 后回抽，回抽低点 &gt; ZG</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">二买成立</td><td>一买后回调，低点 &gt; 一买低点</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">三卖成立</td><td>跌破 ZD 后反抽，反抽高点 &lt; ZD</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">止损（中枢上方做多）</td><td>中枢下沿 ZD − 区间振幅 × 0.15</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">仓位分档</td><td>中枢上方 3~5 成 / 中枢内 2~3 成 / 下方 0~1 成</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">持股周期</td><td>中枢上方 3~8 周 / 中枢内 3~8 交易日 / 失效 2~5 交易日</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">防狼术</td><td>DIF &lt; 0 不做多</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">T+0 · T 仓上限</td><td>≤ 总仓 50%；收盘前必须把持股数量还原（做T ≠ 加仓/减仓）</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">T+0 · 单次差价</td><td>1%~3%，下限须覆盖手续费 0.1%~0.15%；一天 ≤ 1~2 次，失败 2 次停手</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">T+0 · 禁做条件</td><td>中阴阶段 / 中枢失效（只做反T）/ 涨跌停 / 单边趋势 / 重大事件前</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g11">⑪ T+0 日内回转（底仓做T）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：有底仓才谈得上做T，一天结束时持股数量必须还原——这是唯一判断标准。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        A股是 <b>T+1</b>：当天买入的份额当天不能卖出。所谓「做T」，是在<b>已经持有底仓</b>的前提下，当天用「先买后卖」或「先卖后买」完成一次回转，把持股数量还原、把差价留下。<br>
+        它不是真的 T+0，本质是<b>拿底仓做变相日内交易</b>；目的也不是频繁交易赚大钱，而是<b>摊薄持仓成本</b>。
+      </div>
+
+      <div class="rule"><b>两种基本模式：正T 与 反T</b><br>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+          <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:16%">模式</td><td style="padding:5px;width:42%">动作顺序</td><td>代价与风险</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>正T</b></td><td style="padding:5px">先在低位买入 → 冲高后卖出<b>同等数量</b>（卖的是底仓）</td><td style="padding:5px">买进后继续跌，当天必须把买的那部分亏着卖出，或被迫改成加仓（大忌）</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>反T</b></td><td style="padding:5px">先在冲高处卖出底仓一部分 → 回落后买回<b>同等数量</b></td><td style="padding:5px">卖飞后不回头，当天只能高位买回，差价变成亏损</td></tr>
+        </table>
+        两种模式都要求<b>结束时持股数量不变</b>。数量一变，就不是做T，是加仓或减仓——判断标准只有这一条。</div>
+
+      <div class="rule"><b>缠论依据：短差程序（为什么做T要挂在级别上）</b><br>
+        原文的<b>短差程序</b>：大级别买点介入后，<b>次级别第一类卖点</b>出现时先减一部分，之后<b>次级别第一类买点</b>出现时回补。这就是做T的理论底层，它天然要求两件事：<br>
+        <b>1</b>　大级别定方向、次级别定位置。日线/30 分钟有买点支撑，才允许做正T；大级别没买点，只能做反T（降仓防跌），不能靠做T逆势加仓。<br>
+        <b>2</b>　买卖点必须级别自洽。原文二买须由次级别一买构成，所以「低吸」应落在<b>次级别一买（背驰点）</b>，「高抛」应落在<b>次级别一卖（顶背驰点）</b>——不是随便一个相对低位。<br>
+        <b>禁做T 的硬性情形</b>：走势类型转换的<b>中阴阶段</b>。多空齐杀、方向待定，此时做T两头挨打，缠论要求减少操作。</div>
+
+      <div class="rule"><b>应用里 T+0 卡的五个判定分支（先看是哪个，再谈动作）</b><br>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+          <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:30%">卡上显示</td><td>触发条件与含义</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>禁做T（中阴阶段）</b></td><td style="padding:5px">结构处于中阴（走势类型转换期）。此时不给区间、不给仓位，直接停手。</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>只做反T（反弹减，不追买）</b></td><td style="padding:5px">最近中枢已被跌穿/涨破（失效）。结构不支持加仓，只能拿反弹减、回落买回。</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>正T（先买后卖）</b></td><td style="padding:5px">本级别有买点支撑且不属下跌趋势。买回区挂在 ZD~ZD+1%，卖出区挂在 ZG−1%~ZG。</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>反T（先卖后买，降仓防跌）</b></td><td style="padding:5px">走势下跌或出现本级别卖点。卖出区 ZG−1%~ZG 分批减，买回区 ZD 附近。</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>观望（结构未给方向）</b></td><td style="padding:5px">无明确买卖点。只在跌到 ZD 附近小仓接、涨到 ZG 附近才减，中间不动手。</td></tr>
+        </table>
+        卡上那行<b>现价</b>是查询当时的实时价（拿不到实时才回落最后一根收盘并标出）。买回区/卖出区都是<b>相对现价</b>说的话，先看自己在哪一段，再决定动不动。</div>
+
+      <div class="rule"><b>底仓与仓位：三种滚动法</b><br>
+        <b>半仓滚动</b>（最常用）：50% 底仓不动，T 仓 ≤30%，低买高卖循环。<br>
+        <b>三成滚动</b>（风险最小，适合新手）：只拿 30% 来回滚，永远留七成不动。<br>
+        <b>七成滚动</b>（适合本就重仓要降成本的人）：逢高先 T 出三成、逢低买回，尾盘再校准。<br>
+        共同底线：<b>T 仓不超过总仓的一半</b>，且做T资金与底仓分开记账，不要滚着滚着把底仓也滚没了。</div>
+
+      <div class="rule"><b>时间窗口与差价目标（应用里不给分时强弱，这几条要自己看）</b><br>
+        <b>9:30–10:00</b>：波动最大，机会多也最容易错。当天第一个高低点常在这半小时内出现。<br>
+        <b>10:00–11:30</b>：趋势逐渐明朗，适合顺势做一次。<br>
+        <b>13:00–14:00</b>：午后方向选择，常有第二次机会。<br>
+        <b>14:30 之后</b>：只做收尾，不新开 T 仓。<br>
+        <b>差价目标</b>：单次 <b>1%~3%</b>，下限必须覆盖手续费（印花税+佣金+过户费约 0.1%~0.15%）。<b>不要刻意追 2% 以上</b>，越贪越容易 T 飞。<br>
+        <b>单次用时</b>：一个买+卖的完整 T 通常在 10–15 分钟内完成，拖久了就是方向错了。</div>
+
+      <div class="rule"><b>收盘前必须闭环（这条最容易破）</b><br>
+        正T 买了没涨上去 → 收盘前<b>卖出原有底仓</b>，把数量还原。<br>
+        反T 卖了没跌下来 → 收盘前<b>买回同等数量</b>，把数量还原。<br>
+        做不到就认亏平掉，<b>不要把做T被动变成加仓或减仓</b>——这是做T第一大忌，也是"越做越亏"的主要来源。</div>
+
+      <div class="rule"><b>不适合做T的情形</b><br>
+        ① <b>涨停 / 跌停</b>：流动性差、空间小，容易买不进卖不出。<br>
+        ② <b>单边大涨</b>：做反T容易卖飞；<b>单边大跌</b>：做正T容易套牢。<br>
+        ③ <b>重大事件前</b>（财报、政策、股东大会）：不确定性太大。<br>
+        ④ <b>振幅过小</b>（日内 &lt;2%）：扣完手续费没剩多少；<b>振幅过大</b>（&gt;8%）：方向易失控。<br>
+        ⑤ <b>成交清淡</b>：盘口薄，滑点吃掉差价。</div>
+
+      <div style="background:#fff5f5;border-left:3px solid #e53935;border-radius:6px;padding:8px 10px;margin:10px 0;color:#8e0000;font-size:12px;line-height:1.8">
+        <b>港美股不一样，别套 A 股这套</b><br>
+        港股、美股本身<b>就是 T+0</b>，可以当日买当日卖，不存在"用底仓做变相 T+0"这个前提。应用对港美股会把 T+0 卡标注为「本身 T+0，不需要底仓」，下方买卖区按<b>缠论短差（次级别一卖减、一买回补）+ 可直接当日平</b>理解，不受 A 股"底仓数量必须还原"的约束。<br>
+        <b>注意</b>：能当日平 ≠ 应该当日平。港美股做日内同样要遵守"大级别有买点才做多、方向不明不做"的级别前提。</div>
+
+      <div class="rule"><b>六个常见错误（对照自查）</b><br>
+        <b>1</b>　<b>把做T做成加仓</b>：买了没卖，数量变多，成本看似降了其实仓位变重、风险变大。<br>
+        <b>2</b>　<b>逆势做正T</b>：大级别下跌中抄底加仓，越T越套。<br>
+        <b>3</b>　<b>中阴期硬做</b>：方向待定时来回挨打，手续费+滑点双重损耗。<br>
+        <b>4</b>　<b>贪差价</b>：等 3% 以上，结果 T 飞，只能高位追回。<br>
+        <b>5</b>　<b>一天做很多次</b>：超过 1–2 次后判断力明显下降，失败 2 次当天就该停手。<br>
+        <b>6</b>　<b>用不熟的票做T</b>：不了解它的日内节奏（几点出高低点、跟不跟大盘），胜率会被自己的陌生感吃掉。</div>
+
+      <div style="margin-top:8px;padding:8px 10px;background:#fff3e0;border-radius:6px;font-size:11px;color:#8a4b00;line-height:1.7">
+        本应用的 T+0 卡只给<b>结构层的区间与纪律</b>（买回区/卖出区/仓位/差价目标），<b>不给分时强弱判断</b>——白线黄线、分时量能、盘口这些数据日线推不出来，卡上也不会编。分时那一步要自己在行情软件上看：白线持续在黄线上方＝当天强势，可做正T；白线跌破黄线并在下方运行＝当天弱势，只做反T或不做。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g12">⑫ 道氏理论（趋势这个词的祖宗）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：只回答一件事：趋势到底确认了没有。不猜顶底，等它自己走出来。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        一句话：<b>道氏理论只回答一个问题——趋势确认了没有。</b>它不猜顶、不猜底，只认「已经被走出来并互相验证过」的方向。缠论的走势类型其实在说同一件事，只是精度更高。
+      </div>
+
+      <div class="rule"><b>三条前提假设（白话版）</b><br>
+        <b>1</b>　<b>价格消化一切</b>：所有消息、情绪、预期，最后都落在价格上，不用再去猜消息。<br>
+        <b>2</b>　<b>趋势会延续，直到出现明确的反转信号</b>：没反转之前，别逆着做。<br>
+        <b>3</b>　<b>历史会重演</b>：不是图形重复，是人性重复——贪婪和恐惧每次长得都差不多。</div>
+
+      <div class="rule"><b>三种趋势：潮汐、波浪、涟漪</b><br>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+          <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:22%">名称</td><td style="padding:5px;width:20%">持续时间</td><td>通俗理解</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>主要趋势</b>（潮汐）</td><td style="padding:5px">几个月 ~ 几年</td><td style="padding:5px">真正决定你赚不赚钱的那个方向，也就是牛熊</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>次级趋势</b>（波浪）</td><td style="padding:5px">几周 ~ 几个月</td><td style="padding:5px">主要趋势中的回撤/反弹，通常回撤 1/3~1/2</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>短期波动</b>（涟漪）</td><td style="padding:5px">几天以内</td><td style="padding:5px">噪音。做T看它，做仓位别看它</td></tr>
+        </table>
+        实战含义：<b>次级趋势最容易骗人</b>。牛市里跌 30% 看着像熊市来了，其实只是次级趋势；熊市里反弹 30% 让人以为反转，其实只是次级趋势。</div>
+
+      <div class="rule"><b>主要趋势的三个阶段（这就是牛熊分期的原型）</b><br>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+          <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:26%">阶段</td><td style="padding:5px;width:37%">盘面特征</td><td>谁在做什么</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>牛市·积累期</b></td><td style="padding:5px">跌不动了、成交清淡、利空满天飞但不再新低</td><td style="padding:5px">聪明钱悄悄买，散户在骂</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>牛市·公众参与期</b></td><td style="padding:5px">趋势明朗、放量上涨、回调浅</td><td style="padding:5px">机构加仓，财经媒体开始看多</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>牛市·过热期</b></td><td style="padding:5px">人人谈股票、鸡犬升天、垃圾股补涨</td><td style="padding:5px">散户大举进场，聪明钱在派发</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>熊市·派发期</b></td><td style="padding:5px">高位反复震荡、量能跟不上、新高越来越勉强</td><td style="padding:5px">聪明钱出货，散户在接</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>熊市·恐慌期</b></td><td style="padding:5px">放量急跌、跌停潮、坏消息连环爆</td><td style="padding:5px">夺门而出，不计成本</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>熊市·绝望期</b></td><td style="padding:5px">缩量阴跌、无人问津、好公司也跌</td><td style="padding:5px">割肉离场，底部在这里形成</td></tr>
+        </table>
+        <b>记住一句话：牛市在绝望中诞生、在怀疑中成长、在狂热中死亡；熊市反过来。</b></div>
+
+      <div class="rule"><b>两条确认规则（道氏最有用的部分）</b><br>
+        <b>1</b>　<b>指数互相验证</b>：主要趋势要由两个以上指数共同确认才算数。美股是工业指数 + 运输指数；A股可以看上证综指 + 深证成指/中证全指，港股看恒指 + 国企指数。<b>只有一个指数创新高，另一个没跟上 → 不确认。</b><br>
+        <b>2</b>　<b>成交量验证</b>：主要趋势方向上的上涨要放量，回调要缩量。放量下跌是警报，缩量上涨是虚火。</div>
+
+      <div class="rule"><b>怎么用（三条纪律）</b><br>
+        ① <b>不预判顶底</b>，等确认。确认一定晚，但晚的代价远小于错的代价。<br>
+        ② <b>次级趋势不逆主要趋势操作</b>：牛市里的回调是买点，熊市里的反弹是卖点。<br>
+        ③ <b>趋势没被破坏前，不因为「涨太多了」而清仓</b>；破坏的定义是「高低点结构被反向打破」，不是涨幅。</div>
+
+      <div style="background:#fff5f5;border-left:3px solid #e53935;border-radius:6px;padding:8px 10px;margin:10px 0;color:#8e0000;font-size:12px;line-height:1.8">
+        <b>别把它当圣旨</b><br>
+        ① <b>确认永远滞后</b>：等两个指数都确认，行情已经走掉一大段，卖在右侧、买在右侧都要付这段成本。<br>
+        ② <b>A股指数相关性太高</b>，上证和深成指经常同涨同跌，「互相验证」的信息量打折。<br>
+        ③ <b>不解决买什么、买多少</b>：它只管方向和阶段，具体标的是另一件事。</div>
+
+      <div class="rule"><b>和应用的关系（哪些真的用上了）</b><br>
+        <b>用了</b>：应用判定「上涨趋势 / 下跌趋势 / 盘整」，本质就是把道氏「高点低点是否依次抬高」机械化——中枢重心抬高＝主要趋势向上。<br>
+        <b>没用</b>：应用<b>不做</b>指数互证，也不看成交量趋势（成交只作辅助展示）。所以页面给出的「趋势」是单标的结论，要自己拿大盘对照：<b>个股趋势向上 + 大盘趋势向下，仓位要打折。</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g13">⑬ 江恩理论（讲「什么时候」，不讲「什么价」）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：价格不是随时能动，得等时间到点。只留 50% 回撤、时间窗口、45 度线三条能用的。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        一句话：<b>江恩认为价格不是随时都能动，得等时间到点。</b>所以他的工具分两半：一半量<b>时间</b>（周期、纪念日），一半量<b>价格</b>（八分法、角度线）。这一节只留实战能用的三条，神秘的那部分直接跳过。
+      </div>
+
+      <div class="rule"><b>核心一 · 时间周期（最容易用的一条）</b><br>
+        一波涨跌从起点算，重要转折常落在这些<b>交易日</b>上：<b>30、45、60、90、120、144、180</b>；按<b>周</b>算则是 <b>7、49、90、144</b> 周。<br>
+        <b>周年纪念日</b>：前一年同一个日期附近（前后几个交易日）常出现方向变化，因为大资金在那时做年度结算、比价。<br>
+        <b>怎么用</b>：不要拿它预测具体哪天反转，而是<b>在这些窗口上多留个心</b>——到了时间窗口又正好出现背驰/顶底分型，那个信号的分量就比平时重。</div>
+
+      <div class="rule"><b>核心二 · 价格八分法（最实用的支撑阻力算法）</b><br>
+        把一波上涨（或下跌）的幅度分成八份，回撤位就在这些比例上：<br>
+        <b>1/8 ＝ 12.5%　2/8 ＝ 25%　3/8 ＝ 37.5%　4/8 ＝ 50%　5/8 ＝ 62.5%　6/8 ＝ 75%　7/8 ＝ 87.5%</b><br>
+        其中 <b>50% 最关键</b>——一半位置破了，这波涨幅等于白涨，多方信心会崩；<b>62.5% 与 37.5%</b> 是次强位置。<br>
+        <b>算法</b>：涨了 A 到 B，回撤 50% 的位置 ＝ B −（B−A）×0.5。跌了同理反着算。<br>
+        <b>不想手算</b>：第 ⑯ 节有测算卡，填低点/高点直接给出全部八分位与斐波那契位。<br>
+        <b>怎么和在应用里用</b>：把日线最近一段上涨的高低点量出来算出这几个价位，再和中枢的 <b>ZG/ZD</b> 对照——<b>两个体系落在同一个价上，这个价位就硬</b>。</div>
+
+      <div class="rule"><b>核心三 · 角度线（1×1 线，45 度线）</b><br>
+        <b>1×1 线</b>：时间走一格、价格也走一格，45 度斜上去的那条线。它是江恩体系里的<b>多空分界</b>：<br>
+        价格在 1×1 线<b>上方</b>运行 ＝ 强势；<b>跌破</b> 1×1 线 ＝ 强势结束；在<b>下方</b>运行 ＝ 弱势。<br>
+        斜率的陡缓还有 1×2（更陡，强势加速）、2×1（更缓，弱势抵抗）。<br>
+        画法需要一个起点（重要低点或高点）+ 一个价格单位，所以<b>同一段行情不同人画出来不一样</b>——这是它的软肋。</div>
+
+      <div class="rule"><b>还有两个名字你会在书上看到（知道是什么就行）</b><br>
+        <b>四方形 / 成方</b>：价格与时间「成方」——涨了 N 天又涨了 N 元（或 N 个点）时容易转折。听起来玄，实际就是「时间与幅度达到某个对称关系」时人要重新评估。<br>
+        <b>轮中轮 / 六角形</b>：把价格和日期排在一个轮盘上找共振。这类工具<b>事后拟合空间极大</b>，不建议当交易依据。</div>
+
+      <div style="background:#fff5f5;border-left:3px solid #e53935;border-radius:6px;padding:8px 10px;margin:10px 0;color:#8e0000;font-size:12px;line-height:1.8">
+        <b>必须说清的争议</b><br>
+        江恩原文里大量数字带神秘色彩（圣经数字、天文周期、占星），<b>可复现性差、解释空间大</b>，同一段行情能同时找出好几个「江恩转折点」。所以本应用<b>没有做江恩模块</b>，这一节只保留三条能落地、能验证的：<b>50% 回撤位、时间窗口、1×1 斜率</b>。其余当拓展阅读，别拿它下单。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g14">⑭ 波浪理论（给一个「现在是第几浪」的节奏感）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：一涨五浪、一调三浪。别追求数得准，只要知道现在是主升还是最后一冲。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        一句话：<b>一段趋势走五浪（三推两调），一段调整走三浪（A-B-C）。</b>它的价值不在精确数浪，而在于让你知道「现在这一涨是刚开始，还是最后一冲」。
+      </div>
+
+      <div class="rule"><b>推动五浪：一浪启动、二浪回踩、三浪主升、四浪休整、五浪最后一冲</b><br>
+        用爬山打比方：<b>1 浪</b>是第一段上坡（多数人不信）；<b>2 浪</b>是坐下歇口气（回撤但没退回起点）；<b>3 浪</b>是真正的主升——最长、最猛、成交最大，也是散户最容易错过的一段；<b>4 浪</b>是半山腰平台（横着磨，磨得人怀疑人生）；<b>5 浪</b>是登顶前最后一段，往往量能缩、指标背离——<b>顶就在这，但最好看也最诱人</b>。</div>
+
+      <div class="rule"><b>三条铁律（波浪理论的骨架，破一条就数错）</b><br>
+        <b>1</b>　<b>2 浪不能跌破 1 浪的起点</b>：破了说明这不是 2 浪，整个数法推翻。<br>
+        <b>2</b>　<b>3 浪不能是最短的一浪</b>：1、3、5 三里 3 浪必须最长（或至少不是最短）。<br>
+        <b>3</b>　<b>4 浪一般不与 1 浪的顶重叠</b>：重叠了要么是别的浪形，要么是「楔形/终结形态」。<br>
+        这三条是<b>事后校验器</b>：数完浪，先拿三条铁律自检一遍，破了就别硬数。</div>
+
+      <div class="rule"><b>调整三浪：A-B-C 的三种常见形状</b><br>
+        <b>锯齿形（5-3-5）</b>：A 跌得干脆、B 反弹弱、C 再创新低——最常见的下跌调整。<br>
+        <b>平台形（3-3-5）</b>：A、B 都温和，B 甚至接近回到起点，C 才跌——横着磨完再跌。<br>
+        <b>三角形（3-3-3-3-3）</b>：越收越窄，通常出现在 4 浪或 B 浪，收完就要选方向。<br>
+        <b>交替原则</b>：2 浪和 4 浪的形状通常不一样——2 浪简单干脆，4 浪就复杂拖沓，反之亦然。这条能帮你判断「调整是不是快完了」。</div>
+
+      <div class="rule"><b>常用比例（斐波那契，记 4 个数就够）</b><br>
+        <b>2 浪</b> 常回撤 1 浪的 <b>50%~61.8%</b>；<b>4 浪</b> 常回撤 3 浪的 <b>38.2%</b>；<b>3 浪</b> 常是 1 浪的 <b>1.618 倍</b>；<b>5 浪</b> 常等于 1 浪，或 1 浪的 0.618/1.618 倍。<br>
+        用法同样是<b>找共振</b>：比例位和中枢上下沿撞在一起，那个位置才值得重仓等。第 ⑯ 节的测算卡会把这几档和 3 浪延伸目标一起算出来。</div>
+
+      <div style="background:#fff5f5;border-left:3px solid #e53935;border-radius:6px;padding:8px 10px;margin:10px 0;color:#8e0000;font-size:12px;line-height:1.8">
+        <b>波浪理论最大的坑：怎么数都对</b><br>
+        同一段行情，五个人能数出五种浪级：可以说这是 5 浪顶，也可以说这只是更大级别 3 浪里的第 1 小浪。<b>事后数总对、当时数总错</b>，这是它最被诟病的地方。所以：<br>
+        ① 只用来判断<b>位置感</b>（大概在 3 浪还是 5 浪），不用来精确预测点位；<br>
+        ② 数不清就先不数——<b>数不清的时候，说明这本来就是盘整</b>；<br>
+        ③ 浪级必须说清是针对哪一段，否则讨论没有意义。<br>
+        本应用<b>不做数浪</b>，下面给出的对照只是让你把两套语言对上。</div>
+
+      <div class="rule"><b>波浪与缠论对照（同一个位置的两套说法）</b><br>
+        <b>3 浪 ≈ 中枢不断抬高、不断上移的主升段</b>，对应缠论里「上涨趋势 + 中枢升级」；<br>
+        <b>4 浪 ≈ 一个新的、更高级别的中枢在形成</b>（横着磨那一段）；<br>
+        <b>5 浪 ≈ 末端背驰段</b>——macd 面积比不过前一波、创了新高却涨不动。这一步两套语言完全对得上。<br>
+        实战结论：<b>「5 浪位置 + 背驰」是最危险也最诱人的组合，「3 浪起点 + 三买」是最值得上仓位的组合。</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g15">⑮ 牛熊市怎么划分（不是感觉，是结构）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：牛市＝中枢一个个抬高，熊市＝一个个往下掉。看结构，不看跌幅和年头。</div>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        一句话：<b>牛市 ＝ 中枢一个比一个高；熊市 ＝ 中枢一个比一个低；震荡市 ＝ 中枢在原地反复。</b>别用「涨了多少」「跌了多久」「大家都怎么说」来判断——那些都是结果，不是依据。
+      </div>
+
+      <div class="rule"><b>三档划分标准（对照着看，别只看一条）</b><br>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+          <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:16%">类型</td><td style="padding:5px;width:42%">结构特征</td><td>其他印证</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>牛市</b></td><td style="padding:5px">周线/日线中枢依次抬高；每个回调低点都高于前一个低点；前高被有效突破后能站稳</td><td style="padding:5px">回调缩量、上涨放量；媒体从冷漠转乐观</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>熊市</b></td><td style="padding:5px">中枢依次下移；反弹高点一个比一个低；前低被跌破后抽不回去</td><td style="padding:5px">反弹缩量、下跌放量；利空一个接一个</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>震荡市</b></td><td style="padding:5px">长期只有一个大中枢，或两个中枢来回重叠；高低点都没突破</td><td style="padding:5px">量能萎缩；涨了没人追、跌了有人接</td></tr>
+        </table>
+        <b>关键在「依次」两个字</b>：一个中枢抬高不算牛，要连续两三个依次抬高才算；同样，一个中枢破位也不算熊。</div>
+
+      <div class="fig">
+        <svg viewBox="0 0 320 138" xmlns="http://www.w3.org/2000/svg">
+          <text x="18" y="14" font-size="10" fill="#2e7d32">牛市：中枢逐个抬高</text>
+          <line x1="16" y1="122" x2="150" y2="122" stroke="#e0e0e0"/>
+          <rect x="18" y="92" width="34" height="14" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1"/>
+          <rect x="60" y="68" width="34" height="14" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1"/>
+          <rect x="102" y="44" width="34" height="14" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1"/>
+          <polyline points="18,110 40,110 55,84 77,84 92,60 114,60 129,36 148,36" fill="none" stroke="#2e7d32" stroke-width="1.6"/>
+          <text x="18" y="134" font-size="9" fill="#666">每个回调低点都比上一个高 → 可以拿</text>
+
+          <text x="182" y="14" font-size="10" fill="#c62828">熊市：中枢逐个下移</text>
+          <line x1="180" y1="122" x2="314" y2="122" stroke="#e0e0e0"/>
+          <rect x="182" y="34" width="34" height="14" fill="#ffe0e0" stroke="#c62828" stroke-width="1"/>
+          <rect x="224" y="58" width="34" height="14" fill="#ffe0e0" stroke="#c62828" stroke-width="1"/>
+          <rect x="266" y="82" width="34" height="14" fill="#ffe0e0" stroke="#c62828" stroke-width="1"/>
+          <polyline points="182,26 204,26 219,50 241,50 256,74 278,74 293,100 312,100" fill="none" stroke="#c62828" stroke-width="1.6"/>
+          <text x="182" y="134" font-size="9" fill="#666">每个反弹高点都比上一个低 → 只减不加</text>
+        </svg>
+        <div class="cap">图 牛熊的结构定义：不看跌幅多大、跌了多久，只看中枢是不是「依次」抬高或下移</div>
+      </div>
+
+      <div class="rule"><b>六个阶段的通俗特征与对应操作</b><br>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+          <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:24%">阶段</td><td style="padding:5px;width:40%">你会看到什么</td><td>仓位怎么做</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>牛市一 · 积累期</b></td><td style="padding:5px">缩量阴跌到跌不动；坏消息不跌了；周线出现底背驰</td><td style="padding:5px">试探建底仓（2~3 成），只买不追</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>牛市二 · 主升期</b></td><td style="padding:5px">中枢抬高、回调变浅、量能温和放大</td><td style="padding:5px">加到 6~8 成，回调就是买点，可做正T</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>牛市三 · 狂热期</b></td><td style="padding:5px">垃圾股补涨、人人谈股票、5 浪+背驰反复出现</td><td style="padding:5px">只减不加，反T 为主，别用杠杆</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>熊市一 · 派发期</b></td><td style="padding:5px">高位横盘、新高勉强、量价背离</td><td style="padding:5px">降到 3 成以下，反弹就减</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>熊市二 · 恐慌期</b></td><td style="padding:5px">放量急跌、跌停潮、坏消息连环爆</td><td style="padding:5px">清到 1 成以内或空仓，不抄底</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>熊市三 · 绝望期</b></td><td style="padding:5px">缩量磨底、无人问津、好票也跌、周线底背驰</td><td style="padding:5px">分批接（每跌一档加一点），不一次打满</td></tr>
+        </table>
+        <b>这张表有前提：A股不适合满仓穿越熊市。</b>结构给的是概率，仓位决定你能不能活到概率兑现。</div>
+
+      <div class="rule"><b>牛熊转换的三个确认信号（缺一不可，别抢跑）</b><br>
+        <b>1</b>　<b>最后一个中枢被反向突破，且回抽不再回到中枢里</b>：牛转熊＝跌破最后一个中枢后反抽进不去；熊转牛＝突破最后一个中枢后回踩不下来。这一条最硬。<br>
+        <b>2</b>　<b>大级别出现反向段</b>：月线/周线段的终结，不是日线一笔的事。日线级别的破位多数只是次级趋势。<br>
+        <b>3</b>　<b>背驰后不再创新高/新低</b>：连续两次背驰都推不出新高，说明推动力真的没了。<br>
+        <b>假信号识别</b>：熊市中的反弹通常<b>回撤前一段跌幅的 1/3~1/2 就停</b>，且越不过前高——这种反弹永远不是反转；牛市中的回调同理，破不了前低就别喊见顶。</div>
+
+      <div class="rule"><b>三个常见误区（说人话版）</b><br>
+        <b>1</b>　<b>用跌幅判断熊市</b>：跌 20% 就喊熊、跌 30% 就喊完蛋——牛市里的次级趋势也能跌 30%。要看结构，不是看百分比。<br>
+        <b>2</b>　<b>用时间判断</b>：「跌了两年该到底了」——时间不构成理由，结构才构成理由。<br>
+        <b>3</b>　<b>把政策底当市场底</b>：政策底、情绪底、市场底是三件事，通常按这个顺序出现，中间可能隔几个月。政策出来只说明有人在管，不说明跌完了。</div>
+
+      <div class="rule"><b>在本应用里怎么自查（三步，都能点到）</b><br>
+        <b>第 1 步</b>　切日线，把中枢口径切到「段」（页面那排按钮），看「中枢 N 个」里最近 2~3 个的 <b>ZG/ZD 是抬高还是降低</b>。<br>
+        <b>第 2 步</b>　看最近一笔有没有<b>越过上一个中枢的 GG（最高）或 DD（最低）</b>并站稳；只碰到没站稳不算。<br>
+        <b>第 3 步</b>　看背驰提示：<b>连续背驰不创新高 ＝ 牛末信号；连续背驰不创新低 ＝ 熊末信号</b>。<br>
+        三步都指向同一个方向，才算结论；有两条打架，就当<b>震荡市</b>处理——震荡市的正确做法是半仓、在中枢上下沿高抛低吸，不是猜方向。<br>
+        <b>注意</b>：应用只给结构，不给牛熊标签。牛熊是「结构 ＋ 指数互证 ＋ 量能 ＋ 阶段特征」的综合判断，页面只能提供前一项。想要完整判断，得自己把 ⑫ 节那两条确认规则一起用上。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g16">⑯ 位置测算（江恩八分 / 斐波那契 / 波浪目标）</h2>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        前面 ⑬ ⑭ 节讲了怎么算，这一节直接替你算。填一段行情的<b>低点、高点</b>（和可选的现价），一次给出<b>江恩八分回撤位、斐波那契回撤位、把这段当 1 浪的 3 浪延伸目标</b>，并告诉你现价落在哪一档。
+      </div>
+
+      <div style="background:#fafafa;border:1px solid #eee;border-radius:8px;padding:10px">
+        <div style="font-size:11px;color:#666;margin-bottom:6px">低点 / 高点：取结构图上最近一段明显的上涨或下跌的起止价（前低、前高），别用单根K线的影线。</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          <input id="posLo" type="number" step="0.01" inputmode="decimal" placeholder="低点" style="width:22%;min-width:80px;padding:6px;font-size:13px;border:1px solid #ddd;border-radius:6px;background:#fff">
+          <input id="posHi" type="number" step="0.01" inputmode="decimal" placeholder="高点" style="width:22%;min-width:80px;padding:6px;font-size:13px;border:1px solid #ddd;border-radius:6px;background:#fff">
+          <input id="posPx" type="number" step="0.01" inputmode="decimal" placeholder="现价(可空)" style="width:24%;min-width:90px;padding:6px;font-size:13px;border:1px solid #ddd;border-radius:6px;background:#fff">
+          <select id="posDir">
+            <option value="up">先涨后回撤</option>
+            <option value="down">先跌后反弹</option>
+          </select>
+          <button onclick="posCalcRun()" style="padding:6px 14px;font-size:13px;color:#fff;background:#8e0000;border:0;border-radius:6px">算一下</button>
+        </div>
+        <div id="posOut"></div>
+      </div>
+
+      <div class="rule" style="margin-top:10px"><b>怎么读结果</b><br>
+        <b>1</b>　<b>★ 那两档</b>是最关键的位置：江恩 4/8（50%）和斐波那契 38.2% / 61.8%。回撤停在这几档之上，趋势还算健康。<br>
+        <b>2</b>　<b>两套体系撞在同一价</b>（比如 50% 和 62.5% 差不远、又正好是中枢 ZG），这个位置才算硬——单个比例位单独看没有意义。<br>
+        <b>3</b>　<b>3 浪延伸目标</b>是「这段当 1 浪、2 浪回撤位站稳之后」的参考，不是当天就能到的价，更不是让你挂单等它。<br>
+        <b>4</b>　<b>先跌后反弹</b>时算出来的是阻力位，反弹到 50% 附近上不去，就是熊市里最典型的减仓点（见 ⑮ 节的假反弹识别）。</div>
+
+      <div style="margin-top:8px;padding:8px 10px;background:#fff3e0;border-radius:6px;font-size:11px;color:#8a4b00;line-height:1.7">
+        这是<b>位置参考</b>，不是预测。比例位只说「这里可能有人挂单」，会不会真停住要看结构（有没有背驰、是不是中枢上下沿）。本卡不做任何买卖建议。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g17">⑰ 级别自动配套（交易级别 / 定方向 / 精确买卖点）</h2>
+    <div style="font-size:12px;line-height:1.85;color:#333">
+
+      <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
+        一句话：<b>你选的周期是「交易级别」，它不负责定方向，也不负责挑精确买卖点。</b>选日线＝日线交易，那方向要看周线、买卖点要看 30 分钟。这一节说明应用怎么自动补齐，以及为什么是这几级。
+      </div>
+
+      <div style="font-size:12px;color:#555;margin-bottom:10px">跑完以后，<b>详细分析顶部会常驻一行</b>「本次自动配级别：周线（定方向）→ 日线（交易级别）→ 30分钟（精确买卖点）」；如果中途降级或没授权，原因也写在同一行里，不用回翻行情面板。结果页最上面先是 3号结构解读，再是操作结论。</div>
+
+      <div class="rule"><b>级别链是 8 级（这一版补齐季线、年线）</b><br>
+        缠论原文的级别是一条固定链，<b>大体按 5 倍递进</b>：<b>1分钟 → 5分钟 → 30分钟 → 日线 → 周线 → 月线 → 季线 → 年线</b>。上一版只做到月线，季线和年线漏掉了；这一版补上——季线由 3 根月线合成、年线由 12 根月线合成，数据直接从月线源取，能回到 20 年以前（工商银行有 242 根月线，够 81 根季线、21 根年线）。<br>
+        <b>要知道季线/年线的结构天然稀疏</b>：实测工商银行 21 根年线只画出 1 笔、81 根季线只画出 4 笔 1 个中枢——不是程序错，而是一年只有一根 K 线，20 年也翻不出几个大波段。季线、年线用来回答「这个大方向对不对」，不要指望它给精确买卖点；买卖点永远靠下面那一级。
+      </div>
+
+      <div class="rule"><b>配套表（缠论原文链，唯一口径）</b><br>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+          <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:18%">交易级别</td><td style="padding:5px;width:18%">定方向（大）</td><td style="padding:5px;width:20%">定精确买卖点（小）</td><td>说明</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>年线</b></td><td style="padding:5px">无</td><td style="padding:5px">季线</td><td style="padding:5px">已是最大周期，没有更大级别可定方向</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>季线</b></td><td style="padding:5px">年线</td><td style="padding:5px">月线</td><td style="padding:5px">一根季线＝三根月线，季线看年线大势</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>月线</b></td><td style="padding:5px">季线</td><td style="padding:5px">周线</td><td style="padding:5px">月线看季线大势，周线挑进场点</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>周线</b></td><td style="padding:5px">月线</td><td style="padding:5px">日线</td><td style="padding:5px">周线看月线大势，日线挑进场点</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>日线</b></td><td style="padding:5px">周线</td><td style="padding:5px">30分钟</td><td style="padding:5px">日线的小一级是 30 分钟，不是 60 分钟</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>30分钟</b></td><td style="padding:5px">日线</td><td style="padding:5px">5分钟</td><td style="padding:5px">30 分钟的上级是日线、下级是 5 分钟</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>5分钟</b></td><td style="padding:5px">30分钟</td><td style="padding:5px">1分钟</td><td style="padding:5px">5 分钟的上级是 30 分钟（1 分钟最易被限流）</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px"><b>1分钟</b></td><td style="padding:5px">5分钟</td><td style="padding:5px">无</td><td style="padding:5px">已是最小周期，没有更小级别挑买卖点</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px">60分钟</td><td style="padding:5px">日线</td><td style="padding:5px">30分钟</td><td style="padding:5px">补充周期，不在原文链上，夹在日线与 30 分钟之间</td></tr>
+          <tr style="border-top:1px solid #eee"><td style="padding:5px">15分钟</td><td style="padding:5px">30分钟</td><td style="padding:5px">5分钟</td><td style="padding:5px">补充周期，不在原文链上，夹在 30 分钟与 5 分钟之间</td></tr>
+        </table></div>
+
+      <div class="rule"><b>为什么是 30 分钟，而不是 60 分钟？</b><br>
+        级别链只有一条（缠论原文）：<b>1分钟 → 5分钟 → 30分钟 → 日线 → 周线 → 月线 → 季线 → 年线</b>，中间没有 60 分钟这一级，所以日线的「次级别」只能是 30 分钟。这也是 App 引擎（笔 / 段 / 中枢）一直用的口径。<br>
+        60 分钟、15 分钟是行情软件为了方便看盘加的补充周期，不在原文链上。手动选了这两个周期时，自动配级别仍按「夹在哪两级之间」处理——60 分钟用日线定方向、30 分钟定买卖点；15 分钟用 30 分钟定方向、5 分钟定买卖点，提示行会标明「不在原文级别链上」。<br>
+        <b>代价要说清</b>：夹位周期算出来的中枢级别，是用相邻两级口径反推的近似，不是原文口径——真按缠论做，就用上面那条链。</div>
+
+      <div class="rule"><b>应用里怎么自动跑（默认开启）</b><br>
+        <b>第 1 步</b>　在「周期」下拉里选交易级别（比如日线）。<br>
+        <b>第 2 步</b>　下方「自动配级别」默认开着，会显示本次的三级：<b>周线定方向 · 日线交易 · 30分钟定精确买卖点</b>。<br>
+        <b>第 3 步</b>　点「拉取行情并分析」，应用依次拉三个周期，然后走<b>级别联立同一条渲染链</b>（不是另做一套逻辑）：最上方的联立裁决说明方向，中间是交易级别的结构与中枢，最下方给出小级别的精确买卖点。<br>
+        <b>关掉开关</b>就只算当前周期（老行为），选择会存在本机，下次进来还是这个设置。</div>
+
+      <div class="rule"><b>拉取失败会自己往下降（重要）</b><br>
+        三级不是每次都能拉到（分钟级按 IP 限流、港美股分钟级更不稳）。顺序是：<b>三级 → 两级（去掉最小级）→ 只算本级</b>。<br>
+        提示行会写清降到了哪一级，例如「周线 200 根 · 日线 600 根（30分钟拉取失败，已降级）」。<b>降级后方向判断仍然有效，只是买卖点退回本级</b>——不会因为缺一个小级别就整页空白。<br>
+        降级永远向「本级」收敛：1 分钟交易时若 1 分钟数据拿不到，不会退成只看 5 分钟，而是直接报错让你换周期。</div>
+
+      <div class="rule"><b>授权与免费边界</b><br>
+        <b>三级联立</b>需要 Pro 授权；未授权（试用结束）时自动配级别会<b>降为两级</b>——用大级别定方向 + 本级结构，页面会注明「三层联立需授权，已自动降为周线 → 日线」。两级联立是永久免费的。<br>
+        要么补授权，要么把「自动配级别」关掉只算本级，两条路都不影响单级别结构分析。</div>
+
+      <div style="background:#fff3e0;border-radius:6px;padding:8px 10px;margin-top:10px;font-size:11px;color:#8a4b00;line-height:1.7">
+        <b>级别越小 ≠ 越准</b>：1 分钟、5 分钟噪音大、假信号多，只适合用来挑「今天几点进、几点出」，不适合用来判断「该不该买」。方向永远由大级别说话——大级别方向不对，小级别再漂亮的买点也只是反弹。这一条是缠论级别联立的本意，也是自动配级别的唯一理由。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g18">⑱ 结论怎么读（每个标签的人话解释）</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：这一节只回答一件事——页面上弹出这个词，我到底该做什么、不该做什么。结论是“动作建议”，不是“保证涨”。</div>
+
+    <div class="dict-toc" id="g18toc" aria-label="结论词典固定目录">
+      <a href="#g18a">① 操作结论</a>
+      <a href="#g18b">② 公式共振</a>
+      <a href="#g18c">③ 买卖点</a>
+      <a href="#g18d">④ 选股命中</a>
+      <a href="#g18e">⑤ T+0</a>
+      <a href="#g18f">⑥ 模块边界</a>
+    </div>
+
+    <div class="rule" id="g18a"><b>① 分析页 · 操作结论（最优先看这一行）</b><br>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+        <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:24%">结论</td><td style="padding:5px">人话解释 / 该怎么做</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#137333">可试单</b></td><td style="padding:5px"><b>可以轻仓买入试单验证</b>：现价已经在买区附近（默认 ±3%），先用小仓位试，不是确认满仓。仓位按卡片给（常见 0–1 成）；跌破止损立刻走；试单阶段<b>不加仓、不摊平</b>。后续走出二买/三买、放量突破或回踩不破，才谈加仓。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#1a56a0">等回踩</b></td><td style="padding:5px"><b>现在不追</b>：现价高于买区，或还在买区下方没止跌。挂好提醒，等回到买区附近且不破止损再进；没回来就放弃这一只。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#5f6368">观望</b></td><td style="padding:5px"><b>暂不建仓</b>：结构没给做多条件，或现价没站上触发位。空仓也是仓位，不要为了“手痒”开单。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#c62828">先离场</b></td><td style="padding:5px"><b>已经跌破止损</b>：先卖出，不补仓、不抄底。止损是纪律，不是预测。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#b45309">只做反弹</b></td><td style="padding:5px"><b>不是趋势买点</b>：原中枢已失效或只有超短结构，只能在区间下沿做一次快进快出；跌破止损停手，到区间中位就走，不恋战、不重仓。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#1a56a0">区间操作</b></td><td style="padding:5px"><b>箱体里高抛低吸</b>：下沿附近买、上沿附近卖；跌破下沿止损。不要在中间追。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#1a56a0">按计划执行</b></td><td style="padding:5px">结构没命中上面几类，按卡片里的买区、止损、止盈、仓位原样执行，不自己改条件。</td></tr>
+      </table>
+      <span style="color:#666">颜色只是提示：红/深红偏买，绿偏卖，灰/橙偏观望；最终以文字结论和点位为准。</span>
+    </div>
+
+    <div class="rule" id="g18b"><b>② 公式共振 · 公式结论（分析页与选股页共用）</b><br>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+        <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:24%">公式结论</td><td style="padding:5px">说明</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#8e0000">强共振 · 买</b></td><td style="padding:5px">结构买点 + MACD 底背近（≤3 根）+ 主力吸货/做T加，三条里至少两条同向。是<b>最强一档</b>，但仍要等价格在买区、仍要设止损。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#b45309">共振 · 买</b></td><td style="padding:5px">有结构买点，且底背或做T加至少一条成立。比“仅结构”多一层确认，可以按仓位试单。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#5f6368">仅结构买点</b></td><td style="padding:5px"><b>只有形态，没有力度确认</b>：MACD 没底背、筹码没吸货。可以观察，不建议直接重仓；等底背/放量/二买再确认。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#0b6b38">强共振 · 卖</b></td><td style="padding:5px">结构卖点 + 顶背近 + 做T减同向。持仓要减，不要在这里接。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#0b6b38">卖点结构</b></td><td style="padding:5px">有卖点形态，但力度确认不完整。先减仓或观望，不追多。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#b26a00">观察 · 底背/做T窗口</b></td><td style="padding:5px"><b>只是“快到位了”，不是买点</b>：底背或做T加出现，但结构买点还没成形。加入自选等确认，不提前接飞刀。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#888">无共振</b></td><td style="padding:5px">公式派没有近期信号。按引擎主口径执行，或直接不做。</td></tr>
+      </table>
+      <span style="color:#666">“一买形态命中、但底背已过期”只算形态记忆，<b>不计入买点</b>；页面会写明底背已多少根前。</span>
+    </div>
+
+    <div class="rule" id="g18c"><b>③ 买卖点 · 一买 / 二买 / 三买 / 类二买</b><br>
+      <b>一买</b>：下跌末端第一次力度衰竭，位置最低、最险，必须靠底背确认。<br>
+      <b>二买</b>：一买后反弹再回踩，<b>不破前低</b>，比一买安全，是“试单转确认”的关键位置。<br>
+      <b>三买</b>：突破中枢上沿后回踩，<b>不跌回中枢</b>，趋势确认后上车；追高不算三买。<br>
+      <b>类二买</b>：形态像二买但级别/中枢位置不完全标准，作参考，不当标准二买重仓。<br>
+      卖点一卖/二卖/三卖反过来。标签里的“<b>N 根前</b>”是距离最后一根 K 线的根数；“<b>盘1买9笔 / 一买五段下跌A</b>”是命中的公式形态，不是让你按形态名下单。
+    </div>
+
+    <div class="rule" id="g18d"><b>④ 选股页 · 命中与联动复核</b><br>
+      <b>选股命中</b>：扫描那一刻，这只票在回看窗口内出现过该买点。它是<b>候选</b>，不是成交信号。<br>
+      <b>同口径仍在窗口内</b>：点进分析后，用同样的周期和根数重算，这个点还在。可以继续看操作结论。<br>
+      <b>本次重算未再命中</b>：新 K 线或结构重算把这个点推出去了。<b>选股页是扫描时快照，以分析页为准</b>，不要再按旧图买。<br>
+      <b>扫描完成：N 只 · 命中 M · 无买点 X · 样本不足 S · 取数失败 F</b>：样本不足是新股或历史太短，App 已自动把 100→200→600 根回溯过一遍仍不足 4 笔，不是看空；取数失败才是接口/网络问题。两类票都不参与排序，也不冒充“没命中”。
+    </div>
+
+    <div class="rule" id="g18e"><b>⑤ T+0 结论（有底仓才看）</b><br>
+      <b>正T</b>：先买后卖，低吸高抛，收盘数量还原。<b>反T</b>：先卖后买，冲高减、回落接。<br>
+      <b>禁做T（中阴阶段）</b>：走势类型转换、方向待定，多空齐杀，做了容易两头挨打，直接不做。<br>
+      <b>观望（结构未给方向）</b>：没有底仓优势或区间不够，今天不做T。<br>
+      <b>硬规矩</b>：没有底仓不做T；收盘持股数量必须与早盘一致；T 的部分亏了也要按计划平，不把做T做成加仓。
+    </div>
+
+    <div class="rule" id="g18f"><b>⑥ 复盘 / 3号 / 持仓 / 台账 的结论边界</b><br>
+      <b>复盘</b>：情景推演是“如果…就…”的计划，不是买卖点；次日按分析页的结构和点位执行。<br>
+      <b>3号</b>：只把引擎结论翻成四段人话，不给新点位、不预测、不自动交易；分析页叫「结构解读」，复盘页叫「复盘副驾」，两套文案不混用。<br>
+      <b>持仓</b>：浮盈浮亏按现价算，不等于已实现；只有平仓才结算胜率。<br>
+      <b>台账</b>：登记的是“判断”，成立/失效要如实标；胜率是统计，不是保证下一笔。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g18toc">↑ 回词典目录</a>
+      <a href="#g19">⑲ 完整流程</a>
+      <button data-sub="guide" data-anchor="g19s0">从流程第 0 步开始</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g19">⑲ 从选股到买卖点：一套完整操作流程</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：不要一上来就满仓。顺序是<b>选股 → 读结果 → 点分析 → 联动复核 → 看操作结论 → 精确点位 → 小仓试单 → 记录 → 复盘</b>。每一步都能停，不符合就换下一只。</div>
+
+    <div class="flow-toc" id="g19toc" aria-label="完整流程固定目录">
+      <a href="#g19s0">0 设开关</a>
+      <a href="#g19s1">1 选候选</a>
+      <a href="#g19s2">2 读结果</a>
+      <a href="#g19s3">3 点「分析」</a>
+      <a href="#g19s4">4 看结论</a>
+      <a href="#g19s5">5 多级别</a>
+      <a href="#g19s6">6 仓位</a>
+      <a href="#g19s7">7 记录</a>
+      <a href="#g19s8">8 复盘</a>
+    </div>
+
+    <div class="rule" id="g19s0"><b>第 0 步 · 先把三个开关设对</b><br>
+      <b>行情源</b>：选“在线行情”，A 股输 6 位代码或名称；港股加 hk（如 hk00700）。<br>
+      <b>拉取根数</b>：<b>留空=自动</b>，日线会按 2400→1500→1023→600 补拉，不用手填。<br>
+      <b>自动配级别</b>：日常选股阶段保持默认即可；从选股点“分析 ›”时应用会<b>自动暂停</b>，保证与分析同口径。要精确到 30 分钟，等候选通过后再手动打开。
+    </div>
+
+    <div class="rule" id="g19s1"><b>第 1 步 · 在「选股」页筛候选</b><br>
+      <b>股票池</b>：先选“全市场 · 成交额”；只想看熟悉的方向，选“热门板块”；有明确代码，选“自定义代码”。<br>
+      <b>扫描数量</b>：第一次填 <b>200</b> 试手；确认速度和结果后再改 <b>0</b> 扫全市场（约 5600 只，耗时长）。<br>
+      <b>周期 / 回看窗口</b>：日线 + 10 根，适合找“最近两周内的一买/二买”。窗口越大，越容易翻到旧点，越要核对日期。<br>
+      <b>买点勾选</b>：新手先只勾<b>一买 + 二买</b>；三买要等趋势确认，类二买只作参考。四类全勾会明显变多。<br>
+      <b>每只根数</b>：自动（日线 600）即可。点了“搜索买点”后，若某只票不足 4 笔，App 会自动拉更长历史再算，不用手改。
+    </div>
+
+    <div class="rule" id="g19s2"><b>第 2 步 · 读选股结果，不要见红就买</b><br>
+      每一行按四段读：<b>名称/代码/现价</b> → <b>买点徽标（一买 · N 根前 · 价格 · 形态）</b> → <b>公式结论 / 买分 / 末根 / 实到根数</b> → <b>“分析 ›”</b>。<br>
+      <b>买分</b>是公式把结构、背驰、吸货、做T几个条件相加的分数（0–100），越高说明同向条件越多；<b>它不是胜率</b>，只用来排序，不能代替止损。<br>
+      先按“最近买点”排序。优先看：<b>根数近（1–5 根前）</b>、<b>强共振/共振买</b>、<b>末根是最新交易日</b>。命中 30 只不代表 30 只都能买，通常只留 2–3 只重点看。
+    </div>
+
+    <div class="rule" id="g19s3"><b>第 3 步 · 点“分析 ›”，先看 3号，再看联动复核</b><br>
+      应用会锁定<b>选股同周期、同根数</b>（日线 600 根），并暂停自动配级别。结果页顺序固定：<br>
+      <b>第一张 · 3号结构解读</b>：四段自动生成，先把这次结构的结论、证据、反证和下一步说清楚；结论锚定这次锁定的选股周期，不拿更大级别的买区替代；它只解释，不替代下面的操作结论。<br>
+      <b>第二张 · 选股联动复核</b>：看“同口径仍在窗口内 / 本次重算未再命中”。未再命中 → 这只放弃，不要用选股页的旧价格下单。<br>
+      <b>第三张 · 操作建议</b>：再读第一行：<b>可试单 / 等回踩 / 观望 / 先离场 / 只做反弹</b>。
+    </div>
+
+    <div class="rule" id="g19s4"><b>第 4 步 · 用操作结论决定“做不做、怎么做”</b><br>
+      <b>可试单</b>：现价在买区 ±3%，<b>轻仓买入试单验证</b>；按卡片仓位（常见 0–1 成），跌破止损立刻走，不加仓。<br>
+      <b>等回踩</b>：不追，挂提醒等回踩买区；没回来就换票。<br>
+      <b>观望</b>：不建仓；等站上触发位并回抽不破再说。<br>
+      <b>先离场</b>：已跌破止损，卖出，不补。<br>
+      <b>只做反弹</b>：只做区间下沿的快进快出，小仓、短周期，不按趋势单拿。<br>
+      <b>3号只解释，不替你改结论</b>：四段写得再顺，也不能把“观望”读成“可试单”；执行仍以操作卡的点位与止损为准。<br>
+      记住：<b>“可试单”只是允许你用很小仓位去验证，不是让你满仓相信。</b>
+    </div>
+
+    <div class="rule" id="g19s5"><b>第 5 步 · 要更精确的买卖点，再开多级别</b><br>
+      候选通过日线联动复核后，回到分析页手动打开“自动配级别”，让它跑<b>周线（定方向）→ 日线（交易）→ 30分钟（精确买卖点）</b>。<br>
+      只在这一种情况下用 30 分钟买点：<b>周线/日线方向不空，30 分钟出现一买/二买/三买</b>。大级别在跌，30 分钟再漂亮也只是反弹。<br>
+      不想开多级别，就按日线的买区、止损、止盈执行；不要用 30 分钟的图去改日线的止损。
+    </div>
+
+    <div class="rule" id="g19s6"><b>第 6 步 · 仓位与下单</b><br>
+      <b>仓位口径</b>：1 成 = 总资金 10%；0–1 成就是最多 10%，先拿其中一半去试。<br>
+      <b>试单</b>：0–1 成，先拿计划仓位的三分之一到一半去验证，不一次打满。<br>
+      <b>加仓</b>：只在二买/三买成立、或突破后回踩不破时加；亏损不加、跌破止损不加。<br>
+      <b>止损</b>：用卡片给的价位，不用“再等等”；单笔亏损控制在总资金能承受的范围。<br>
+      <b>止盈</b>：先看第一目标，到了减一部分；剩下的按结构持有，不因为一根阳线就全部卖飞。
+    </div>
+
+    <div class="rule" id="g19s7"><b>第 7 步 · 记录，不然胜率是假的</b><br>
+      选股行的“计入持仓”会带现价跳到持仓页；实际成交后把成本改成真实成交价，数量按实际填。<br>
+      没买但想跟踪的，去台账页登记“触发价 / 止损 / 目标”；到点后如实标成立或失效。<br>
+      <b>不要只记赚钱的单子</b>；止损的单子也要记，否则胜率和复盘全是自欺。
+    </div>
+
+    <div class="rule" id="g19s8"><b>第 8 步 · 复盘与迭代</b><br>
+      收盘后去复盘页刷新盘面、生成次日展望；再回看今天的候选：联动复核通过但没涨的，是买点失败还是大盘拖累？<br>
+      每周统计一次：触发数、成立数、止损数、平均盈亏。连续几周都亏，先停手改流程，不要加钱。
+    </div>
+
+    <div style="background:#fff3e0;border-radius:6px;padding:9px 10px;margin-top:10px;font-size:11px;color:#8a4b00;line-height:1.75">
+      <b>30 秒决策树</b><br>
+      选股命中 → 点分析 → 联动复核“仍在窗口内”？<br>
+      否 → 放弃。<br>
+      是 → 操作结论是“可试单”？<br>
+      是 → 现价在买区、止损明确 → 轻仓试单；否则等回踩。<br>
+      否（观望/先离场/只做反弹）→ 不做趋势单，或只做小仓反弹。<br>
+      <b>三条红线</b>：选股页不是成交信号；可试单不是满仓信号；任何单子都必须先有止损。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g19toc">↑ 回流程目录</a>
+      <a href="#g18">⑱ 结论词典</a>
+      <button data-sub="guide" data-anchor="g18a">查操作结论词典</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+
+    <h2 id="g20">⑳ 书本战法 1—26 与竞价流水线：怎么用、怎么读</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
+      <b>说人话</b>：战法页不是「点一下就出票」的黑箱。书本战法把书上的<b>每一条条件</b>都摊开成步骤，<b>硬判（✔/✘）</b>是书上写死的、<b>对照（—）</b>是书上有但引擎判不了或只给你看的、<b>执行</b>是书上让你自己下单的动作。看清哪一步没过，比看总命中数重要。
+    </div>
+
+    <div class="flow-toc" id="g20toc" aria-label="战法指南固定目录">
+      <a href="#g20s0">0 怎么进 · 三档判定</a>
+      <a href="#g20s1">1 22 个战法总表</a>
+      <a href="#g20s2">2 战法10 书页口径</a>
+      <a href="#g20s3">3 分时段三节点</a>
+      <a href="#g20s4">4 战法13 主力521</a>
+      <a href="#g20s5">5 战法14 换手捉妖</a>
+      <a href="#g20s6">6 常见误读</a>
+    </div>
+
+    <div class="rule" id="g20s0"><b>第 0 步 · 入口与三档判定</b><br>
+      战法页 → 战法库：<b>书本战法默认全勾</b>（模板和自定义要自己勾）。点卡片标题展开，能看到这本书的<b>操作分解逐步原句</b>与口径标签（竞价 / 日线 / 人工 / 执行）。<br>
+      <b>✔ 硬判</b>：条件可量化、能算，必须全过才算命中。<br>
+      <b>— 对照</b>：书上写了，但需要盘口/人工/竞价快照，引擎只把实测值摆出来，不参与命中。<br>
+      <b>执行</b>：买入、止盈、止损这类动作，引擎不代判。<br>
+      <b>怎么跑</b>：勾好战法 → 填股票池与扫描数量 → 点「扫描战法」。竞价类战法（战法10、战法1）必须等 <b>9:25 之后</b>的快照才有意义，盘后跑只会显示「无竞价快照 → 未判定」，这是正确行为。
+    </div>
+
+    <div class="rule" id="g20s1"><b>第 1 步 · 26 个书本战法一览（书页 → 一句话）</b>
+      <table style="width:100%;border-collapse:collapse;font-size:10.4px;margin-top:6px;line-height:1.5">
+        <tr style="background:#f4f7fb;color:#33475b"><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">战法</th><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">书页</th><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">书上一句话</th></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>1 竞价选股</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P3—P4</td><td style="padding:4px 5px;border:1px solid #edf1f6">竞价涨幅 3%~5%、量比≥5、流通盘小、外盘大，抢涨停基因</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>2 涨停回调</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P5—P6</td><td style="padding:4px 5px;border:1px solid #edf1f6">涨停后回调不破关键位，缩量到位再启动</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>3 天衣无缝</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P7—P8</td><td style="padding:4px 5px;border:1px solid #edf1f6">涨停/大阳后横盘无缝衔接，次日高开 4% 介入</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>4 反包上影</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P9—P11</td><td style="padding:4px 5px;border:1px solid #edf1f6">上影线次日被反包，均线多头，底部横盘突破即启动</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>5 双均线</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P13</td><td style="padding:4px 5px;border:1px solid #edf1f6">双均线三档胜率，按档位定仓位</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>6 盘口暗语</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P15—P16</td><td style="padding:4px 5px;border:1px solid #edf1f6">111 / 6868 等挂单暗语，只读，需逐笔明细</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>7 蛟龙出海</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P17—P18</td><td style="padding:4px 5px;border:1px solid #edf1f6">长期横盘后一根放量大阳出水，i问财可筛</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>8 一字涨停</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P19—P20</td><td style="padding:4px 5px;border:1px solid #edf1f6">一字板形态，次日接力需看封单与换手</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>9 飞雁开路</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P21—P22</td><td style="padding:4px 5px;border:1px solid #edf1f6">涨停大阳 + 均线多头 → 整理缩量 → 再放量突破</td></tr>
+        <tr style="background:#fffaf0"><td style="padding:4px 5px;border:1px solid #edf1f6"><b>10 竞价涨停选股器</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P23—P24</td><td style="padding:4px 5px;border:1px solid #edf1f6">9:25—9:30 用 i问财 搜四条，优中选优后分仓买入</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>11 龙回头</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P25—P26</td><td style="padding:4px 5px;border:1px solid #edf1f6">龙头高位回调至支撑，缩量小阴小阳带下影后反抽</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>12 CCI 月线翻倍</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P27—P28</td><td style="padding:4px 5px;border:1px solid #edf1f6">月线 CCI 由 -100 上穿 +100，翻倍行情起点</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>13 主力521</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P29—P30</td><td style="padding:4px 5px;border:1px solid #edf1f6">5/21 金叉倍量阳 → 次日 >5% → 两个入场点、两个卖出点</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>14 换手捉妖</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P31—P42</td><td style="padding:4px 5px;border:1px solid #edf1f6">加速板 / 反包加速板 / 单日 K 线换手 / 多日 K 线换手</td></tr>
+        <tr style="background:#fff8f7"><td style="padding:4px 5px;border:1px solid #edf1f6"><b>15 龙头剖析</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P43—P57</td><td style="padding:4px 5px;border:1px solid #edf1f6">情绪周期九阶段定位 → 极端弱势里做超跌人气核心的试错买点 → 指数与情绪共振后加速</td></tr>
+        <tr style="background:#f6fbf7"><td style="padding:4px 5px;border:1px solid #edf1f6"><b>16 蚂蚁上树</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P59—P61</td><td style="padding:4px 5px;border:1px solid #edf1f6">底部打压缩量 → 5 连小阳收复失地 → 放量大阳破 10 日线 → 回调第一/二根阴线轻仓、阳克阴加仓</td></tr>
+        <tr style="background:#f7f9f4"><td style="padding:4px 5px;border:1px solid #edf1f6"><b>17 擒龙捉妖</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P63—P70</td><td style="padding:4px 5px;border:1px solid #edf1f6">启动价 10 元以下 + 涨停板启动 + 以涨停价站上 5 日线 + 5/10/20 多头排列 + 启动放量</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>18 双指标妖股</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P71—P73</td><td style="padding:4px 5px;border:1px solid #edf1f6">MACD&gt;0 + KDJ(60,20,5) 金叉 + 站上 20 日线 + 股价&lt;6 元 + 非 ST + 叠加热门题材</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>19 SAR 抛物线</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P75—P76</td><td style="padding:4px 5px;border:1px solid #edf1f6">参数 4,2,2,6；绿圆转红圆建仓、红转绿离场；红圈不足 5 个不构成单一买点</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>20 可转债三步成妖</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P77—P79</td><td style="padding:4px 5px;border:1px solid #edf1f6">剩余规模 ≤5 亿 + 剩余年限 &gt;5.5 年 + 股东配售率 &gt;60%，再结合大盘分仓</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>21 量价反包</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P81—P82</td><td style="padding:4px 5px;border:1px solid #edf1f6">前一日 J&lt;20 → K 线反包 + 量反包 → 涨停阳线最佳 + 站上 5 日线 → 量价八口诀 → 90% 筹码集中度&lt;20%</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>22 涨停三连阴低吸</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P83—P84</td><td style="padding:4px 5px;border:1px solid #edf1f6">首板缓慢上攻非一字 → 次日高开非小阳 → 三根小阴不破首板开盘价 + 阶梯缩量 → 尾盘最后 5 分钟入场</td></tr>
+        <tr style="background:#f7f9f4"><td style="padding:4px 5px;border:1px solid #edf1f6"><b>23 双阳定乾坤</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P85—P87</td><td style="padding:4px 5px;border:1px solid #edf1f6">首板倍量涨停 → 洗盘段逐根缩量 → 二次涨停 → 间隔约 5 个交易日 → 第二板高于第一板实体</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>24 三连阴涨停</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P88—P91</td><td style="padding:4px 5px;border:1px solid #edf1f6">涨停非一字/T 字 → 次日见高价（长上影冲高回落）→ 三真阴连续缩量 → 大阳反包放大为买入信号</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6"><b>25 双指标妖股（标准参数）</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P93—P95</td><td style="padding:4px 5px;border:1px solid #edf1f6">同战法18，但 KDJ 不改参数（默认 9,3,3）；MACD&gt;0 并向上 + MA20 持续向上 + 股价&lt;6 元 + 非 ST + 热门题材</td></tr>
+        <tr style="background:#f7f9f4"><td style="padding:4px 5px;border:1px solid #edf1f6"><b>26 双阳单阴</b></td><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap">P96—P99</td><td style="padding:4px 5px;border:1px solid #edf1f6">大阳站上 60 日线 + 股价在前期平台高点附近 + 双阳涨幅 ≥5% + 单阴回踩平台高点/MA60 不破 → 单阴当日买</td></tr>
+      </table>
+      <div style="font-size:10.3px;color:#8a6d3b;margin-top:5px;line-height:1.6">除战法 6（只读，需逐笔明细）与战法 20（可转债，需集思录三项数据手工录入）外，其余 24 个都能扫；战法 1、10、14 含竞价/分时口径，必须盘中 9:25 后跑；战法 15 的九阶段吃<b>上证日线</b>（App 自动取），战法 16、17、18、19、21、22、23、24、25、26 全走日线，盘后也能跑（23、24、26 讲究盘中执行，白天到点会自己扫）。</div>
+    </div>
+
+    <div class="rule" id="g20s2"><b>第 2 步 · 战法 10 到底怎么判（只认书页 P23—P24，非书页步骤已删除）</b><br>
+      书 P23—P24 只给<b>四条选股条件 + 两句操作</b>，引擎现在<b>只按书页判六步</b>：四条硬条件 → 优中选优（人工）→ 分仓买入（执行）。<br><b>本轮已删除两条非书页步骤</b>：「图形指标细筛（扩展六条）」与「竞价流水线扩展口径」。前者属于战法 1 的书页口径（P3—P4「形态优中选优」），后者属于战法 1 的竞价流水线，都不该挂在战法 10 头上。竞价试盘/高开/机构特征三段仍在②′ 流水线里跑，只是不再计入战法 10 的命中判定。<br>
+      <b>① 涨幅 3%~5%</b>（竞价现价对昨收）：低于 3% 说明当天多方竞价资金力量弱；高于 5% 上方空间不足、风险收益比差。<br>
+      <b>② 量比 5 以上</b>：竞价量比过去放大 5 倍，说明有大资金流入。注意书上是 <b>≥5</b>，不是 1~5。<br>
+      <b>③ 流通股 10 亿股以下</b>：书上是<b>股数</b>，不是市值。引擎用「流通市值 ÷ 现价」折回亿股再比，避免把低价大盘股和小盘高价股判反。<br>
+      <b>④ 外盘大于内盘</b>：外盘是主动买、内盘是主动卖，外盘更大说明买气旺。<br>
+      <b>⑤ 题材/形态优中选优（人工）</b>：把选出的股票加自选，同题材里挑最先启动、形态最干净的那只。<br>
+      <b>⑥ 分仓买入（执行）</b>：书上明确「分仓」，不一把梭。<br>
+      <b>两条口径会打架，谁说了算？</b> 看用途：<b>按书页复盘/学习 → 看书页四条</b>；<b>盘前自动跑流水线选票 → 看扩展口径</b>。两套都不满足但书页四条满足的票，会被标成「书页四条✔」单独提示，不会因为流水线没过就消失。
+    </div>
+
+    <div class="rule" id="g20s3"><b>第 3 步 · 分时段三节点（流水线自动跑，不用手点）</b><br>
+      <b>09:15—09:20 试盘池（A 段）</b>：全市场涨幅榜前 300 补扫，摸过涨停价的票进池。这段是「谁想拉」，不是「谁能拉成」。<br>
+      <b>09:25 高开保留（B 段）</b>：只留高开 1%~5% 的票。高开 &lt;1% 说明承接弱，&gt;5% 追高风险大。<br>
+      <b>09:30 竞价精选（C 段）</b>：叠机构特征三阈值 + 图形六条细筛，出最终名单，推到持仓页提醒。<br>
+      <b>手动补跑</b>：面板上 A / B / C 三个按钮可单独补跑；「全部」按顺序跑一遍。盘后跑 C 段必然 0 只（9:30 后成交额/手数是全日口径，会把所有票判成巨量），面板已写明，不是故障。<br>
+      <b>关掉自动跑</b>：面板开关关掉后只保留手动补跑，适合你只想看某一天的回放。
+    </div>
+
+    <div class="rule" id="g20s4"><b>第 4 步 · 战法 13 主力 521：7 步与两个买点</b><br>
+      <b>结构</b>：① 5 日线与 21 日线金叉 → ② 金叉当天是<b>倍量阳线</b>（量 ≥ 前 5 日均量 2 倍）→ ③ 次日收阳且涨幅 &gt;5% → ④ 第一入场点（次日盘中回踩不破金叉日实体上沿）→ ⑤ 第二入场点（回调到 MA5 附近缩量）→ ⑥ 第一卖出点（高开放量巨阴）→ ⑦ 第二卖出点（浮盈 20%）。<br>
+      <b>扫描口径</b>：只看最近 3 根内是否出现金叉，避免翻出几个月前的旧信号。<br>
+      <b>持仓页</b>：持仓行「周期：」下会多一行「战法13 卖出点：…」，直接告诉你现在该看哪个卖点。<br>
+      <b>失效</b>：金叉当天不是倍量阳、或次日没收阳且涨 &gt;5%，这条就不成立，不要拿后面的走势倒推。
+    </div>
+
+    <div class="rule" id="g20s5"><b>第 5 步 · 战法 14 换手捉妖：四类分支怎么对上号</b><br>
+      <b>A 加速板接力</b>：连板加速中，换手充分且筹码上移，接力买。<br>
+      <b>B 反包加速板</b>：断板/炸板次日被反包，量能覆盖前日。<br>
+      <b>C 单日 K 线换手</b>：一根 K 线内完成大换手（断板日换手明显放大）。<br>
+      <b>D 多日 K 线换手</b>：3~5 日累计换手到位，筹码整体交换。<br>
+      <b>分时换手</b>：震荡换手 / 板上换手属分时口径，引擎只作对照，需盘中看。<br>
+      <b>过期不追</b>：最近涨停已过 &gt;1 日，引擎直接判过期，不给你追高。<br>
+      <b>图形细筛</b>：C 段另叠六条（贴 60 日高长上影收阴、近 3 日抛压 K、量 ≥1.8 倍却不涨、量能三日递减、涨幅三日收窄、收盘破 5 日线），把「换手到位但已经走坏」的剔掉。
+    </div>
+
+    <div class="rule" id="g20s6"><b>第 6 步 · 常见误读（都是踩过的）</b><br>
+      <b>① 把「对照」当「命中」</b>：对照项显示实测值，不代表条件过；命中只数硬判。<br>
+      <b>② 盘后跑竞价战法</b>：9:30 后成交额、手数、量比都是全日口径，和 9:25 竞价完全两回事，结果必然难看。<br>
+      <b>③ 拿流通市值当流通股</b>：10 亿市值和 10 亿股差着股价倍数，小盘高价股会被误杀。<br>
+      <b>④ 量比 5 与量比 1~5 混用</b>：书上要 ≥5（大资金进场），流水线要 1~5（温和放量、不追高），两套逻辑相反，别混着解释。<br>
+      <b>⑤ 命中 ≠ 买入</b>：战法只筛「有涨停基因」，买不买还要看大盘、题材、你的仓位。<br>
+      <b>⑥ 用后面的走势倒推战法对错</b>：只能验证「当时条件是否成立」，不能拿结果反推口径。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g20toc">↑ 回战法目录</a>
+      <a href="#g19">⑲ 完整流程</a>
+      <button data-sub="guide" data-anchor="g18d">查选股命中词典</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="gsec">
+    <h2 id="g21">㉑ 战法15 情绪周期·龙头剖析 + 战法16 蚂蚁上树：书页怎么落到软件里</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
+      <b>说人话</b>：这两个战法书上全是<b>定性描述</b>（「情绪冰点」「五根小阳收复失地」）。软件不装作能读懂情绪，而是把每一句换成<b>能算的量价代理</b>，并把「什么时间该做什么」直接做成时刻表，到点自己跑。代理口径全部写在卡片和本节里，你可以据此判断它哪一步判偏了。
+    </div>
+
+    <div class="flow-toc" id="g21toc" aria-label="战法15/16 指南固定目录">
+      <a href="#g21s0">0 入口与判定三档</a>
+      <a href="#g21s1">1 情绪九阶段总表</a>
+      <a href="#g21s2">2 龙头剖析四步（浙江建投）</a>
+      <a href="#g21s3">3 蚂蚁上树十步</a>
+      <a href="#g21s4">4 买点与卖点</a>
+      <a href="#g21s5">5 时刻表与常见误读</a>
+    </div>
+
+    <div class="rule" id="g21s0"><b>第 0 步 · 在哪、怎么判</b><br>
+      战法页 → ① 战法库，最后两条就是 <b>w15 龙头剖析：把握情绪节奏</b>（8 步）与 <b>w16 蚂蚁上树（主力吸筹）</b>（10 步）；默认已勾，直接「按战法选股」就跑。<br>
+      战法页 → <b>②″ 情绪周期</b> 是 w15 的「大局观」面板：九阶段环 + 当前阶段 + 上证/深成 + 池内涨跌家数，不用扫也能看。<br>
+      <b>✔ 硬判</b>：可量化（跌幅、量能比、连阳根数、是否破 10 日线）——必须全过才算命中。<br>
+      <b>— 对照</b>：书上写了但只有定性（题材优劣、人气核心、盘中强弱）——只摆实测值，不参与命中。<br>
+      <b>执行</b>：试错买点、分仓、铁底清仓这些下单动作，引擎给口令不代下单。<br>
+      <b>未判定</b>：w15 第 1 步需要上证日线，没联网取到就记「未判定」，其余步骤照常判——不会因为缺指数就把票判死。
+    </div>
+
+    <div class="rule" id="g21s1"><b>第 1 步 · 情绪九阶段总表（书页 P44 → 引擎代理 → 该做什么）</b>
+      <table style="width:100%;border-collapse:collapse;font-size:10.3px;margin-top:6px;line-height:1.45">
+        <tr style="background:#f4f7fb;color:#33475b"><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">阶段</th><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">书上原话</th><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">引擎代理（上证日线）</th><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">该做什么</th></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>1 冰点</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">成交低迷</td><td style="padding:4px 5px;border:1px solid #edf1f6">5 日 ≤ -3% 且量能缩到前 20 日的 75% 以下</td><td style="padding:4px 5px;border:1px solid #edf1f6">空仓观察</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>2 低位分歧</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">资金试错</td><td style="padding:4px 5px;border:1px solid #edf1f6">5 日 ≤ -2% 之后当日收阳</td><td style="padding:4px 5px;border:1px solid #edf1f6">只做超跌人气核心，小仓</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>3 分歧转强</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">多方胜出</td><td style="padding:4px 5px;border:1px solid #edf1f6">连续两日收阳且站上 5 日线</td><td style="padding:4px 5px;border:1px solid #edf1f6">第一个试错买点</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>4 加速</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">大阳线，更多人看多</td><td style="padding:4px 5px;border:1px solid #edf1f6">当日 ≥ +2% 收阳</td><td style="padding:4px 5px;border:1px solid #edf1f6">持有，不加</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>5 一致（高潮）</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">做多情绪高昂</td><td style="padding:4px 5px;border:1px solid #edf1f6">5 日 ≥ +6% 且贴 20 日高 ≤3%</td><td style="padding:4px 5px;border:1px solid #edf1f6">只减不加</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>6 高位分歧</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">风险初现</td><td style="padding:4px 5px;border:1px solid #edf1f6">贴 20 日高 ≤1.5% 且收阴/长上影，5 日仍 ≥2%</td><td style="padding:4px 5px;border:1px solid #edf1f6">不开新仓</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>7 分歧转弱</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">空方胜出</td><td style="padding:4px 5px;border:1px solid #edf1f6">今日跌破 5 日线、前一日还在线上</td><td style="padding:4px 5px;border:1px solid #edf1f6">先减，破铁底清</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>8 分歧加速</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">争相卖出（最美大阴）</td><td style="padding:4px 5px;border:1px solid #edf1f6">当日 ≤ -2.5% 收阴</td><td style="padding:4px 5px;border:1px solid #edf1f6">空仓，不抢反弹</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6;white-space:nowrap"><b>9 新冰点</b></td><td style="padding:4px 5px;border:1px solid #edf1f6">情绪回落</td><td style="padding:4px 5px;border:1px solid #edf1f6">5 日 ≤ -4% 且跌破 20 日线</td><td style="padding:4px 5px;border:1px solid #edf1f6">回到第 1 阶段</td></tr>
+      </table>
+      <div style="font-size:10.3px;color:#8a6d3b;margin-top:5px;line-height:1.6">
+        <b>判定顺序</b>：9 → 8 → 7 → 6 → 5 → 4 → 3 → 1 → 2，自上而下命中即止（同一根 K 线同时像几个阶段时，取更靠「下跌末端」的那个，避免把大阴判成加速）。<br>
+        <b>书里的圆环</b>：上升段（红）低位分歧→分歧转强→加速→一致（高潮）；下跌段（绿）高位分歧→分歧转弱→分歧加速→一致（冰点）。软件里红/绿分色与书页一致，当前阶段加粗 + 「现在」标。
+      </div>
+    </div>
+
+    <div class="rule" id="g21s2"><b>第 2 步 · 龙头剖析的四步（书页 P49—P57 的浙江建投 002761）</b><br>
+      <b>① 选形态</b>：市场极端弱势里，最容易走强的是<b>超跌反弹</b>；选「超跌人气核心」，不是选抗跌白马。<br>
+      <b>② 不进的时点（4/25—4/26）</b>：4/25 上证跌破 3000 点跌 5.13%，上涨 151 家 / 下跌 4623 家（跌停 683）；4/26 继续跌 1.44%，跌停 283 家。书上原话「<b>跌停几百只的弱市情况下，任何接力一旦加速，都极易引发兑现盘</b>」——这两天都不适合进场。<br>
+      <b>③ 第一个试错买点（4/27—4/28）</b>：4/27 大盘反攻 +2.49%，个股配合指数回暖，构成<b>第一个试错买点（小仓位）</b>；4/28 首次爆量，分时在均价线附近强势震荡。<br>
+      <b>④ 共振与加速（4/28—4/29）</b>：4/28 13:58 指数回到 0 轴上方走 V 型，同时个股封板 —— 这就是「<b>指数和情绪的共振</b>」；4/29 大盘 +2.41% 确立新周期，个股走出<b>加速涨停</b>才符合预期。<br>
+      <b>软件怎么判</b>：第 2 步「120 日高回落 ≥30%」、第 3 步「近 10 日均量 / 前 60 日均量 ≤0.8 且 120 日区间位置 ≤45%」、第 4 步「近 3 日出现量 ≥1.8 倍 5 日均量的收阳且 ≥3%」= 首次爆量、第 5 步「上证当日 ≥0.5% 或 5 日 ≥1% 且阶段 ≥3」= 指数共振、第 6 步给试错口令、第 7 步看次日是否涨停/≥5% 加速。
+    </div>
+
+    <div class="rule" id="g21s3"><b>第 3 步 · 蚂蚁上树的十步（书页 P59—P61）</b>
+      <table style="width:100%;border-collapse:collapse;font-size:10.3px;margin-top:6px;line-height:1.45">
+        <tr style="background:#f4f7fb;color:#33475b"><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">步</th><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">书上要求</th><th style="text-align:left;padding:4px 5px;border:1px solid #e3e9f2">引擎怎么判</th></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">1</td><td style="padding:4px 5px;border:1px solid #edf1f6">出现在股价底部区域</td><td style="padding:4px 5px;border:1px solid #edf1f6">120 日区间位置 ≤45%，或距 120 日高 ≥25%</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">2</td><td style="padding:4px 5px;border:1px solid #edf1f6">主力先打压，下跌寻底</td><td style="padding:4px 5px;border:1px solid #edf1f6">小阳段前 8 根里的最高收盘 → 小阳前一根，跌幅 ≥3%</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">3</td><td style="padding:4px 5px;border:1px solid #edf1f6">打压同时成交量缩量</td><td style="padding:4px 5px;border:1px solid #edf1f6">打压段均量 / 前 20 日均量 ≤0.85</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">4</td><td style="padding:4px 5px;border:1px solid #edf1f6">5 根连续小阳线，中间不可夹杂阴线</td><td style="padding:4px 5px;border:1px solid #edf1f6">回扫末 12 根：实体 ≤ 振幅 62%、涨幅 0&lt;chg≤3.5%、收盘逐根抬高</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">5</td><td style="padding:4px 5px;border:1px solid #edf1f6">5 根小阳对应的成交量比较小</td><td style="padding:4px 5px;border:1px solid #edf1f6">小阳均量 ≤ 前 20 日均量 ×0.95</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">6</td><td style="padding:4px 5px;border:1px solid #edf1f6">收复失地</td><td style="padding:4px 5px;border:1px solid #edf1f6">第 5 根小阳收盘 ≥ 打压段起点收盘 ×0.99</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">7</td><td style="padding:4px 5px;border:1px solid #edf1f6">5 根之后出现放量大阳，上攻开始</td><td style="padding:4px 5px;border:1px solid #edf1f6">量 ≥1.8 倍 5 日均量，且涨 ≥5% 或涨停</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">8</td><td style="padding:4px 5px;border:1px solid #edf1f6">放量上攻成功突破 10 日均线</td><td style="padding:4px 5px;border:1px solid #edf1f6">小阳起点在 10 日线下方、大阳收在 10 日线上方</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">9</td><td style="padding:4px 5px;border:1px solid #edf1f6">回调第一/二根阴线轻仓；阳克阴半仓或重仓</td><td style="padding:4px 5px;border:1px solid #edf1f6">执行层：给口令（第几根阴线 / 是否阳克阴），不代下单</td></tr>
+        <tr><td style="padding:4px 5px;border:1px solid #edf1f6">10</td><td style="padding:4px 5px;border:1px solid #edf1f6">10 日线走软或量增升势凝重准备走；有效跌破无条件走</td><td style="padding:4px 5px;border:1px solid #edf1f6">执行层：减仓/清仓两条口令，附 MA10 实测值</td></tr>
+      </table>
+      <div style="font-size:10.3px;color:#8a6d3b;margin-top:5px;line-height:1.6"><b>过期不追</b>：放量大阳已过 &gt;3 个交易日，引擎直接判「过期不追」——书上的买点是「回调第一/二根阴线」，不是「看到蚂蚁上树就买」。</div>
+    </div>
+
+    <div class="rule" id="g21s4"><b>第 4 步 · 买点与卖点（书页 P61 原文口径）</b><br>
+      <b>战法16 买入</b>：① 蚂蚁上树出现当天，放量上攻<b>成功突破 10 日均线</b>后，密切关注<b>回调的第一根或第二根阴线</b>，轻仓试探；② 股价形成「<b>阳克阴</b>」（一阳吃掉前几日几根阴线，或吃掉一根阴线），可<b>半仓或重仓</b>出击。<br>
+      <b>战法16 卖出</b>：① 10 日均线有<b>走软迹象</b>，或<b>量增而升势凝重</b>时，随时准备离场；② 一旦股价<b>有效跌穿 10 日均线，无条件离场</b>；③ 没来得及离场，可以等反弹再走。<br>
+      <b>战法15 买点</b>：只做「第一个试错买点」——指数回暖（阶段 ≥3）+ 个股首次爆量当天，小仓位；<b>不重仓</b>，因为这时还不能确认大盘反弹有持续性。<br>
+      <b>战法15 卖点</b>：以<b>爆量阳线的最低价为铁底</b>；跌破铁底或情绪进入第 7/8 阶段就清，不在「分歧加速」里等反弹。<br>
+      <b>仓位梯度（书页合起来看）</b>：试错（小仓）→ 确认（阳克阴 / 指数共振上板，半仓或重仓）→ 走软（减）→ 破线（清）。仓位只在这四档之间移动。
+    </div>
+
+    <div class="rule" id="g21s5"><b>第 5 步 · 时刻表（内置，不用手动点）与常见误读</b><br>
+      <b>时刻表</b>（战法页 ③′）：09:15 A 试盘 → 09:25 B 高开 → 09:30 C 精选 → 09:35 早盘扫描（w3/w4/w7/w8/w9）→ 10:30 盘中（w13/w11）→ 14:30 尾盘（w2/w14）→ 14:55 尾盘最后 5 分钟（w22）→ 15:05 收盘复盘（w15/w16/w18/w19/w21 + 情绪阶段）→ 15:10 可转债速判（w20，手工录入）。竞价三段走②′ 流水线，五个扫描点是④ 里的<b>内置任务</b>（不能删、只能关），到点自动跑，结果进⑤ 战法提醒；15:10 一项不做全市场扫描，只在你录入三项可转债数据后速判。<br>
+      <b>① 把九阶段当精确刻度</b>：书上是定性描述，代理只用「涨幅 + 均线 + 距高 + 量能」四类信息，同一天可能同时像两个阶段，引擎按固定顺序取一个——它是<b>定位工具</b>，不是预测器。<br>
+      <b>② 用个股情绪代替大盘情绪</b>：九阶段的口径是<b>上证日线</b>，个股只提供「超跌人气核心」与量价。别拿个股涨停去推大盘阶段。<br>
+      <b>③ 看到蚂蚁上树就买</b>：书上买点在「突破 10 日线之后的回调第一/二根阴线」，不在 5 连阳当天；大阳已过 3 天就过期。<br>
+      <b>④ 5 连阳夹一根小阴也算</b>：书上写「中间不可夹杂阴线」，引擎严格按 5 根全阳判，夹阴即不成立。<br>
+      <b>⑤ 把「池内涨跌家数」当全市场</b>：全市场涨跌家数没有稳定接口，面板上的涨跌/涨跌停只统计<b>当前扫描池</b>，卡片已标注口径。<br>
+      <b>⑥ 情绪阶段替代仓位管理</b>：阶段只回答「现在该进攻还是防守」，仓位大小还要按你自己的风险和持仓来。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g21toc">↑ 回本节目录</a>
+      <a href="#g20">⑳ 战法 1—16 总表</a>
+      <button data-sub="wf" data-anchor="wfEmoRing">去情绪周期面板</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="gsec">
+    <h2 id="g22">㉒ 战法 17—22（书页 P63—P84）：六套妖股打法怎么落到软件里</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
+      <b>说人话</b>：这六个战法书上都写得像「看图说话」，但每条其实都能落成硬条件。引擎把每一条拆成一步，<b>✔ 硬判</b>能算、<b>— 对照</b>只摆值（板块、题材、量价口诀、参数口径）、<b>执行</b>是书上让你自己下单的动作。战法 20 是全市场里唯一<b>不扫日线</b>的——可转债的规模/年限/配售率不在 A 股行情里，必须你自己录。
+    </div>
+
+    <div class="flow-toc" id="g22toc" aria-label="战法17-22 指南固定目录">
+      <a href="#g22s0">0 17 擒龙捉妖</a>
+      <a href="#g22s1">1 18 双指标妖股</a>
+      <a href="#g22s2">2 19 SAR 抛物线</a>
+      <a href="#g22s3">3 20 可转债三步成妖</a>
+      <a href="#g22s4">4 21 量价反包</a>
+      <a href="#g22s5">5 22 涨停三连阴低吸 + 时刻表</a>
+    </div>
+
+    <div class="rule" id="g22s0"><b>第 0 步 · 战法 17 擒龙捉妖（P63—P70）：8 步</b><br>
+      <b>书页五条</b>：启动价基本 10 元以下 → 基本以涨停板启动 → 以涨停价站上 5 日均线 → 5/10/20 均线多头排列 → 启动时一定要放量。<br>
+      <b>引擎口径</b>：① 启动板（近 25 日内最近一根涨停）收盘价 &lt;10 元；② 热点板块（近一月涨幅榜）→ <b>对照</b>，App 无板块接口，只作方向提示、不参与命中；③ 涨停板启动（涨幅 ≥ 涨停幅度−0.35 且收在最高价附近）；④ 涨停当天收盘 &gt; MA5、<b>前一交易日收盘 ≤ MA5</b>（这才是「以涨停价站上」）；⑤ 最新一根 MA5&gt;MA10&gt;MA20；⑥ 启动板量 ≥ 前 5 日均量 1.5 倍。<br>
+      <b>进与出</b>：书页让你「回踩 5 日线附近低吸，不追大幅高开」；跌回启动板开盘价下方、或 5 日线下穿 10 日线就走。<br>
+      <b>真实数据核对</b>：广汇物流 600603（书页 P68 的 600603 案例）2022-01-14 收 4.07、2022-01-17 收 4.10、2022-04-08 收 4.29 三次 confirmed，均满足「低价 + 涨停启动 + 站上 5 日线 + 多头排列 + 放量」。九安医疗 2022 年那波（书页 P68 案例）第 1 步就卡死——启动价 60 元以上，书页自己写的是「10 元以下」，不硬凑。
+    </div>
+
+    <div class="rule" id="g22s1"><b>第 1 步 · 战法 18 双指标妖股（P71—P73）：7 步</b><br>
+      <b>两个指标</b>：MACD 是均线构造原理的平滑异同移动平均线（对收盘价平滑后的趋向指标）；KDJ 用价格波动波幅反映强弱与超买超卖。<b>书页要求把 KDJ 参数从 9、3、3 改成 60、20、5</b>——目的是过滤掉一些无效波动。<br>
+      <b>问财五条件 → 引擎硬判</b>：① MACD&gt;0（用 DIF 判，12/26/9）② KDJ(60,20,5) 当日金叉且 K 向上 ③ 收盘 &gt; MA20 ④ 收盘 &lt;6 元 ⑤ 名称不含 ST / *ST ⑥ 叠加热门题材 → <b>对照</b>（人工在同一批技术候选里挑最热的）。<br>
+      <b>注意</b>：书页举的 9/3/3 是「改之前」，别拿 9/3/3 跑这个战法；引擎里 60/20/5 是独立算的，不动你其他地方的 KDJ。
+    </div>
+
+    <div class="rule" id="g22s2"><b>第 2 步 · 战法 19 SAR 抛物线主升浪（P75—P76）：6 步</b><br>
+      <b>参数</b>：书页给两套——K 原始 4,2,2,20、K 升级 4,2,2,6。引擎用<b>升级版</b>（步长 2%、极值 6%），参数本身作为对照项显示，不参与命中。<br>
+      <b>怎么判</b>：① 圆点颜色（红＝SAR 在 K 线下方，多头；绿＝上方，空头）② 同色圆点 ≥5 个，否则「只出现 5 个以下红圈不构成单一的买进信号」③ 突破/跌破 SAR：<b>绿转红发生在最近 5 根内</b>才算建仓窗口，翻转已经走了 20 根的不叫买点，只叫「持有中」。<br>
+      <b>离场</b>：红转绿当天走。书页给的优势是「不会被套、不会错过大趋势」，代价是震荡市会来回打脸——所以第 ②③ 条要一起看。
+    </div>
+
+    <div class="rule" id="g22s3"><b>第 3 步 · 战法 20 可转债三步成妖（P77—P79）：5 步 · 手工录入</b><br>
+      <b>三条硬条件</b>：① 发行/剩余规模 5 亿以内 ② 剩余年限 &gt;5.5 年（书页逻辑：持股 5% 以上股东配售 6 个月内不能卖，主力拉升不会遇到大额抛售）③ 股东配售率 &gt;60%（股东愿意大比例配售＝对后期上涨有信心）。三条同时满足才是「妖债」。<br>
+      <b>为什么不能自动扫</b>：A 股日线里没有转债的规模、年限、配售率，集思录也没有公开接口。引擎的做法是<b>不造数</b>：三项没录入就全显示「未判定」，你按集思录实时数据栏填进去，它立刻给结论。<br>
+      <b>最后一步</b>：书页写「结合当下大盘环境分仓操作」——所以它挂在 15:10 一项、和情绪阶段一起看，弱市只做小仓试错。
+    </div>
+
+    <div class="rule" id="g22s4"><b>第 4 步 · 战法 21 量价反包（P81—P82）：8 步</b><br>
+      <b>书页三步</b>：前一日 K 线对应 KDJ 的 J 值 &lt;20（买入信号）→ 当日 K 线包住前一天形成反包、成交量也要反包住昨日量 → <b>当日收涨停阳线为最佳</b>，并且收盘站上 5 日均线。<br>
+      <b>再加两道过滤</b>：量价八大口诀归类（缩量上攻主力锁仓 / 放量滞涨抛盘增强 / 放量上攻趋势加强 / 平量滞涨选择方向；下跌侧：放量缓跌 M 盘增强 / 放量大跌主力逃跑 / 缩放缓跌抛盘减弱 / 缩量大跌没人敢接）＋ 90% 筹码集中度 &lt;20%。<br>
+      <b>筹码集中度怎么算</b>：没有真筹码分布接口，引擎把近 120 日每根成交量按当日最高/最低价均匀铺到价格箱，取累计成交 5%~95% 的价格区间，集中度 =（P95−P5）/（P95+P5）。这是<b>成交均价分布估算</b>，不是券商筹码峰；书页示例 15.95% 的量级能对上，但个股会有偏差。<br>
+      <b>真实数据核对</b>：002761（浙江建投）2026 年 4—9 月共 63 次 confirmed 切片，典型 2026-04-28 收 8.12：前一日 J&lt;20 + 反包 + 量反包 + 站上 5 日线全部成立。
+    </div>
+
+    <div class="rule" id="g22s5"><b>第 5 步 · 战法 22 涨停三连阴低吸（P83—P84）：8 步 ＋ 落到时刻表</b><br>
+      <b>书页四条</b>：第一天涨停板（<b>要缓慢上攻，不能一字涨停</b>）→ 涨停后第二天<b>高开</b> → 中间三根<b>小阴线</b>、不能跌破涨停板开盘价 → 三阴成交量呈<b>阶梯状缩量</b>。补一条否决：<b>第二天若是小阳线，无论后面怎么走都不操作</b>。<br>
+      <b>引擎硬判</b>：首板非一字（当日 high−low &gt;0.011）→ 次日 open&gt;首板 close → 次日不是小阳（实体 ≤ 振幅 0.62 且收阳）→ D2/D3/D4 三根小阴（收&lt;开、实体 ≤ 振幅 0.62、跌幅 ≥ −4%）→ 三阴最低 &gt; 首板开盘价 → v2&gt;v3&gt;v4。<br>
+      <b>入场时间</b>：书页明确「尾盘最后 5 分钟入场」——所以这条<b>不是盘后复盘战法</b>，它内置成 <b>14:55 定时任务 b1455</b>，到点自己扫，扫完进战法提醒；你只需要在 14:55 看结果、按执行层下单。<br>
+      <b>真实数据核对</b>：000607 2022-09-02 首板涨停 +10.13%（非一字）、09-05 开 5.01 / 前收 5.00 高开、09-06/07/08 三根小阴（量 33.3 万 → 21.0 万 → 16.1 万手）且最低 4.72 &gt; 首板开盘 4.54，2022-09-08 收 4.75 confirmed → 尾盘低吸点成立。<br>
+      <b>时刻表全貌（9 行 · v1.60.354 起含战法 23—26）</b>：09:15 A 试盘 / 09:25 B 高开 / 09:30 C 书页四条 / 09:35 早盘（w3·w4·w7·w8·w9·w17·<b>w23 二板早盘封</b>）/ 10:30 盘中（w13·w11）/ 14:30 尾盘（w2·w14）/ <b>14:55 尾盘最后 5 分钟（w22·w23·w24·w26）</b> / 15:05 收盘复盘（w15·w16·w18·w19·w21·<b>w25</b>）/ 15:10 可转债速判（w20 手工）。前三个节点走②′ 流水线，中间五个是④ 内置任务（不可删、只能关，老任务按 key 并集自动补进新战法），最后一个不做扫描。
+    </div>
+  </div>
+
+  <div class="gsec">
+    <h2 id="g23">㉓ 战法 23—26（书页 P85—P99）：两板结构、三阴反包、低价妖股、双阳单阴</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
+      <b>说人话</b>：这四套全是「主力洗盘 → 再启动」的同一件事的四种画法。书页写得像看图，其实每条都能落成硬条件：量、位置、时间三样互相卡死。引擎把每步都摊开给你看，哪步没过写清楚，不给你「疑似」两个字糊过去。
+    </div>
+
+    <div class="flow-toc" id="g23toc" aria-label="战法23-26 指南固定目录">
+      <a href="#g23s0">0 23 双阳定乾坤</a>
+      <a href="#g23s1">1 24 三连阴涨停</a>
+      <a href="#g23s2">2 25 双指标妖股（标准）</a>
+      <a href="#g23s3">3 26 双阳单阴</a>
+    </div>
+
+    <div class="rule" id="g23s0"><b>第 0 步 · 战法 23 双阳定乾坤（P85—P87）：8 步</b><br>
+      <b>书页五条</b>：① 涨停当天相对前一天成交量是<b>倍量涨停</b> ② 涨停后洗盘阶段成交量<b>逐步缩量</b> ③ 洗盘完成后<b>再次出现涨停板</b> ④ 双阳之间洗盘<b>间隔 5 个交易日左右</b> ⑤ 第二个涨停板<b>要高于第一个涨停板阳线实体位置</b>。<br>
+      <b>为什么第 ⑤ 条最关键</b>：主力的最高成本价就是第一个涨停板的涨停价，第二板一旦超过它，近期被套的资金全部解套，说明主力有决心也有实力再拉——这是「定乾坤」三个字的来源。<br>
+      <b>引擎口径</b>：① 首板取近 16 日内最近一根涨停，量 ≥ 前一日 2 倍；② 洗盘段（两板之间）<b>最多允许一次反弹，末量要低于首根 15%，且任何一根都不得超过启动板量</b>（v1.60.354 收紧：初版只比首末量，中途一根巨量会被当成洗盘）；③ 近 6 日内出现第二根涨停；④ 间隔 gap = 两板之间的交易日数，落在 <b>3—7 天</b>（书页「5 个交易日左右」；v1.60.355 由 2—10 天收紧，间隔 8~10 天不再算）；⑤ 第二板收盘 &gt; 第一板实体上沿；⑥ 主升启动信号 → <b>对照</b>；⑦ 入场 09:35 早盘封板 / 14:55 尾盘封板；⑧ 离场：破第二板最低价、破第一板实体。<br>
+      <b>真实数据核对</b>：000100（TCL 科技）2026-06-25 收 5.34、06-26 收 5.40、06-29 收 5.29 三次 confirmed（同一形态连续复算），八步逐条打印过：首板量 3.0 倍、洗盘 5 根逐根缩量、间隔 5 日、第二板收高于第一板实体。
+    </div>
+
+    <div class="rule" id="g23s1"><b>第 1 步 · 战法 24 三连阴涨停（P88—P91）：8 步</b><br>
+      <b>书页四条</b>：① 涨停板<b>不可以是一字板、T 字板</b>（实体板才能在拉升中吸引场外资金）② <b>涨停次日见高价</b>（长上影冲高回落，让短线资金获利出局、前期套牢盘减亏出局）③ <b>真实阴线，连续缩量</b>（缩量说明不是主力大单砸，是散户自发、股价自由回落）④ <b>此时大阳线反包缩量阴线为买入信号</b>（图注：成交量放量）。<br>
+      <b>「真实阴线」怎么算</b>：书上的对立面是<b>假阴线</b>（收盘高于开盘、但低于昨收）。所以真阴 = 收 &lt; 开；长上影阴<b>照样算真阴</b>，只排除十字星（实体不足振幅 10%）。v1.60.354 修的就是这条——初版要求实体占振幅一半，把书页图里那根长上影阴判成了假阴，真实数据 0 命中。<br>
+      <b>引擎口径</b>：① 涨停非一字（high−low &gt;0.011）非 T 字（开盘即最高、最低离最高 &gt;2%）② 次日 high &gt; 涨停日 high ③ 三根真阴（涨停次日那根也算）④ 三阴量逐根递减 ⑤ 大阳反包：收阳、<b>收盘盖过前一阴开盘价</b>、实体 ≥60% 振幅、涨幅 ≥3% ⑥ 反包量 &gt; 前一日 ⑦ 14:55 尾盘确认入场 ⑧ 破反包阳线最低价离场。<br>
+      <b>真实数据核对</b>：002176（江特电机）2026-04-02 收 10.47 反包成立 confirmed，随后 04-03 / 04-07 / 04-08 同形态连续复算；反例 002432 2026-03-17（收 53.02 未盖过 54.74）、2026-04-28（收 73.42 未盖过 79.66）都正确判「未反包」。90 只 × 350 切片 31,500 次里 confirmed 4 次，属严格口径下的稀有形态，不是没实现。
+    </div>
+
+    <div class="rule" id="g23s2"><b>第 2 步 · 战法 25 双指标妖股标准参数版（P93—P95）：8 步</b><br>
+      <b>和战法 18 的关系</b>：书页这两章内容几乎重合，差别只有两处——本章<b>没有让你改 KDJ 参数</b>（默认 9,3,3），并且明确写「MACD 大于 0 <b>并向上移动</b>」「20 日均线<b>持续向上</b>」。所以引擎里两个战法并存：<b>18 用 60,20,5（改参版），25 用 9,3,3（默认版）</b>，卡片上参数写清楚，别混着看。<br>
+      <b>引擎口径</b>：① DIF &gt;0 且比前一日上行 ② KDJ(9,3,3) 当日金叉向上 ③ 收盘 &gt; MA20 ④ MA20 比前一日高 ⑤ 收盘 &lt;6 元 ⑥ 名称非 ST/*ST ⑦ 叠加热门题材 → <b>对照</b> ⑧ 分仓买入（执行）。<br>
+      <b>为什么高价股扫不到</b>：五条同时满足很稀有，尤其「&lt;6 元」这条把高价股整片筛掉——90 只高价股 × 350 切片 31,500 次复算 0 命中，是书页条件本身的结果，不是漏实现。换成新浪价格升序的 12 只低价股（包钢股份 / 民生银行 / 中国石化 / 中国联通 / 郑州煤电 / 山东钢铁 / 福建高速 / 日照港 / 上港集团 / 中原高速 / 华电国际 / 楚天高速）× 210 切片 2,520 次，confirmed 40 次：包钢股份 2026-01-23 收 2.58、民生银行 2026-03-10 收 3.94 与 07-22 收 3.54、中国石化 2026-09-09 收 5.61 与 2026-11-16 收 5.84、郑州煤电 2026-03-23 收 5.43。
+    </div>
+
+    <div class="rule" id="g23s3"><b>第 3 步 · 战法 26 双阳单阴（P96—P99）：8 步 ＋ 落到时刻表</b><br>
+      <b>书页四条必须同时满足</b>：① 大阳线当天<b>必须站上 60 日均线</b> ② 股价在<b>前期震荡平台高点附近</b>（这里是套牢盘即将解套的位置，震荡让散户交筹码）③ 当日双阳<b>涨幅要达到 5% 以上</b>（主力做多意愿强）④ 单阴之后<b>回踩之前最高点或者回踩 60 日均线不破</b>（破了就不是洗盘）。<br>
+      <b>书页备注两条量能</b>：① 双阳成交量是<b>前一天的两倍以上</b> ② 单阴成交量是<b>前天阳线成交量的一半</b>。<br>
+      <b>介入点与离场</b>：单阴当日买入（书页原文），或回踩前期平台上沿 / 回踩 60 日均线；破 MA60 或破平台高点走。<br>
+      <b>引擎口径</b>：以最新一根为单阴日倒推四根（d0 基准 / d1 第一阳 / d2 第二阳 / d3 单阴）：① d2 收盘 &gt; MA60 ② d2 收盘距「近 60 日剔除最近 6 日」的最高价 ±5% 以内 ③ 两根连续阳线且累计涨幅 ≥5% ④ <b>双阳合计量 ≥2 倍 d0 量，且第二阳 ≥ 第一阳一半</b>（书页备注①；v1.60.355 由「取两阳较大值」改为合计口径——按「两根各自倍量」试过，90 只 × 350 切片 0 命中，与书页配图不符） ⑤ d3 收阴且量 ≤ d2 量一半 ⑥ d3 最低价 ≥ min(平台高点, 当前 MA60) ⑦ 14:55 入场（内置任务 b1455）⑧ 破 MA60 / 平台高点离场。<br>
+      <b>真实数据核对</b>：600603 2026-03-10 收 7.38、002761 2026-05-08 收 8.73、002432 2026-02-26 收 42.285 三处 confirmed。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g23toc">↑ 回本节目录</a>
+      <a href="#g20">⑳ 战法 1—26 总表</a>
+      <button data-sub="wf" data-anchor="wfPlanList">去战法时刻表</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="gsec">
+    <h2 id="g24">㉔ 界面操作：输入框 / 下拉框 / 按钮 / 搜索框 / 表格与筛选</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+      这一节只讲<b>怎么操作</b>，不讲判据。每个控件都按三句话写：<b>填什么 / 会怎样 / 填错的后果</b>；控件本身的视觉在 v1.60.355 已统一（高度 42、圆角 12、悬停加深边框、聚焦品牌红 + 光环、禁用置灰）。
+    </div>
+    <div class="flow-toc" id="g24toc" aria-label="界面操作指南固定目录">
+      <a href="#g24s0">0 输入框</a>
+      <a href="#g24s1">1 下拉框</a>
+      <a href="#g24s2">2 按钮三档</a>
+      <a href="#g24s3">3 搜索框</a>
+      <a href="#g24s4">4 表格与筛选</a>
+    </div>
+
+    <div class="rule" id="g24s0"><b>第 0 步 · 输入框：代码 / 数字参数 / 时间</b><br>
+      <b>代码框</b>（分析页「股票代码」、买点页「批量代码」）：填 6 位代码、中文名或简称都行，多个用英文逗号分隔——<b>601398</b>、<b>工商银行</b>、<b>gsyh</b>、<b>600519, 000001, 00700, AAPL</b>。会怎样：点「拉取行情并分析」后按顺序逐个取数，港股/美股自动换前缀；填错的后果：代码不存在会在结果区标「取数失败」，<b>不会</b>拿别的标的顶上。<br>
+      <b>数字框</b>（K 线根数、扫描只数、窗口根数）：留空＝自动（按级别取默认，日线约 300 根）；填 0 在「只数」里表示全部。会怎样：直接决定计算量，只数越大越慢；填错的后果：超出上下限会被夹到边界（如 K 线 60—5000），不会静默截断。<br>
+      <b>时间框</b>（流水线 A/B/C 三个时点）：点右侧小钟选时分，步长 1 分钟。会怎样：到点自动跑，错过窗口会在下一次 2 分钟补扫时补上；填错的后果：A/B/C 顺序颠倒会被「时间先后」校验拦下，任务不启用。<br>
+      <b>三态怎么看</b>：鼠标移上去边框加深＝可编辑；点进去出现红色边框 + 淡红光环＝正在输入（这时的值才算数）；灰底＝禁用（未授权或前置条件没满足，此时填了也不生效）。
+    </div>
+
+    <div class="rule" id="g24s1"><b>第 1 步 · 下拉框：标的池 / 级别 / 扫描范围</b><br>
+      <b>填什么</b>：只从已有选项里选，不能手打。常用四个——<b>标的池</b>（内置样例 / 在线涨幅榜 / 自选 / 持仓）、<b>级别</b>（日线 / 30 分钟 / 多级联立）、<b>扫描范围</b>（全市场 · 成交额前 N / 指定代码）、<b>周期</b>（日线 / 周线 / 60 分钟）。<br>
+      <b>会怎样</b>：选中即生效，下一次点「开始扫描」「搜索买点」就按新值跑；下拉框右侧箭头是自绘的，悬停底色变浅、聚焦时箭头变红，表示焦点在这里。<br>
+      <b>填错的后果</b>：选了「多级联立」但分析页只勾了一个级别，扫描页会提示「级别不足」，不会用单级别冒充联立；选「指定代码」却没填代码，会提示「代码为空」而不是扫全市场。
+    </div>
+
+    <div class="rule" id="g24s2"><b>第 2 步 · 按钮三档：主操作 / 次操作 / 中性工具</b><br>
+      <b>主操作</b>（红实心，如「开始分析」「拉取行情并分析」「搜索买点」）：一屏只放一个主操作，点下去就真的跑，会有进度与耗时。<br>
+      <b>次操作</b>（白底红字，如「计入持仓」「停止」「刷新板块榜」）：辅助动作，不会覆盖主结果；「停止」只中断当前这一轮，不清空已出的结果。<br>
+      <b>中性工具</b>（蓝灰底，如「解析预览」「清空勾选」「只勾书本战法」）：只改状态不算数据。<br>
+      <b>状态怎么读</b>：按下有 1px 下沉与轻微变暗；灰底＋禁点＝当前不可用（比如正在跑时再点「开始分析」）；键盘 Tab 到按钮会出现 2px 红框（聚焦环），说明回车会触发它，不会误触别的。
+    </div>
+
+    <div class="rule" id="g24s3"><b>第 3 步 · 搜索框：战法库关键词检索</b><br>
+      <b>填什么</b>：战法库顶部胶囊搜索框，支持三种输入——中文关键词（<b>双阳</b>、<b>三连阴</b>、<b>妖股</b>、<b>可转债</b>、<b>量价</b>）、战法编号（<b>23</b> 或 <b>w23</b>）、拼音首字母（<b>sy</b>＝双阳、<b>sly</b>＝三连阴）。<br>
+      <b>会怎样</b>：边打边筛，右端实时显示「命中 N / 全部」；点右侧 <b>×</b> 一键清空回到全部；回车收起键盘，不改变已勾选状态（勾选与搜索互不影响，筛掉的战法仍是勾着的）。<br>
+      <b>填错的后果</b>：没有匹配时列表区给「没有匹配的战法：换个关键词，或点 × 看全部」，不会显示空白让人以为战法丢了。
+    </div>
+
+    <div class="rule" id="g24s4"><b>第 4 步 · 表格、筛选与吸顶</b><br>
+      <b>勾选列</b>：勾＝这一轮参与，取消＝跳过；「只勾书本战法」「清空勾选」两个中性按钮只改勾选，不动搜索词。<br>
+      <b>筛选</b>（记录表、结果表）：关键词框按标题/代码/结论模糊匹配，筛完再点表头排序，两者可叠加；筛选不改变底层记录，只是视图。<br>
+      <b>吸顶</b>：目录条、表头滚动时吸在顶部，点一下回到目录；<b>导出</b>按钮导的是「当前筛选后的行」，不是全量——要全量先清空筛选。<br>
+      <b>一个提醒</b>：任何按钮/筛选都不会自动下单，所有「执行层」都只给时间与价位提示，下单仍由你自己操作。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g24toc">↑ 回本节目录</a>
+      <a href="#g20">⑳ 战法 1—26 总表</a>
+      <a href="#g25">㉕ 战法实测分布</a>
+      <button data-sub="more" data-anchor="moreGuideNav">去更多页目录</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="gsec">
+    <h2 id="g25">㉕ 战法实测分布：26 个战法在真实行情上到底出不出信号</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+      这一节回答一个具体问题：<b>这 26 个战法，在真实 A 股日线上到底多久出一次「成立」？</b>
+      数据是 109 只真实标的的前复权日线（腾讯 fqkline 缓存，最早 2024 年起、最长 460 根），每只按 240 根滚动切片，
+      共 <b>21,616 个切片</b>，每个切片对 26 个战法各判一次，合计 <b>562,016 次判定</b>（2026-12-07 执行，脚本 <b>tools/_v356_offline.js</b>，原始结果 <b>tools/_v356_offline.json</b>）。
+      所有数字都可复算：同一份缓存、同一个 wf.js 版本跑出来是一样的。
+    </div>
+    <div class="flow-toc" id="g25toc" aria-label="战法实测分布固定目录">
+      <a href="#g25s0">0 五种状态怎么读</a>
+      <a href="#g25s1">1 命中排行</a>
+      <a href="#g25s2">2 本轮修的三处</a>
+      <a href="#g25s3">3 0 命中的三类原因</a>
+      <a href="#g25s4">4 怎么用这份分布</a>
+    </div>
+
+    <div class="rule" id="g25s0"><b>第 0 步 · 五种状态怎么读</b><br>
+      <b>confirmed（成立）</b>：所有「过滤类」步骤全部为真，且最后一个判定日是<b>当天</b>——这才是可执行信号。<br>
+      <b>candidate（待复核）</b>：有步骤为 null（缺竞价快照、缺成交明细、缺手工录入、或条件尚未走完）。不是买点，是「数据不全，判不了」。<br>
+      <b>miss（不成立）</b>：至少一步明确为假，链条断了。<br>
+      <b>short（数据不足）</b>：日线根数不够算这个战法（如战法12 需 ≥380 根），会给「提到多少根」的具体提示。<br>
+      <b>info（只给信息）</b>：如战法6 需要逐笔成交明细，日线只能给观察提示，不计成立。<br>
+      <b>一句话</b>：<b>confirmed 才可执行；candidate 要回去补数据；miss 直接跳过</b>。
+    </div>
+
+    <div class="rule" id="g25s1"><b>第 1 步 · 命中排行（每战法 21,616 个切片）</b><br>
+      <div style="font-size:11px;line-height:1.95;background:#fff;border:1px solid #eee6dd;border-radius:10px;padding:8px 10px;margin:6px 0">
+      <b>高频（形态常见，信号稳定）</b>：战法19 SAR <b>1,111</b> · 战法21 量价八口诀 <b>677</b> · 战法5 双均线 <b>608</b> · 战法4 反包上影 <b>456</b><br>
+      <b>中频（要等）</b>：战法14 换手捉妖 <b>50</b> · 战法17 擒龙捉妖 <b>31</b> · 战法7 蛟龙出海 <b>25</b> · 战法3 天衣无缝 <b>13</b> · 战法11 龙回头 <b>13</b><br>
+      <b>低频（一年几次）</b>：战法26 双阳单阴 <b>9</b> · 战法2 涨停回调 <b>8</b> · 战法23 双阳定乾坤 <b>3</b> · 战法13 主力521 <b>2</b><br>
+      <b>候选态（数据不全，不是没形态）</b>：战法24 首板反包 0 成立 / <b>443</b> 待复核 · 战法22 涨停缓慢上攻 0 / <b>325</b> · 战法15 情绪周期 0 / <b>406</b> · 战法25 双指标妖股 0 / <b>45</b> · 战法18 妖股 KDJ 0 / <b>13</b> · 战法16 蚂蚁上树 0 / <b>12</b> · 战法9 飞雁开路 0 / <b>6</b> · 战法1 五步核心 0 / <b>1,510</b><br>
+      <b>全候选 / 全信息</b>：战法10 竞价涨停选股（缺 9:25 竞价快照）· 战法20 可转债（缺手工录入三项）· 战法6 情绪龙头（缺逐笔成交）<br>
+      <b>0 命中</b>：战法8 一字板（109 只里就没出现过）· 战法12 CCI 月线（本版已修，见下一步）<br>
+      </div>
+      <b>怎么算的</b>：同一只股票每隔一根算一个切片，切片末尾当天判一次；<b>不重叠</b>的话样本会少一半，重叠是为了让低频形态也有足够样本。
+    </div>
+
+    <div class="rule" id="g25s2"><b>第 2 步 · 本轮修的三处（都是「结构性判不出」）</b><br>
+      <b>① 战法12 CCI 月线翻倍</b>：旧版首行只要求 260 根日线，但 <b>月线 CCI 要 14 个月才有值</b>，「先破 -100 再上穿 +100、之后 0 轴上方两次筑底」还要再往后走 2 个月——260/300 根（约 11—14 个月）永远算不出，旧版等于<b>静默恒 miss</b>（480 根窗口、36,000 次判定 0 命中）。现改：不足 <b>380 根</b>直接标「数据不足」并提示<b>提到 500 根以上</b>；筑底由「严格局部极小且 CCI>0」改为 <b>0 轴附近（≥-5）踩线不破、后底 ≥ 前底 ×0.95</b>；上穿后不满 2 个月记「待确认」而不是判不成立；战法扫描选中它时取数自动 <b>320 → 520 根</b>。<br>
+      <b>② 战法9 飞雁开路</b>：第 ④ 步「再次突破放量」原要求涨幅 ≥5%，4,050 次真实窗口里该步 <b>0 成立</b>；书页写的是「再次涨停或大阳线」，按 <b>4%</b> 落地后该步 <b>T0 → T28</b>。<br>
+      <b>③ 战法16 蚂蚁上树</b>：「小阳」原口径「实体 ≤62% 振幅 且 涨幅 ≤3.5%」，36,000 次只认出 <b>10</b> 次；放宽到 <b>实体 ≤75%、涨幅 ≤5%</b>、回看窗 12 → 20 根后，五连小阳识别升到 <b>243</b> 次。<br>
+      <b>没改的</b>：战法1（缺 9:15—9:25 竞价数据，两步恒「未判定」）、战法10 / 20（需外部快照与手工录入）保持候选态——这不是 bug，是数据边界；卡片会把缺哪一步写清楚。
+    </div>
+
+    <div class="rule" id="g25s3"><b>第 3 步 · 0 命中的三类原因（别当成战法坏了）</b><br>
+      <b>一类 · 缺数据</b>：战法1 / 10 / 20 / 6 —— 需要竞价快照、集思录可转债三项、逐笔成交明细。这些数据 App 里没有（也不伪造），所以永远停在 candidate / info。要判就手工补：竞价页填 9:25 快照，可转债页填剩余规模 / 年限 / 配售率。<br>
+      <b>二类 · 需要更长历史</b>：战法12 —— 已修，但 <b>取数要给到 500 根以上</b>，否则只是「数据不足」，不是「没形态」。<br>
+      <b>三类 · 形态本身稀</b>：战法9（飞雁开路要「涨停 → 3 天 ±3% 缩量整理 → 再放量突破」一气呵成）、战法16（五连小阳 + 放量大阳 + 站上 10 日线）、战法24（涨停 + 长上影 + 三连真阴 + 大阳反包）、战法23（双阳间隔 3—7 天且第二板高于第一板实体）。109 只 × 21,616 切片里 0—6 次属正常；换成 5,000 只全市场扫描会多得多。<br>
+      <b>读法</b>：看自己关注的那只票——它 0 次成立，往往是「这只票近期没这个形态」，不是「战法坏了」。想验证战法本身，去战法扫描页把股票池换成全市场。
+    </div>
+
+    <div class="rule" id="g25s4"><b>第 4 步 · 怎么用这份分布</b><br>
+      <b>选战法</b>：想每天有票看 → 战法19 / 21 / 5 / 4（高频，信号多但要自己再筛）；想蹲大机会 → 战法9 / 16 / 23 / 24 / 26（低频，出现一次值得认真看）。<br>
+      <b>别把 candidate 当买点</b>：candidate 只说明「有条件没判」，不等于「快了」。战法1 的 1,510 个候选里绝大多数永远补不上竞价数据——真要判，先把 9:25 快照填进去。<br>
+      <b>复核口径</b>：想自己复算，跑 <b>node tools/_v356_offline.js 240 all</b>（离线，不联网，用缓存真实日线），结果写进 <b>tools/_v356_offline.json</b>；只跑几个战法：<b>node tools/_v356_offline.js 240 "w9,w16,w24"</b>。<br>
+      <b>一个底线</b>：命中数是「形态出现次数」，不是胜率。要胜率得自己按出现日往后统计 5 / 10 / 20 日收益——App 不替你下这个结论。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g25toc">↑ 回本节目录</a>
+      <a href="#g20">⑳ 战法 1—26 总表</a>
+      <a href="#g26">㉖ 信号有效期窗口</a>
+      <button data-sub="wf" data-anchor="wfLib">去战法库</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="gsec">
+    <h2 id="g26">㉖ 信号有效期窗口：为什么「晚一天走完」也要算成立</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+      上一节（㉕）摆出的问题是：26 个战法里有 10 个在真实行情上常年在 0 命中。把每个战法拆成逐步 T/F/N 之后，
+      根因不是判据写错，而是<b>引擎只在「最后一根 K 线」判成立</b>——书上的形态大多是「几天连着走完」的，
+      只要它在你打开软件的前一天走完，之后每天看到的都是「差最后一步」，永远判不出来。
+      这一节讲清楚本版加的<b>有效期窗口</b>：判什么、给几天、怎么标、什么不算。
+    </div>
+    <div class="flow-toc" id="g26toc" aria-label="信号有效期窗口固定目录">
+      <a href="#g26s0">0 问题：只在末根判，晚一天就漏</a>
+      <a href="#g26s1">1 口径：回退 3 根，标 back / 触发日</a>
+      <a href="#g26s2">2 真实数据：当天口径一格没动</a>
+      <a href="#g26s3">3 怎么读「近N日」徽标</a>
+      <a href="#g26s4">4 不认什么：过期、缺数据、短样本</a>
+    </div>
+
+    <div class="rule" id="g26s0"><b>第 0 步 · 问题：只在末根判，晚一天就漏</b><br>
+      书上的战法讲的是<b>一段走势</b>，不是一个瞬间：战法16 蚂蚁上树是「5 连小阳 → 收复失地 → 放量大阳」，
+      战法24 三连阴涨停是「涨停 → 长上影 → 三连阴 → 大阳反包」，战法23 双阳定乾坤是「倍量涨停 → 洗盘 → 二次涨停」。
+      这些链条要走 4—8 根 K 线。<br>
+      <b>旧版的行为</b>：只在「今天」这一根上问「链条是否全部成立」。链条最后一步如果是昨天走的，今天再问就是「反包日已过，未反包」——<b>永远判不出来</b>。<br>
+      <b>实测后果</b>：109 只 × 21,616 个切片里，战法24 有 <b>447</b> 次走到中段（candidate），却 0 次 confirmed；战法9、战法16、战法23 同样是「差最后一步」堆成山。
+      这不是战法不灵，是判定时机太苛刻。
+    </div>
+
+    <div class="rule" id="g26s1"><b>第 1 步 · 口径：回退 3 根，标 back / 触发日</b><br>
+      <b>怎么判</b>：先按原口径在末根判一次。不成立时，把最后一根去掉再判（相当于「昨天收盘时的视角」），还不行再去两根、三根。
+      任何一次成立就算<b>触发</b>，并记下：<b>back</b>＝距今天几根、<b>sigDate</b>＝真正完成的那一天。<br>
+      <b>为什么是 3 根</b>：书页讲买点时反复强调「当天或次日介入」，第 3 根还在容忍内；到第 4 根，价格往往已经离开买区，再认就是「追高」——所以<b>超过 3 根按过期处理，不认</b>。<br>
+      <b>落点</b>：包装器统一套在 <b>evalW1—evalW26</b> 外面（wf.js 里的 <b>winWrap</b>，常量 <b>WIN_BACK = 3</b>），所以战法扫描、定时任务、买点卡、战法库详情、自定义战法预览看到的都是同一套口径，不存在「这个页面算、那个页面不算」。<br>
+      <b>性能</b>：一次判定最多多算 3 次，单只票扫描从「毫秒级」变成「几毫秒级」，界面上看不出来。
+    </div>
+
+    <div class="rule" id="g26s2"><b>第 2 步 · 真实数据：当天口径一格没动</b><br>
+      同一份缓存（109 只真实前复权日线、每只 240 根滚动切片、21,616 个切片），跑 <b>tools/_v357_uniq.js</b>，把 confirmed 拆成「当天成立」与「近 3 日内完成」两列：<br>
+      <div style="font-size:11px;line-height:1.95;background:#fff;border:1px solid #eee6dd;border-radius:10px;padding:8px 10px;margin:6px 0">
+      <b>当天成立（与上一版完全一致，说明旧口径没被改坏）</b>：战法19 <b>1,111</b> · 战法21 <b>677</b> · 战法5 <b>608</b> · 战法4 <b>456</b> · 战法14 <b>50</b> · 战法17 <b>31</b> · 战法7 <b>25</b> · 战法3 <b>13</b> · 战法11 <b>13</b> · 战法26 <b>9</b> · 战法2 <b>8</b> · 战法23 <b>3</b> · 战法13 <b>2</b><br>
+      <b>加窗口后合计</b>：战法19 <b>2,850</b>（其中近 3 日 1,739）· 战法21 <b>2,618</b>（1,941）· 战法5 <b>1,191</b>（583）· 战法4 <b>1,009</b>（553）· 战法14 <b>116</b>（66）· 战法17 <b>49</b>（18）· 战法26 <b>36</b>（27）· 战法2 <b>26</b>（18）· 战法3 <b>22</b>（9）· 战法13 <b>7</b>（5）· 战法23 <b>6</b>（3）· 战法9 <b>12</b>（9，上一版为 0）<br>
+      <b>平均回退</b>：约 <b>2.0 根</b>——多数「漏掉」的形态是前一两根完成的，不是拖了很久。<br>
+      <b>去重后的独立机会</b>（同一只票 5 个自然日内只算一次）：战法19 <b>642</b> · 战法21 <b>649</b> · 战法5 <b>214</b> · 战法4 <b>180</b> · 战法14 <b>26</b> · 战法26 <b>10</b> · 战法17 <b>6</b> · 战法2 <b>6</b>。<br>
+      <b>怎么理解</b>：合计次数涨了 2—4 倍，是因为<b>同一个形态会在随后 3 天里被重复报到</b>；按机会去重后只比原来多 1.5—2 倍，这才是「本来存在、旧版看不见」的形态数量。
+      </div>
+      <b>另修两处口径</b>：战法9 整理段改「允许 1 根超 ±3%、任何一根超 ±5% 仍否决」（真实洗盘常有一根诱空回抽），confirmed 0 → 12；战法24「真实阴线」改「收 &lt; 开即算、只排除实体不足振幅 3% 的十字星」，因为书页 P90 的形态正是长上影阴线，旧口径「实体 ≥ 振幅 10%」把越标准的形态越判成假阴。
+    </div>
+
+    <div class="rule" id="g26s3"><b>第 3 步 · 怎么读「近N日」徽标</b><br>
+      <b>徽标</b>：命中卡上是「战法19 · 近2日 · 触发 12-04」，意思是<b>形态在前天就走完了</b>，不是今天。<br>
+      <b>行尾统计</b>：结果行下面会写「其中近 3 日触发 N 个（12-04 完成 / 12-03 完成）」，一眼看出这批命中里有多少是「补报」的。<br>
+      <b>怎么用</b>：当天成立（无「近N日」）最干净，按书页买点执行；近 1 日的可看当天开盘是否还在买区；<b>近 2—3 日的先看价格离买点多远</b>——已经涨上去的就只当「形态已兑现」记录，不追。<br>
+      <b>一个例子</b>：战法26 双阳单阴在 600585 上 2026-01-21 / 22 / 23 连续三天都报 confirmed，其中只有第一天是当天成立，另外两天是「近1日 / 近2日」——同一段形态，三天，一次机会。
+    </div>
+
+    <div class="rule" id="g26s4"><b>第 4 步 · 不认什么：过期、缺数据、短样本</b><br>
+      <b>过期不追</b>：超过 3 根一律不认，哪怕形态再标准。想放宽，改 wf.js 的 <b>WIN_BACK</b> 后重新打包——但要知道自己在放宽「买点新鲜度」。<br>
+      <b>缺数据不回退</b>：candidate（等竞价快照 / 手工录入 / 逐笔明细）和 short（日线不够长）不做窗口回退——回退也补不出数据，只会把「未判定」刷成假的「已成立」。<br>
+      <b>短样本不回退</b>：去到最后不足 70 根就停，避免用半截数据判形态。<br>
+      <b>战法24 / 16 仍是 0</b>：加窗口后这两条依然 0 confirmed（candidate 447 / 12）。逐步骤核对过——不是窗口不够，是 109 只 × 21,616 切片里没有一条完整链（战法24 要求「涨停 → 更高价 → 三根真阴 → 大阳反包」连续 5 天，战法16 要求 5 连小阳后紧跟放量大阳）。<b>不为凑数放宽</b>，全市场扫描时自然会出。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g26toc">↑ 回本节目录</a>
+      <a href="#g25">㉕ 战法实测分布</a>
+      <a href="#g27">㉗ 持仓巡检设置</a>
+      <a href="#g28">㉘ 后台守护</a>
+      <a href="#g28">㉘ 后台守护</a>
+      <a href="#g20">⑳ 战法 1—26 总表</a>
+      <button data-sub="wf" data-anchor="wfLib">去战法库</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="gsec">
+    <h2 id="g27">㉗ 持仓巡检设置怎么存：为什么关掉之后又变回开启</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+      持仓页的「自动巡检」有四组参数：开/关、间隔、只在周一到周五、只在交易时段。这一节讲清楚它们存在哪里、
+      为什么旧版「选了关闭等于没关」、以及现在关掉之后到底还留了什么——不是为了解释，而是为了让你能自己验证。
+    </div>
+    <div class="flow-toc" id="g27toc" aria-label="持仓巡检设置固定目录">
+      <a href="#g27s0">0 三条丢法</a>
+      <a href="#g27s1">1 存在哪</a>
+      <a href="#g27s2">2 关掉还留什么</a>
+      <a href="#g27s3">3 三步验证</a>
+      <a href="#g27s4">4 常见误读</a>
+    </div>
+
+    <div class="rule" id="g27s0"><b>第 0 步 · 三条丢法：为什么关了会回弹</b><br>
+      <b>① 只认按钮</b>：旧版四个下拉改完不落盘，只有点「保存设置」才写。选「关闭」之后直接切到别的页、或者把 App 退掉，等于这次修改没发生，下次进来还是「开启」。<br>
+      <b>② 关闭态抹行</b>：真正关掉之后，状态行被替换成一句「自动巡检已关闭」，原来那行「上次巡检 12-06 23:20 ｜ 下次 待下次触发」被清掉——看起来就是「整块被清空」。<br>
+      <b>③ 没有原生副本</b>：设置写在 WebView 的 localStorage 里。进程被系统回收时，localStorage 的落盘时机不可靠，而这两个 key 当时又没进原生镜像名单，丢了就无处回读，只能回落默认值「开启 / 30 分钟」。<br>
+      三条叠在一起，用户看到的现象就是「关了又开、参数像没保存」，但每一条单独看都不像是 bug。
+    </div>
+
+    <div class="rule" id="g27s1"><b>第 1 步 · 现在的存法：改完即存 + 原生副本</b><br>
+      <b>改完即存</b>：四个下拉都绑了 change，任意一项一动就写盘并立刻按新配置重启定时器——关掉就停表，打开就按新间隔跑，不用再点按钮。<br>
+      <b>按钮降级</b>：原「保存设置」改名「保存并应用」，作用是「按当前四项再确认一次」，不再是唯一的写入口。<br>
+      <b>双份存储</b>：写的时候同时进 localStorage 和原生 SharedPreferences（<b>chan_hold_auto_v1</b> 存四组参数、<b>chan_hold_auto_last_v1</b> 存上次巡检时间），读取时 localStorage 空就从原生副本回读；启动时的同步也把这两个 key 纳进来了。<br>
+      <b>为什么这么麻烦</b>：这不是过度设计——项目里早就踩过「退出后设置被清空」，同一个坑不该在巡检上再踩一遍。
+    </div>
+
+    <div class="rule" id="g27s2"><b>第 2 步 · 关闭后哪些东西还留着</b><br>
+      <b>四组参数全留</b>：关闭只停定时器，间隔 / 星期 / 时段原样写回，重新选「开启」直接沿用，不用重配。<br>
+      <b>上次巡检时间留</b>：状态行写「已停止定时巡检 ｜ 四组参数已保留，重新打开直接沿用 ｜ 上次巡检 12-06 23:20」，不会变成一句干巴巴的「已关闭」。<br>
+      <b>历史结论留</b>：上一轮的巡检横幅（该走 N 笔 / 都没到卖出窗口）不会被清，它记录的是那一次的结果，与开关无关。<br>
+      <b>只做视觉降级</b>：间隔、星期、时段三个框会标灰，但值还在、还能改——想先配好参数再开也顺手。
+    </div>
+
+    <div class="rule" id="g27s3"><b>第 3 步 · 三步验证设置真的生效</b><br>
+      <b>① 切页</b>：把「自动巡检」选成关闭，什么都不点，切到分析页再回持仓——应仍是「关闭」，且状态行保留上次巡检时间。<br>
+      <b>② 刷新</b>：下拉页面重新载入（或在 App 里退出重进）——应仍是「关闭」，间隔 / 星期 / 时段与刚才一致。<br>
+      <b>③ 杀进程</b>：从后台清掉 App 再打开——这一步才真正考验原生副本。若回到「开启 / 30 分钟」，说明原生副本没写成，属于要报的 bug。<br>
+      <b>④ 同一句话（v1.60.360）</b>：点「保存并应用」后状态行是<b>已保存：每 30 分钟（周一到周五）（仅交易时段 9:30-11:30 / 13:00-15:00） ｜ 上次巡检 12-07 09:51 ｜ 下次 今天 10:21（约 28 分钟后） ｜ 守护 系统闹钟守护</b>；<b>关掉 App 再打开必须还是这一整句</b>（倒计时数值会随时间变，四个字段一个都不许少）。以前只有保存时是这句、重开就缩成半句，属于同一个值的两种写法——现在只有 <b>holdAutoSavedLine()</b> 一个构造函数，保存 / 重开 / 后台唤醒 / 每 30 秒刷新全走它。<br>
+      <b>命令级复现</b>（想自己跑）：<b>node tools/_v358_sel_test.js</b> 看保存与关闭的落盘；<b>node tools/_v360_stat_test.js</b> 专测「保存后 = 重开后」——17 组断言，其中 B 组比对保存后与 reload 后的整句是否逐字一致（只把「约 X 分钟后」归一），C 组清空 localStorage 只留原生副本再比对。
+    </div>
+
+    <div class="rule" id="g27s4"><b>第 4 步 · 常见误读：关掉不等于清零</b><br>
+      <b>关掉 ≠ 清空历史</b>：开关只管「要不要按点自动跑」，与持仓记录、上一轮巡检结论、上次巡检时间都不相干。<br>
+      <b>关掉 ≠ 不能手动巡检</b>：「立即巡检」按钮照常可用，只是不再按 30 分钟自己跑。<br>
+      <b>关掉 ≠ 不再更新现价</b>：现价与浮动盈亏走的是「拉现价刷新盈亏」，与巡检定时器是两套东西。<br>
+      <b>一个边界</b>：关掉之后不会再有后台唤醒，也不会补跑——想恢复按点巡检，把开关改回「开启」即可（参数都还在）。至于「开着的时候后台到底跑不跑、怎么跑」，见 ㉘。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g27toc">↑ 回本节目录</a>
+      <a href="#g26">㉖ 信号有效期窗口</a>
+      <a href="#g28">㉘ 后台守护</a>
+      <button data-sub="trade" data-anchor="rvAutoOn">去持仓设置</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="gsec">
+    <h2 id="g28">㉘ 后台到底跑不跑：页面定时器 + 系统闹钟的两条腿</h2>
+    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+      「自动巡检开着，切到别的 App 或者锁屏，它还算数吗？」「战法定时任务关掉之后，我设的时刻还在吗？」这一节把「谁在跑、跑不了时怎么办、
+      任务为什么会一直在、以及哪些情况下它确实不会跑」讲清楚；<b>5 个内置战法扫描点、自建战法任务、竞价流水线、盘前/收盘提醒、持仓巡检走的是同一套规则</b>。结论先给：<b>进程还活着就真跑，
+      进程被系统回收就发通知让你点一下补跑</b>——不假装执行，也不假装没这回事。
+    </div>
+    <div class="flow-toc" id="g28toc" aria-label="后台守护固定目录">
+      <a href="#g28s0">0 为什么后台会停</a>
+      <a href="#g28s1">1 现在两条腿</a>
+      <a href="#g28s2">2 任务为什么一直在</a>
+      <a href="#g28s3">3 真机怎么验证</a>
+      <a href="#g28s4">4 边界与误读</a>
+      <a href="#g28s5">5 战法任务也是同一套</a>
+    </div>
+
+    <div class="rule" id="g28s0"><b>第 0 步 · 为什么旧版一到后台就停</b><br>
+      <b>不是定时器写错了</b>：旧版就是页面里的 <b>setInterval</b> 每 30 秒看一次「到点没有」，前台分秒不差。问题出在它只能活在前台。<br>
+      <b>Chromium 节流</b>：App 一退到后台，WebView 的页面定时器会被降频到分钟级；屏幕一锁，基本就不走了。<br>
+      <b>Doze 与回收</b>：进 Doze 后整机限制后台 CPU 唤醒；内存紧张时进程直接被回收，页面连同定时器一起消失。<br>
+      所以「开着自动巡检、后台一晚上一次没跑」不是配置没存住，是<b>没有任何东西负责把它叫醒</b>。
+    </div>
+
+    <div class="rule" id="g28s1"><b>第 1 步 · 现在两条腿：前台定时器 + 系统闹钟</b><br>
+      <b>前台这条腿</b>：页面里的 30 秒巡检照旧，到点即跑，响应最快（间隔精度就是配置的分钟数）。<br>
+      <b>后台这条腿</b>：保存配置时同时向系统登记一个闹钟（<b>AlarmManager.setAndAllowWhileIdle</b>，链式重排），到「上一次 + 间隔」的时刻唤醒 App。<br>
+      <b>唤醒后分两种</b>：进程还活着（只是切后台 / 锁屏）→ 直接让页面跑一轮，<b>这是真执行</b>，不依赖页面定时器；进程已被回收（WebView 不在了）→ 发一条「持仓巡检到点」通知，点开立即补跑。<br>
+      <b>不重复跑</b>：闹钟与页面定时器会撞车，页面里做了 45 秒去重；原生侧拿「上次巡检」与「上次唤醒」取较大值来排下一次，避免同一分钟被叫两遍。<br>
+      <b>为什么不用常驻服务</b>：常驻前台服务要挂通知、吃电、还要额外的通知权限与保活对抗，对一个「每 30 分钟跑一次」的巡检不划算；系统闹钟在功耗和可靠性上更合适，代价是可能差几分钟（见第 4 步）。
+    </div>
+
+    <div class="rule" id="g28s2"><b>第 2 步 · 保存过的任务为什么一直在</b><br>
+      <b>三处落盘</b>：四组参数进 localStorage + 原生 SharedPreferences（<b>chan_hold_auto_v1</b>／<b>chan_hold_auto_last_v1</b>），闹钟配置单独一份（<b>ct_hold</b>：开/关、间隔、星期、时段、上次巡检、上次唤醒）。<br>
+      <b>四个时机重排</b>：① 任意一项改完；② 每跑完一轮；③ 每次启动 App；④ 开机（BOOT_COMPLETED）与覆盖安装（MY_PACKAGE_REPLACED）。所以「重启之后任务没了」这条不再成立。<br>
+      <b>任务条常驻</b>：巡检卡上多了一行固定的任务条——<b>● 任务生效中 · 每 30 分钟 · 周一到周五 · 交易时段 ｜ 下次 12-07 14:30（约 12 分钟后） ｜ 守护 系统闹钟</b>。它由配置算出来，不依赖「刚好跑过一轮」，所以永远是确定的下一次，不会变成「待下次触发」。<br>
+      <b>只有两种改动会替换它</b>：重新设置（改参数即存即重排）或选「关闭」（撤掉闹钟，参数保留）。
+    </div>
+
+    <div class="rule" id="g28s3"><b>第 3 步 · 真机怎么验证后台真的在跑</b><br>
+      <b>① 设短间隔</b>：把间隔改成 5 分钟、星期/时段都选「否（全天）」，点「立即巡检」让「上次巡检」有值，记下时间。<br>
+      <b>② 退后台锁屏</b>：按 Home 键切走、锁屏，等 6~7 分钟。进程没被回收的话，回来会看到「上次巡检」时间已经推进，原因写「后台唤醒」。<br>
+      <b>③ 看通知</b>：如果这期间进程被回收，通知栏应出现「持仓巡检到点」，点开即补跑一轮（原因写「补跑」）。<br>
+      <b>④ 看闹钟在不在</b>（会用 adb 的话）：<b>adb shell dumpsys alarm | findstr chantheory</b>，应能看到 HoldTickReceiver 与下一次触发时间；改配置或关闭后再看一次，条数/时间应随之变化或消失。<br>
+      <b>页面侧回归</b>：<b>node tools/_v359_bg_test.js</b>，输出 tools/_v359_bg.json —— 里面有后台唤醒去重、过点才跑、任务条文案三组断言。
+    </div>
+
+    <div class="rule" id="g28s4"><b>第 4 步 · 边界与常见误读</b><br>
+      <b>会差几分钟</b>：系统闹钟是非精确的（省电换来的），实际触发可能比设定晚几分钟；页面在前台时不受此影响。<br>
+      <b>「强行停止」会撤闹钟</b>：设置里点过「强行停止」、或用清理类工具冻结过 App，系统会拦掉已登记的闹钟；下次手动打开 App 会自动重排——这不是配置丢了。<br>
+      <b>省电策略</b>：部分机型（尤其国产 ROM）需要在「电池 → 后台运行/自启动」里允许本应用，否则闹钟会被系统压掉；这属于系统设置，App 无法绕过。<br>
+      <b>通知权限被拒</b>：进程被回收时就没有兜底提醒了，但闹钟本身仍在，下次打开 App 会按「已过点」立即补跑一次。<br>
+      <b>不是实时行情</b>：巡检只回答「按你设的周期，这笔该不该走」，用的是拉取时刻的价格；它不是分时盯盘，也不保证恰好在整点成交价上。
+    </div>
+
+    <div class="rule" id="g28s5"><b>第 5 步 · 战法任务 / 流水线 / 提醒 也是同一套（v1.60.359）</b><br>
+      <b>同一套落盘</b>：战法任务（<b>ct_wf_sched</b>）、战法提醒（<b>ct_wf_alerts</b>）、竞价流水线配置与三段结果（<b>ct_wf_pipe_cfg</b>／<b>ct_wf_w10_run</b>／<b>ct_wf_w10_pool</b>／<b>ct_wf_w10_keep</b>／<b>ct_wf_w10_pick</b>）全部从裸 localStorage 改成「localStorage + 原生 SharedPreferences」双写，并挂进 <b>__nvSyncAll</b>。进程被回收后打开，先从原生副本读回，再回填本地——<b>不会重新播种成内置默认</b>。<br>
+      <b>同一套闹钟</b>：新增 <b>WfTickReceiver</b>，页面把「所有启用任务里最早的下次时刻」算成绝对毫秒交给系统（AlarmManager.setAndAllowWhileIdle，链式重排）。到点：进程活着 → 直接让页面跑一轮（真执行）；进程被回收 → 发「战法定时任务到点」通知，点开补跑。开机与覆盖安装按已存时刻自动重排。持仓巡检继续走 HoldTickReceiver，两条闹钟互不踩。<br>
+      <b>同一套显示</b>：战法页定时任务区顶部常驻一条「● 任务生效中 · 5 个 ｜ 下次 今天 10:30（约 1 小时 24 分后） ｜ 守护 系统闹钟」；每张任务卡写「下次 … 」与「守护 …」；关掉只写「已停止 · 不再排 ｜ 参数已保留，启用即沿用」，<b>任务不删、时刻不清</b>；全部关掉时写「任务全部停止 · N 个参数保留」并撤掉闹钟。<br>
+      <b>改时刻</b>：每张卡新增「改时刻」（HH:MM）。改完立即落盘并重排闹钟，星期、战法、开关全部保留；如果改到一个<b>今天已经过去</b>的时刻，<b>不会</b>把今天当成漏跑立刻扫一遍，而是从下一个符合的日期开始（后台记 <b>skipToday</b>）。<br>
+      <b>种子只补缺</b>：内置 5 个任务在每次启动时会做一次「按 key 补新战法」的合并，但<b>只要你在卡上改过时刻，这条就被标记 atCustom，种子不再覆盖它</b>；删掉的任务不会自己长回来，关掉的任务也不会自己打开。<br>
+      <b>盘前/收盘提醒</b>：进来就显示已存时刻与开关（「盘前提醒 08:30（开）／收盘复盘 15:30（关 · 时刻保留）」），不再只写一句「已检测到系统提醒能力」。<br>
+      <b>同口径对账（可复跑）</b>：<b>node tools/_v359_bg_test.js</b> 出 10 组交互断言；<b>python tools/_v359_cross.py</b> 用逐分钟独立实现复算 5 个任务未来 10 次触发（50 个时间戳，0 处不一致）；<b>node tools/_v359_hold_cases.js</b> + <b>javac/java _v359_sched_test</b> 用 9,600 组样本把原生 HoldSchedule 与页面 holdAutoDue / holdAutoNextAt 逐条对齐（diff=0）。<br>
+      <b>仍然成立的边界</b>：闹钟非精确，可能晚几分钟；「强行停止」会撤闹钟，下次打开自动重排；国产 ROM 需允许自启动/后台；通知权限被拒时，被回收的那一次没有兜底提醒，打开后按「已过点」补跑一次——这三条与持仓巡检完全一样，不再分两套说法。
+    </div>
+
+    <div class="toc-return">
+      <a href="#g28toc">↑ 回本节目录</a>
+      <a href="#g27">㉗ 巡检设置怎么存</a>
+      <button data-sub="wf" data-anchor="wfTaskBar">去战法任务条</button>
+      <button data-sub="trade" data-anchor="rvAutoTask">去持仓任务条</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+`;
+(function () {
+  var host = document.getElementById("viewGuide");
+  if (host) host.innerHTML = window.__GUIDE_HTML;
+})();
