@@ -718,6 +718,12 @@ function fetchIntl() {
         },
         notes: notes, elapsed: Date.now() - t0
       };
+      /* v1.60.479：股评的买卖价位全部由**日线**结构推导（笔/中枢/买卖点都在日线上算），
+         但页面上从来没写过「这个级别历史上的期望是多少」——同一套价位在日线与分钟级
+         含义完全不同。这里把 v470/v471 的级别期望挂进结果对象，渲染与导出都带着。 */
+      report.levelExpectancy = (typeof levelExpectancy470 === "function")
+        ? (function () { try { return levelExpectancy470("日线"); } catch (e) { return null; } })()
+        : null;
       report.stockGate = stockGate(report);
       report.check = selfCheck(report, { N: N, K: K });
       notes.push("结论自测：" + report.check.pass + "/" + report.check.total + " 通过" +
@@ -977,19 +983,67 @@ function fetchIntl() {
     };
   }
 
+  /* v1.60.622：把这张卡拆成「简略一句人话 + 详细原样」。
+     一句话只从已有评分与买卖计划里取，不新算、不预测、不说"必涨"。 */
+  function stockLine(sk, c, v, plan) {
+    var used = (c.used && c.used.length) ? c.used : selectedKeys();
+    var best = null, worst = null;
+    used.forEach(function (k) {
+      var s = sk.dim && sk.dim[k];
+      var x = s && isFin(s.score) ? s.score : null;
+      if (x === null) return;
+      if (!best || x > best.v) best = { n: G.DIM_MAP[k].name, v: x };
+      if (!worst || x < worst.v) worst = { n: G.DIM_MAP[k].name, v: x };
+    });
+    var head;
+    if (plan && plan.watch) {
+      head = "买点还没成立，先等它站回 " + px2(plan.buyLo) + "~" + px2(plan.buyHi) + "，别提前埋";
+    } else if (plan && isFin(plan.distPct)) {
+      var d = Number(plan.distPct);
+      if (d < -0.5) head = "现价还在买区上方，等回踩 " + px2(plan.buyLo) + "~" + px2(plan.buyHi) + " 再小仓（还差 " + Math.abs(d).toFixed(1) + "%）";
+      else if (d > 0.5) head = "现价已跌到买区下方，先别接，等它回到 " + px2(plan.buyLo) + "~" + px2(plan.buyHi);
+      else head = "现价就在买区 " + px2(plan.buyLo) + "~" + px2(plan.buyHi) + " 里，可按仓位分批";
+    } else {
+      head = "没取到日线结构，只给评分、不给买卖价";
+    }
+    head = v.t + "：" + head;
+    if (best && worst && best.n !== worst.n) {
+      head += "；" + best.n + " 强（" + best.v + "）· " + worst.n + " 弱（" + worst.v + "）";
+    }
+    var pts = [];
+    if (plan && !plan.watch) {
+      pts.push("买区 " + px2(plan.buyLo) + "~" + px2(plan.buyHi) +
+        (isFin(plan.distPct) ? "（距现价 " + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + "%）" : "") +
+        "｜止损 " + px2(plan.stop) + "（" + (isFin(plan.stopPct) ? plan.stopPct.toFixed(1) : "—") + "%）" +
+        "｜止盈 " + px2(plan.tp1) + " / " + px2(plan.tp2));
+      pts.push("盈亏比 " + (plan.rr == null ? "—" : plan.rr) + "｜仓位 " + ((sk.pos && sk.pos.text) || "—") +
+        "｜持仓 " + (plan.holdText || "—"));
+    } else if (plan && plan.watch) {
+      pts.push("观察位 " + px2(plan.buyLo) + "~" + px2(plan.buyHi) + "｜仓位 " + ((sk.pos && sk.pos.text) || "—") +
+        "｜止损止盈等买点成立再给");
+    }
+    if (v.why) pts.push("卡在哪：" + v.why);
+    return { head: head, pts: pts };
+  }
+
   function renderStock(sk) {
     var c = sk.comp || {}, plan = sk.plan, v = stockVerdict(c.score, plan, sk.secScore);
-    var h = '<div style="background:#fafbfc;border:1px solid #eef1f4;border-radius:9px;padding:8px 9px;margin-top:7px">';
-    h += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">' +
+    var line = stockLine(sk, c, v, plan);
+    var canWrap = (typeof CORE !== "undefined" && CORE && CORE.cardWrap);
+    var top = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">' +
       '<div><b style="font-size:13px">' + esc2(sk.name) + '</b> <span style="font-size:11px;color:#888">' + esc2(sk.code) + '</span></div>' +
       '<div style="font-size:12px"><b>' + (isFin(sk.price) ? sk.price.toFixed(2) : "—") + '</b> ' +
       '<span style="color:' + ((sk.chg || 0) >= 0 ? "#d93025" : "#137333") + '">' +
       (isFin(sk.chg) ? (sk.chg >= 0 ? "+" : "") + sk.chg.toFixed(2) + "%" : "—") + '</span></div></div>';
+    if (!canWrap) {   /* CORE 没加载时退回原来的整张卡，不能因为开关挂了就丢结果 */
+      top = '<div style="background:#fafbfc;border:1px solid #eef1f4;border-radius:9px;padding:8px 9px;margin-top:7px">' + top;
+    }
+    var h = "";
     h += '<div style="font-size:11px;margin-top:3px">综合 <b style="color:' + v.c + '">' + (c.score == null ? "—" : c.score) + '</b>' +
       ' <span style="color:' + v.c + '">· ' + v.t + '</span>' +
       ' <span style="color:#999;font-size:10px">（' + esc2(v.why || "") + '）</span>' +
       (c.missing && c.missing.length ? ' <span style="color:#999">（缺 ' + c.missing.map(function (k) { return G.DIM_MAP[k].name; }).join("/") + '）</span>' : "") + '</div>';
-    h += dimBars(sk.dim, (c.used && c.used.length) ? c.used : selectedKeys());
+    h += dimBars(sk.dim, (c.used && c.used.length) ? c.used : selectedKeys())
 
     if (plan && plan.watch) {
       /* 买点未成立：只给观察位，不给止损/止盈，避免出现「止损高于现价」这种自相矛盾的数字 */
@@ -1070,8 +1124,16 @@ function fetchIntl() {
       h += '<div style="margin-top:4px;font-size:10.5px;color:#8e0000">风险：' + esc2(sk.risk.join(" / ")) + "</div>";
     }
     h += '<button class="mini-btn ghost" style="margin-top:6px;font-size:11px" onclick="(function(){try{var i=document.getElementById(\'codeInput\');if(i){i.value=\'' + esc2(sk.code) + '\';}if(window.__showView)window.__showView(\'analyze\');var b=document.getElementById(\'fetchBtn\');if(b)b.click();}catch(e){}})()">在「分析」页复核 ›</button>';
+    if (canWrap) {
+      /* 简略态：头部 + 一句人话 + 关键数字，其余（12 维、买点明细、主力、消息、基本面、风险、按钮）原样藏在分割标记之后 */
+      return CORE.cardWrap({
+        key: "gp:" + String(sk.code || ""), tag: "股评", top: top,
+        head: line.head, pts: line.pts, detail: h,
+        attrs: 'style="background:#fafbfc;border:1px solid #eef1f4;border-radius:9px;padding:8px 9px;margin-top:7px"'
+      });
+    }
     h += "</div>";
-    return h;
+    return top + h;
   }
 
   /* v1.60.289：把「本次有没有可跟进个股」直接摊在页面上：
@@ -1209,7 +1271,21 @@ function fetchIntl() {
     h += "</div>";
     h += '<div style="font-size:10px;color:#999;margin-top:4px">生成时间 ' + fmtTime(r.ts) +
       " ｜ 维度 " + r.dims.map(function (k) { return G.DIM_MAP[k].name; }).join("+") +
-      " ｜ 用时 " + (r.elapsed / 1000).toFixed(1) + "s ｜ 数据：新浪板块 / 腾讯报价与外盘 / 东财财报·公告·龙虎榜</div></div>";
+      " ｜ 用时 " + (r.elapsed / 1000).toFixed(1) + "s ｜ 数据：新浪板块 / 腾讯报价与外盘 / 东财财报·公告·龙虎榜</div>";
+    /* v1.60.479：级别期望披露——本页买卖价位 100% 来自日线结构，所以能给的就是日线那一档的期望；
+       分钟级数字不搬过来顶（不同级别边际差一个数量级）。样本不足时如实写，不硬凑数字。 */
+    h += (function () {
+      var le = r.levelExpectancy;
+      if (!le && typeof levelExpectancy470 === "function") { try { le = levelExpectancy470("日线"); } catch (e) { le = null; } }
+      if (!le) return '<div style="font-size:10.5px;color:#8a6d3b;margin-top:5px">本页价位来自日线结构，但级别期望表缺失，暂不披露期望。</div>';
+      if (le.n === null) return '<div style="font-size:10.5px;color:#8a6d3b;margin-top:5px">本页价位来自日线结构：日线样本不足，不做期望披露（不拿别的级别数字顶替）。</div>';
+      return '<div style="font-size:10.5px;color:' + (le.caution ? "#8e0000" : "#0b5cad") + ';margin-top:5px;line-height:1.65">' +
+        '本页买卖价位全部取自 <b>日线</b> 结构（笔/中枢/买卖点都在日线上算），对应历史期望（130 份真实样本）：' +
+        '<b>' + le.n + '</b> 笔 · 扣成本净 <b>' + (le.mean * 100).toFixed(2) + '%</b>／胜率 <b>' + (le.win * 100).toFixed(1) +
+        '%</b>（零成本 ' + (le.mean_c0 * 100).toFixed(2) + '% → 双倍滑点 ' + (le.mean_c3 * 100).toFixed(2) + '%）→ ' +
+        esc2(le.verdict || "") + '。换到分钟级看同一套价位，历史边际差一个数量级，别把日线结论套到分钟图上。</div>';
+    })();
+    h += "</div>";
 
     if (r.stockGate) h += renderStockGate(r.stockGate);
 

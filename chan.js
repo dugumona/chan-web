@@ -26,6 +26,16 @@ function cmpDateTime(a, b) {
   return (ad < bd ? -1 : (ad > bd ? 1 : 0));
 }
 function f4(x) { return x.toFixed(4); }
+/* v1.60.449：判「前方同向中枢」时必须先确认两座中枢同级。
+   原文的「两个同向中枢」指本级别中枢依次抬高/降低；但引擎里存在中枢升级（upgraded / level_offset≥1，
+   例如 9 段延伸升级、或由次级别递归合成），这类中枢的区间本来就比本级别宽，
+   拿它的 ZG/ZD 去和本级别中枢比「一高一低」，会把「次级别升级中枢盖住本级别」误读成同向，
+   从而把盘整背驰错标成趋势背驰，一类点跟着被放出来。这里只做同级校验，不改区间算法。 */
+function pivLevelOf(z) {
+  const v = (z && z.level_offset !== undefined && z.level_offset !== null) ? Number(z.level_offset) : 0;
+  return isFinite(v) ? v : 0;
+}
+function pivSameLevel(a, b) { return pivLevelOf(a) === pivLevelOf(b); }
 function round3(x) { return Math.round(x * 1000) / 1000; }
 
 /* ---------------- K线装载 ---------------- */
@@ -57,7 +67,38 @@ function loadKlines(csvText) {
     out.push(row);
   }
   if (out.length < 10) throw new Error("有效K线不足10根");
-  return out;
+  return repairOrder(out);
+}
+
+/* v1.60.614：K 线顺序修正。真实数据源的 CSV 经常带「重复日期」或「倒序行」（多段导出拼接、
+   盘中追加写回、手工复制粘贴），引擎原来照单全收：笔会连反、中枢会错位，而且完全不报错。
+   这里统一按日期升序重排、同日期只保留最后出现的一条（最新写入的那份），并把修正事实挂在数组上，
+   由界面明说「修过什么」，而不是偷偷改数据。 */
+function repairOrder(list) {
+  if (!list || !list.length) return list;
+  var n = list.length, dup = 0, reversed = 0, i;
+  var lastIdx = {};
+  for (i = 0; i < n; i++) {
+    var d = String(list[i].date || "");
+    if (lastIdx[d] !== undefined) dup++;
+    lastIdx[d] = i;
+    if (i > 0 && d < String(list[i - 1].date || "")) reversed++;
+  }
+  if (!dup && !reversed) { list._repair = null; return list; }
+  /* 去重：同日期保留最后一次出现（后写入的覆盖先写入的） */
+  var keep = [];
+  for (i = 0; i < n; i++) {
+    var dd = String(list[i].date || "");
+    if (lastIdx[dd] !== i) continue;
+    keep.push(list[i]);
+  }
+  /* 排序：日期字符串按字典序即时间序（YYYY-MM-DD[ HH:MM:SS] 两种格式都成立） */
+  keep.sort(function (a, b) {
+    var x = String(a.date || ""), y = String(b.date || "");
+    return x < y ? -1 : (x > y ? 1 : 0);
+  });
+  keep._repair = { dup: dup, reversed: reversed, before: n, after: keep.length };
+  return keep;
 }
 
 function isInclusive(a, b) {
@@ -313,7 +354,9 @@ function annotatePenConflicts(pens, data, pro, fractals) {
    这里按「笔破坏」补回退：若笔内出现更极端的同类型分型 j，则前一笔延伸到 j、本笔起点改为 j；
    j 离本笔终点不足 3 根合并 K（本笔已不成笔）时，把前一笔与本笔合并成一笔。
    只前进不后退（j > 起点或合并），因此必然收敛；最多 6 轮兜底。 */
-function repairPenStartExtremes(pens, pro, fractals) {
+function repairPenStartExtremes(pens, pro, fractals, needGap, needRaw) {
+  /* v1.60.384：needGap 由笔口径传入（新笔 3 / 严格旧笔 4）。旧版这里硬写 3，
+     严格旧笔即使把 idxGap 提到 4，回退重划仍会造出「分型之间零独立 K」的笔（真实数据 4/983）。 */
   /* v1.60.259 R1：笔破坏回退（原文 62 课：笔端点必须取该笔区间内同类型分型的极值）
      旧实现只在终点侧用 cand 累积更极端分型；起点侧只有「cur 恰好是最后一笔终点」时才延伸，
      一旦中间已经压出下一笔，后面出现的更极端分型就落进新笔内部再没人管——新笔起点比笔内更低
@@ -325,6 +368,8 @@ function repairPenStartExtremes(pens, pro, fractals) {
   if (!pens || pens.length < 2 || !Array.isArray(pro) || !Array.isArray(fractals) || !fractals.length) {
     return { moved: 0, merged: 0 };
   }
+  const NG = (typeof needGap === "number" && needGap > 0) ? needGap : 3;
+  const NR = (typeof needRaw === "number" && needRaw > 0) ? needRaw : 0;
   const byType = { top: [], bottom: [] };
   /* v1.60.259 修：pen_fix 必须逐笔标——旧写法只要整体动过一笔就给全部笔打 break_repair，
      AAPL 24 笔被全标成「重划」（实际只动 3 处）。这里快照端点，收尾按差异逐笔落标。 */
@@ -440,7 +485,7 @@ function repairPenStartExtremes(pens, pro, fractals) {
     const want0 = p0.dir === "up" ? "bottom" : "top";
     const b0 = rangeBest(want0, p0.start_idx, p0.end_idx);
     const b0more = b0 && (want0 === "top" ? b0.v > p0.start_price + 1e-9 : b0.v < p0.start_price - 1e-9);
-    if (b0more && p0.end_idx - b0.f.idx >= 3) {
+    if (b0more && p0.end_idx - b0.f.idx >= NG) {
       p0.start_idx = b0.f.idx; p0.start_date = b0.f.date; p0.start_price = b0.v;
       p0.raw_start_idx = b0.f.raw_start;
       reprice(p0); moved++;
@@ -460,7 +505,7 @@ function repairPenStartExtremes(pens, pro, fractals) {
       if (!best) continue;
       if (want === "top" ? best.v <= p.start_price + 1e-9 : best.v >= p.start_price - 1e-9) continue;
       const j = best.f.idx;
-      if (p.end_idx - j < 3) {
+      if (p.end_idx - j < NG) {
         /* 落点贴到 p 的终点：p 不成笔，prev 延伸到同向极值，后一笔并进 prev */
         merged++; changed = true; mergeAt(i); i -= 1;
         continue;
@@ -485,7 +530,7 @@ function repairPenStartExtremes(pens, pro, fractals) {
       if (!best) continue;
       if (wantE === "top" ? best.v <= p.end_price + 1e-9 : best.v >= p.end_price - 1e-9) continue;
       /* 端点前移会把这一笔压到 3 根以下：按原文这笔本身不成立，交给合并/丢弃处理 */
-      if (best.f.idx - p.start_idx < 3) {
+      if (best.f.idx - p.start_idx < NG) {
         if (i > 0 ? mergeAt(i) : dropFirst()) { merged++; changedE = true; }
         continue;
       }
@@ -504,6 +549,22 @@ function repairPenStartExtremes(pens, pro, fractals) {
   }
   if (moved === _beforeMove && merged === _beforeMerge) break;
   }
+  /* v1.60.384：合并/删除后仍可能出现「索引差不足 NG」的笔（起点被前移、后笔起点被推后）。
+     这是规则层面不允许的笔，最后一律按 mergeAt 处理，宁可少一笔也不留假笔。 */
+  for (let gg = 0; gg < 20; gg++) {
+    let badIdx = -1;
+    for (let i = 1; i < pens.length; i++) {
+      const p = pens[i];
+      const tooShort = p.end_idx - p.start_idx < NG;
+      const tooThinRaw = NR > 0 && (p.raw_end_idx - p.raw_start_idx - 1 < NR);
+      if (tooShort || tooThinRaw) { badIdx = i; break; }
+    }
+    if (badIdx < 0) break;
+    const okMerge = mergeAt(badIdx) || (badIdx === 0 ? dropFirst() : false);
+    if (okMerge) { merged++; continue; }
+    if (badIdx === 0) { pens.shift(); merged++; } else { mergeAt(badIdx); merged++; }
+    if (pens.length < 2) break;
+  }
   for (const pen of pens) {
     pen.start_fixed = moved > 0;
     pen.fixed = _snap.get(pen) !== (pen.start_idx + "|" + pen.end_idx + "|" + pen.start_price + "|" + pen.end_price);
@@ -515,9 +576,76 @@ function repairPenStartExtremes(pens, pro, fractals) {
   return { moved: moved, merged: merged };
 }
 
-function buildPens(pro, fractals, minGap) {
+/* v1.60.465：笔延续检查。
+   v1.60.259 做过「笔破坏回退」，管的是一笔成立时端点是否取到区间极值；
+   这里查的是另一半：一笔画完之后，在**下一笔的区间内**是否又出现了比我终点更极端的价。
+   如果出现，说明这个端点不是真极值——按原文「笔的终点必须是该段走势的极值」，
+   该笔本应延伸过去，而不是停在原地。只测、只标注（pens[i].follow_overrun），不改笔、不改判据：
+   重划笔会动全部历史数字（笔数、段、中枢、背驰），必须先把「到底有多少笔踩这条」量出来再定。
+   计数口径：
+   - scanned：可检查的笔（有下一笔、且下一笔区间非空）；末笔没有下一笔，不计也不漏报。
+   - overrun：下一笔区间内出现更极端的价（向上笔看更高，向下笔看更低）。
+   - ratio：越界幅度（相对终点价的百分比），看它是"一分钱"还是"真越界"。 */
+function penFollowScan465(pens, pro) {
+  const out = { scanned_n: 0, overrun_n: 0, over_pct: 0, max_ratio: 0, over_pens: [],
+                rule: "笔终点必须是该段极值：下一笔区间内若出现更极端的价，则原端点不是极值",
+                adopted: false, switch_name: "__penFollow" };
+  if (!pens || !pens.length || !pro) return out;
+  for (let i = 0; i < pens.length - 1; i++) {
+    const p1 = pens[i], p2 = pens[i + 1];
+    if (!p1 || !p2) continue;
+    const from = p1.end_idx + 1, to = p2.end_idx;
+    if (!(to > from)) continue;
+    out.scanned_n += 1;
+    let extIdx = -1, extPrice = p1.end_price;
+    for (let k = from; k <= to; k++) {
+      const b = pro[k];
+      if (!b) continue;
+      if (p1.dir === "up" ? b.high > extPrice : b.low < extPrice) {
+        extIdx = k; extPrice = p1.dir === "up" ? b.high : b.low;
+      }
+    }
+    if (extIdx < 0) continue;
+    const base = Math.abs(p1.end_price);
+    const ratio = base > 0 ? Math.abs(extPrice - p1.end_price) / base : 0;
+    out.overrun_n += 1;
+    if (ratio > out.max_ratio) out.max_ratio = ratio;
+    p1.follow_overrun = { idx: extIdx, date: pro[extIdx] && pro[extIdx].date, price: extPrice,
+                          ratio: Math.round(ratio * 10000) / 10000, pen_dir: p1.dir };
+    if (out.over_pens.length < 40) out.over_pens.push({ i: i, idx: extIdx, ratio: Math.round(ratio * 10000) / 10000 });
+  }
+  /* 与引擎已有的 annotatePenConflicts 对齐：它按**原始 K 线**口径标 bar_extreme_conflict（含端点/起点两类），
+     本轮三条各自独立，数值不必相同——401 笔属于「原始 bar 的极值被包含处理吸收，合并 K 线高/低没跟过去」，
+     合并口径自身自洽，所以不能拿它当重划理由。这里把端别拆开报，避免下一轮又把它当新缺口。 */
+  let ownNonext = 0, barEnd = 0, barStart = 0;
+  for (let i = 0; i < pens.length; i++) {
+    const q = pens[i];
+    if (!q) continue;
+    const gap = q.dir === "up" ? (q.high - q.end_price) : (q.end_price - q.low);
+    if (gap > 1e-9) ownNonext += 1;
+    if (q.bar_extreme_conflict === true) {
+      if (q.bar_conflict_kind === "end") barEnd += 1; else barStart += 1;
+    }
+  }
+  out.own_nonext_n = ownNonext;
+  out.bar_end_conflict_n = barEnd;
+  out.bar_start_conflict_n = barStart;
+  out.bar_conflict_n = barEnd + barStart;
+  out.own_pct = pens.length ? Math.round(ownNonext / pens.length * 10000) / 100 : 0;
+  out.bar_pct = pens.length ? Math.round((barEnd + barStart) / pens.length * 10000) / 100 : 0;
+  out.note = "bar_* 是原始 K 线口径（含被包含处理吸收的极值），own_nonext 是合并区间口径；两者数值不必相同，合并口径自洽的笔不应据此重划";
+  out.over_pct = out.scanned_n ? Math.round(out.overrun_n / out.scanned_n * 1000) / 10 : 0;
+  out.max_ratio = Math.round(out.max_ratio * 10000) / 10000;
+  return out;
+}
+
+function buildPens(pro, fractals, minGap, minIdxGap) {
+  /* v1.60.381：新增严格旧笔口径（第 62 课：顶底分型之间至少 1 根独立 K）。
+     旧版把「合并后中心索引差>=3」写死，minGap 再小也画不出旧笔，所谓「新笔/旧笔双口径」
+     实际是同一套笔算两遍。这里把索引差也参数化：旧笔 idx>=2 + raw gap>=1，新笔 idx>=3 + raw gap>=3。 */
+  const idxGap = (minIdxGap == null) ? 3 : minIdxGap;
   /* v1.60.15 笔划分（原著62课 + self_check R2 端点极值）
-     两条件准入（A12）：①合并后中心索引差>=3 ②原始K线间隔>=minGap
+     两条件准入（A12）：①合并后中心索引差>=idxGap ②原始K线间隔>=minGap
      端点极值（R2）：一旦成笔，终点必须取该方向的极值分型，因此用一个「候选终点」cand
      累积被间隔拦下的反向分型（顶取更高 / 底取更低），满足间隔时用 cand 成笔。
      旧实现直接 skip 掉间隔不足的分型，导致更高顶被吞（600733 周线 2025-04-18 的 8.53
@@ -587,16 +715,24 @@ function buildPens(pro, fractals, minGap) {
     if (cand === null ||
         (f.type === "top" && f.high > cand.high) ||
         (f.type === "bottom" && f.low < cand.low)) cand = f;
-    if (cand.idx - cur.idx < 3) continue;
+    if (cand.idx - cur.idx < idxGap) continue;
     if (cand.raw_end - cur.raw_start - 1 < minGap) continue;
     if (cand.type === "top" && cand.high <= cur.low) continue;
     if (cand.type === "bottom" && cand.low >= cur.high) continue;
+    /* v1.60.400 原文第三规范硬校验（此前只有上面的「顶高过底低」弱判，会放进 1.28% 的伪笔）：
+       顶分型中最高那根K线的区间至少要有一部分高于底分型中最低那根K线的区间，
+       等价于「顶K最高价 > 底K最高价」；顶完全落在底的高低范围内即不成笔。
+       实测 64 份真实数据 10585 笔里有 136 笔（1.28%）顶高并不高于底高，全部落在这条漏检上。
+       不满足时不直接成笔，让候选继续累积更极值的反向分型（终点必须取极值），
+       因此只会把伪笔换成更晚但成立的笔，或干脆不画。 */
+    if (cand.type === "top" && cand.high <= cur.high) continue;
+    if (cand.type === "bottom" && cand.low >= cur.low) continue;
     pushPen(cur, cand);
     cur = cand;
     cand = null;
   }
   /* v1.60.259 R1：笔破坏回退，保证起点侧也取区间极值分型 */
-  const _repair = repairPenStartExtremes(pens, pro, fractals);
+  const _repair = repairPenStartExtremes(pens, pro, fractals, idxGap, minGap);
   for (let i = 0; i < pens.length; i++) {
     pens[i].confirmed = (i < pens.length - 1);
     pens[i].pen_fix = pens[i].fixed ? "break_repair" : null;
@@ -794,6 +930,14 @@ function buildSegmentsUnionNorm(pens, opts) {
       last.high = Math.max.apply(null, mg.map(q => q.high));
       last.low = Math.min.apply(null, mg.map(q => q.low));
       last.norm = (last.norm || "") + "同向并入;";
+      /* v1.60.385：被并出来的同向段，说明中间那段反向走势不足三笔、根本成不了段。
+         65 课先要求「三笔且重叠」才成段，比 T6「破坏即终结」更基础——段继续延伸，
+         但终结方式必须改口：不能还挂着 t6_break 说自己终结在破坏前一笔。 */
+      if (String(last.term_by || "") === "t6_break") {
+        last.term_by = "t6_extended";
+        last.term_note = "反向走势不足三笔，按 65 课「三笔成段」优先，本段延伸覆盖 T6 破坏点";
+        last.termination_reason = String(last.termination_reason || "") + "；反向段不足三笔，延伸覆盖 T6 破坏点（65 课三笔优先）";
+      }
       continue;
     }
     if (last.end_pen + 1 !== s.start_pen && s.start_pen - 1 > last.end_pen) {
@@ -818,6 +962,12 @@ function buildSegmentsUnionNorm(pens, opts) {
     last.norm = (last.norm || "") + "末段延伸至最后同向笔;";
     last.end_pen = kLast;
     last.end_date = pens[last.end_pen].end_date;
+    /* v1.60.385：末段本来就没终结（延续到最新同向笔），终结方式不能沿用上一个标签；
+       若上个标签是 T6 破坏，这次延伸把破坏点覆盖了，单列 t6_extended，其余记 open，
+       审计里不再出现「有破坏却没解释」的段。 */
+    last.term_by = (String(last.term_by || "") === "t6_break") ? "t6_extended" : "open";
+    last.term_note = "末段未完成，延续到最新同向笔（段仍在走）";
+    last.termination_reason = "末段未完成：延伸至最新同向笔" + (String(last.term_by) === "t6_extended" ? "（延伸覆盖 T6 破坏点，65 课三笔优先）" : "");
     const mg = pens.slice(last.start_pen, last.end_pen + 1);
     last.high = Math.max.apply(null, mg.map(q => q.high));
     last.low = Math.min.apply(null, mg.map(q => q.low));
@@ -832,8 +982,7 @@ function buildSegmentsUnionNorm(pens, opts) {
    再按①至少三笔 ②必须交替 ③连续覆盖所有笔做归一化（这三条是原文硬性要求，不是「并集」）。
    旧的「笔破坏 or 特征序列分型取较早者」并集口径降为对照字段，不再作主输出。 */
 function buildSegmentsFeatureNorm(pens, opts) {
-  const raw = buildSegmentsFeatureTerminal(pens, opts);
-  const out = [];
+  const raw = buildSegmentsFeatureTerminal(pens, opts);  const out = [];
   for (const s of raw) {
     if (!out.length) { out.push(Object.assign({}, s)); continue; }
     const last = out[out.length - 1];
@@ -844,6 +993,14 @@ function buildSegmentsFeatureNorm(pens, opts) {
       last.high = Math.max.apply(null, mg.map(q => q.high));
       last.low = Math.min.apply(null, mg.map(q => q.low));
       last.norm = (last.norm || "") + "同向并入;";
+      /* v1.60.385：被并出来的同向段，说明中间那段反向走势不足三笔、根本成不了段。
+         65 课先要求「三笔且重叠」才成段，比 T6「破坏即终结」更基础——段继续延伸，
+         但终结方式必须改口：不能还挂着 t6_break 说自己终结在破坏前一笔。 */
+      if (String(last.term_by || "") === "t6_break") {
+        last.term_by = "t6_extended";
+        last.term_note = "反向走势不足三笔，按 65 课「三笔成段」优先，本段延伸覆盖 T6 破坏点";
+        last.termination_reason = String(last.termination_reason || "") + "；反向段不足三笔，延伸覆盖 T6 破坏点（65 课三笔优先）";
+      }
       continue;
     }
     if (last.end_pen + 1 !== s.start_pen && s.start_pen - 1 > last.end_pen) {
@@ -868,6 +1025,12 @@ function buildSegmentsFeatureNorm(pens, opts) {
     last.norm = (last.norm || "") + "末段延伸至最后同向笔;";
     last.end_pen = kLast;
     last.end_date = pens[last.end_pen].end_date;
+    /* v1.60.385：末段本来就没终结（延续到最新同向笔），终结方式不能沿用上一个标签；
+       若上个标签是 T6 破坏，这次延伸把破坏点覆盖了，单列 t6_extended，其余记 open，
+       审计里不再出现「有破坏却没解释」的段。 */
+    last.term_by = (String(last.term_by || "") === "t6_break") ? "t6_extended" : "open";
+    last.term_note = "末段未完成，延续到最新同向笔（段仍在走）";
+    last.termination_reason = "末段未完成：延伸至最新同向笔" + (String(last.term_by) === "t6_extended" ? "（延伸覆盖 T6 破坏点，65 课三笔优先）" : "");
     const mg = pens.slice(last.start_pen, last.end_pen + 1);
     last.high = Math.max.apply(null, mg.map(q => q.high));
     last.low = Math.min.apply(null, mg.map(q => q.low));
@@ -950,6 +1113,21 @@ function buildSegmentsFeatureTerminal(pens, opts) {
   const n = pens.length;
   if (n < 3) return [];
   const segs = [];
+  /* v1.60.604 T6 兜底终结必须由反向段确认（原文 65 课：线段至少三笔，且前三笔必须有重叠）。
+     实测（002594 日线 2022-09~2024-02，50 笔截断）：t6_break 在 2023-01-18（笔8）处终结下行段，
+     但紧随其后的 3 笔并不重叠、构不成反向段，段链于是滑过笔9、从笔10 又起一段同向段，
+     归一化只能把同向两段并回——并出一座 27 笔的巨型段；段数不足 3 段时主口径又回退并集
+     （19/121 份真实数据命中回退），同一段历史在前缀与全量拿到两套口径（26/4091 段被改写）。
+    这里在 T6 终结前加一道反向段可行性校验：右侧数据还够、且紧跟的 3 笔不重叠时，
+     这次终结不成立，段继续走。右侧数据本来就不够（反向段还没成形）时照旧允许终结。
+     特征序列分型（有/无缺口）是原文第一种情况，不受此校验影响。 */
+  const followOk = function (ep) {
+    if (ep + 3 > n - 1) return true;
+    const a = pens[ep + 1], b = pens[ep + 2], c = pens[ep + 3];
+    if (!a || !b || !c) return true;
+    return Math.max(a.low, b.low, c.low) < Math.min(a.high, b.high, c.high);
+  };
+  const followStrict = !(opts && opts.seg_no_follow_check);
   let i = 0;
   while (i < n) {
     /* v1.60.225 原文 D2 硬条件：线段至少三笔且前三笔必须有重叠。
@@ -968,6 +1146,11 @@ function buildSegmentsFeatureTerminal(pens, opts) {
     let endPen = i;
     for (let k = n - 1; k >= i; k--) { if (pens[k].dir === sdir) { endPen = k; break; } }
     let termReason = "未终结（特征元素不足3或全程无分型，线段延伸至末笔）";
+    /* v1.60.385：终结方式必须机器可读。旧版只写中文 termination_reason，段上不落 term_by，
+       于是「段内已有效破坏却没在击穿处终结」的 215 段无法自证是 65 课第一种还是第二种情况。
+       现在每条段都带 term_by：feature_no_gap / feature_gap_confirmed / feature_gap_unconfirmed /
+       t6_break / open。 */
+    let termBy = "open";
     let fractalType = null, gap = null, gapPair = null, gapEndPen = null;
     let j = i + 1;
     while (j < n) {
@@ -976,10 +1159,11 @@ function buildSegmentsFeatureTerminal(pens, opts) {
         // T6 破坏：反向笔突破线段起点价位即认定线段已被破坏（L65 前提：至少三笔才启用）
         const base = pens[startPen];
         const broken = !noT6 && (j - startPen >= 3) && (sdir === "down" ? p.high >= base.high : p.low <= base.low);
-        if (broken) {
+        if (broken && !(followStrict && !followOk(j - 1))) {
           endPen = j - 1;
           termReason = "反向笔突破线段起点（T6 线段分解定理，L65）";
           fractalType = "broken_by_reverse";
+          termBy = "t6_break";
           break;
         }
         feat.push({ high: p.high, low: p.low, pen_idx: j });
@@ -1008,6 +1192,7 @@ function buildSegmentsFeatureTerminal(pens, opts) {
                 // 无缺口：终结于该分型最高/最低点。特征元素是【反向笔】，其最高点即前一笔（同向笔）终点
                 endPen = Math.max(startPen, cPenIdx - 1);
                 termReason = "无缺口分型直接终结";
+                termBy = "feature_no_gap";
                 j = n;
                 break;
               }
@@ -1036,9 +1221,11 @@ function buildSegmentsFeatureTerminal(pens, opts) {
                 endPen = Math.max(startPen, cPenIdx - 1);
                 gapEndPen = endPen;   /* v1.60.262 第11课：缺口确认点 H 就是段终点，归一化不得再往后推 */
                 termReason = "有缺口分型→反向确认成立（L67），线段终结于 H=" + round4(H);
+                termBy = "feature_gap_confirmed";
                 break;
               }
               termReason = "有缺口分型待反向确认（按67课：从 H=" + round4(H) + " 开始的序列特征序列未出现反向分型，线段继续延伸）";
+              termBy = "feature_gap_unconfirmed";
             }
           }
         }
@@ -1065,7 +1252,11 @@ function buildSegmentsFeatureTerminal(pens, opts) {
           last.termination_reason += "；尾部散笔并入本段";
         }
       }
-      i = endPen + 1;
+      /* v1.60.385：短段并掉后必须从「上一段的终点之后」重新起段。
+         旧版从 endPen+1 起，若上一段被延伸到更靠后的同向笔，下一段就会从同向笔起，
+         于是 buildSegmentsFeatureNorm 只能用「同向并入」把两段合并——实测 7 段因此
+        把 T6 已经判定破坏的那一笔又吞回段内（段终点跑到破坏点之后）。 */
+      i = Math.max(endPen + 1, (segs.length ? segs[segs.length - 1].end_pen + 1 : endPen + 1));
       continue;
     }
     const segPens = pens.slice(startPen, endPen + 1);
@@ -1075,7 +1266,7 @@ function buildSegmentsFeatureTerminal(pens, opts) {
       high: Math.max.apply(null, segPens.map(q => q.high)),
       low: Math.min.apply(null, segPens.map(q => q.low)),
       feature_count: feat.length, fractal_type: fractalType, gap: gap, gap_pair: gapPair,
-      gap_end_pen: gapEndPen,
+      gap_end_pen: gapEndPen, term_by: termBy,
       termination_reason: termReason
     });
     i = endPen + 1;
@@ -1163,6 +1354,18 @@ function annotateLevelBySeg(pivots, segments, baseSeg) {
 const PIVOT_EXTEND_RULE = "段/笔中枢同一把尺子：构成单位内 ≥3 根收盘落在 [ZD,ZG] 才算延伸（剔除影线插针）；旧「影线相交即延伸」仅作对照，不作结论基准（原文第 1542–1543 行 · 中心定理一）";
 function buildPivotsSeg(segments, extendUnits, pens, closes, cfg) {
   const ext = extendUnits || 9;
+  /* v1.60.388（按原文定义修复，用户裁决）：回到「延伸满 9 段即升级为更大级别中枢」。
+     原文（第 33 课 L2963-2967）："中枢的延伸不能超过 5 段，也就是一旦出现 6 段的延伸，
+     加上形成中枢本身那三段，就构成更大级别的中枢"；参考 chan-core-concepts L153、
+     chan-precision-standard L155-156 同口径："延伸最多 9 段，超过 9 段必须升级"。
+     含义是：满 9 段时**本级别这座中枢已经升级**，本级别不再继续吞段；第 10 段起属于升级后
+     高级别中枢的构成单元，本级别视角应另起新中枢。
+     v1.60.63 曾按「升级≠终结」推翻 v1.60.20 的 break，导致 80 份真实数据里 238 座段中枢
+     有 234 座跨度过大、工行日线一座中枢吞 9 年（151 笔 / 内嵌 17 座笔中枢），
+     中间所有小盘整都无法独立成中枢，买卖点定位整体前移（v1.60.386/387 实测：双口径仅 17.2% 一致）。
+     v1.60.388 恢复 break，并把「升级」与「终结」两件事同时写清：upgraded=true + ext_cap=true。
+     仍可关闭：cfg.pivot_seg_ext_cap=false 即回退 v1.60.63 无限延伸（审计对照用）。 */
+  const capOn = !(cfg && cfg.pivot_seg_ext_cap === false);
   const reenterMin = (cfg && Number(cfg.reenter_closes)) ? Number(cfg.reenter_closes) : 3;
   const pivots = [];
   const n = (segments || []).length;
@@ -1223,10 +1426,41 @@ function buildPivotsSeg(segments, extendUnits, pens, closes, cfg) {
            强行当离开段（横盘中凭空长出「离开」，进而长出假的离开段/三买三卖）。
            笔中枢（buildPivots）同一位置只标 upgraded 不 break——段中枢 break 是同一语义两套算术。
            实测 600733 日线第三中枢 count 9→10（吞回段 17），区间不变。 */
-        if (z.count >= ext) z.upgraded = true;
+        if (z.count >= ext) { z.upgraded = true; if (capOn) { z.ext_cap = true; break; } }
       } else break;
     }
     z.level_offset = levelOffsetOfSeg(z.count);
+    /* v1.60.433：段口径补齐与笔口径同一套「确认制」标注（v1.60.431 只做了笔中枢）。
+       seg 中枢同样经 pen_start..pen_end 覆盖到具体笔，最后一笔还在走就不能当趋势证据。
+       只标注不改列表，段中枢表/三买/回测行为不变。 */
+    z.confirmed = true; z.confirm_n = 0; z.tail_live = false;
+    /* v1.60.447：段中枢的构成单位是线段，确认数却按笔数报，单位混着用——补 confirm_seg_n
+       （走完的线段数）与 unc_pen / tail_only（未确认笔的位置与是否只在末笔），只加字段不改判据。 */
+    z.confirm_seg_n = 0; z.unc_pen = null; z.tail_only = false;
+    for (let k2 = z.pen_start; k2 <= z.pen_end; k2++) {
+      const pk2 = pens && pens[k2];
+      if (pk2 && pk2.confirmed !== false) z.confirm_n += 1;
+      else { z.confirmed = false; z.tail_live = true; if (z.unc_pen === null) z.unc_pen = k2; }
+    }
+    for (let s2 = (z.seg_start === undefined ? 0 : z.seg_start); s2 <= (z.seg_end === undefined ? -1 : z.seg_end); s2++) {
+      const sg2 = segments && segments[s2], ep2 = sg2 && pens && pens[sg2.end_pen];
+      if (ep2 && ep2.confirmed !== false) z.confirm_seg_n += 1;
+    }
+    z.tail_only = !!(z.confirmed === false && pens && z.pen_end === pens.length - 1 && z.unc_pen === z.pen_end);
+    /* v1.60.466：段口径确认制。上面的 confirmed 是拿**笔**是否走完算的，但段中枢的构成单位是线段，
+       而一段的「终点」要等下一段出来才封口——末段永远还在走。这里补一个更严的判据：
+       所有构成线段都已封口（不是最后一段，且各段终点笔不是最后一笔），才算这段中枢「已定形」。
+       只加字段，不改 confirmed、不改任何列表与判据。 */
+    z.seg_confirmed = true;
+    if (z.seg_start === undefined || z.seg_end === undefined || !segments || !pens) {
+      z.seg_confirmed = false;
+    } else {
+      if (z.seg_end >= segments.length - 1) z.seg_confirmed = false;
+      for (let s3 = z.seg_start; s3 <= z.seg_end && z.seg_confirmed; s3++) {
+        const sg3 = segments[s3];
+        if (!sg3 || sg3.end_pen >= pens.length - 1) z.seg_confirmed = false;
+      }
+    }
     /* v1.59.9：延伸够 9 段（3 个段中枢）就给次级别递归透视，单元是线段 */
     if (z.count >= ext) z.nested = nestedSegs(segments, z, 3);
     pivots.push(z);
@@ -1236,6 +1470,76 @@ function buildPivotsSeg(segments, extendUnits, pens, closes, cfg) {
     i = j + 1;
   }
   return pivots;
+}
+
+/* v1.60.435 原文「中枢升级」：连续三个同级别中枢区间有重叠，就合成一座更大级别的中枢
+   （第 33 课：中枢的延伸不超过 5 段，出现 6 段延伸加构成中枢那三段，就构成更大级别的中枢）。
+   本函数把「本级别中枢」再按同一口径往上合并一层，得到 pivots_upper（level_offset=+1）。
+   只做投影，不改本级别中枢列表；本级别判不出趋势时（笔内背驰），用它做「升一级复核」。 */
+function buildPivotsUpper(pivots, levelOffset) {
+  const out = [];
+  if (!pivots || pivots.length < 3) return out;
+  const lvo = (levelOffset === undefined || levelOffset === null) ? 1 : Number(levelOffset);
+  const num = function (v) { const n = Number(v); return isFinite(n) ? n : NaN; };
+  /* v1.60.436：+1 级用「中枢区间」[ZD,ZG] 判重叠；+2 级起改用「波动区间」[DD,GG]。
+     原因是一层合并已把所有重叠链吃干，相邻 +1 级中枢的 [ZD,ZG] 必然互不重叠，
+     再拿 [ZD,ZG] 判重恒为 0（有证明，见报告）。原文的更大级别中枢取的是次级别
+     「走势」的重叠，走势的范围是全幅波动（GG/DD），所以 +2 级按全幅波动判重叠。 */
+  const span = function (z) {
+    const zd = num(z.ZD), zg = num(z.ZG);
+    const dd = num(z.DD), gg = num(z.GG);
+    /* 本级别中枢的波动区间：没有 DD/GG 时退回 [ZD,ZG] */
+    const dlo = isFinite(dd) ? dd : zd, dhi = isFinite(gg) ? gg : zg;
+    return { zd: zd, zg: zg, dd: dlo, gg: dhi, lo: lvo >= 2 ? dlo : zd, hi: lvo >= 2 ? dhi : zg };
+  };
+  /* v1.60.438：合成来源必须同级别。原文「连续三个同级别中枢重叠才构成更大级别中枢」，
+     而本级别中枢表里 dormant 着 level_offset=-1（次级别）/0（本级别）/1..（已被延伸升级）的中枢，
+     旧版不加门禁就把 level 混进三元组——实测 123 份真实数据里 icbc_15m_deep 那座 +1 级中枢
+     的来源是 0/1/0（拿一座已升级中枢当本级别用），与「拿放大镜比尺子」是同一个错，只是错在升级层。
+     这里只让「来源级别 = 目标级别 - 1」的三座参与合成，级别不符就整体右移一位重找，不静默混级。 */
+  const wantSrcLv = lvo - 1;
+  const lvOf = function (z) { const v = z && z.level_offset; return (v === undefined || v === null) ? 0 : Number(v); };
+  const atLv = function (z) { return lvOf(z) === wantSrcLv; };
+  let i = 0;
+  while (i + 2 < pivots.length) {
+    if (!atLv(pivots[i]) || !atLv(pivots[i + 1]) || !atLv(pivots[i + 2])) { i++; continue; }
+    const s0 = span(pivots[i]), s1 = span(pivots[i + 1]), s2 = span(pivots[i + 2]);
+    if (!isFinite(s0.lo) || !isFinite(s0.hi) || !isFinite(s1.lo) || !isFinite(s1.hi) || !isFinite(s2.lo) || !isFinite(s2.hi)) { i++; continue; }
+    /* 三座的共同交集：低点取最大、高点取最小，交集为空就不构成更大级别中枢 */
+    let ZD = Math.max(s0.lo, s1.lo, s2.lo);
+    let ZG = Math.min(s0.hi, s1.hi, s2.hi);
+    if (!(ZD < ZG)) { i++; continue; }
+    let lo = Math.min(s0.dd, s1.dd, s2.dd), hi = Math.max(s0.gg, s1.gg, s2.gg);
+    let j = i + 2;
+    while (j + 1 < pivots.length) {
+      if (!atLv(pivots[j + 1])) break;
+      const ns = span(pivots[j + 1]);
+      if (!isFinite(ns.lo) || !isFinite(ns.hi)) break;
+      const mZD = Math.max(ZD, ns.lo), mZG = Math.min(ZG, ns.hi);
+      if (!(mZD < mZG)) break;
+      /* 重叠继续放大中枢：交集只会更窄，波动区间同步放宽 */
+      ZD = mZD; ZG = mZG; lo = Math.min(lo, ns.dd); hi = Math.max(hi, ns.gg); j++;
+    }
+    out.push({
+      kind: lvo >= 2 ? "upper2" : "upper", level_offset: lvo, ZD: ZD, ZG: ZG,
+      /* GG/DD：这一层中枢的波动区间（+2 级合成时用它判重叠） */
+      GG: hi, DD: lo,
+      src_from: i, src_to: j, src_n: j - i + 1,
+      /* v1.60.438：来源级别留痕，便于「卡面/验收」独立复算有没有混级 */
+      src_levels: pivots.slice(i, j + 1).map(function (z) { const v = z.level_offset; return (v === undefined || v === null) ? 0 : Number(v); }),
+      pen_start: (pivots[i].pen_start === undefined ? null : pivots[i].pen_start),
+      pen_end: (pivots[j].pen_end === undefined ? null : pivots[j].pen_end),
+      start_date: pivots[i].start_date || null, end_date: pivots[j].end_date || null,
+      confirmed: !(pivots[i].confirmed === false || pivots[j].confirmed === false),
+      tail_live: !!(pivots[j].tail_live === true || pivots[j].confirmed === false),
+      /* v1.60.447：合成枢的「仍在延伸」是否只因末笔（取末座来源枢的标记） */
+      tail_only: !!(pivots[j].tail_only === true),
+      src_tail_only: !!(pivots[i].tail_only === true || pivots[j].tail_only === true),
+      count: pivots[j].count === undefined ? null : pivots[j].count,
+    });
+    i = j + 1;
+  }
+  return out;
 }
 
 /* v1.60.201 原文口径补充①：严格中枢审计。
@@ -1445,6 +1749,20 @@ function buildPivots(pens, extendSegments, o) {
       } else break;
     }
     z.extend_rule = _cc ? "close_confirm" : "wick";
+    /* v1.60.431（吸收开源引擎 chanlun-engine 的「中枢确认制」口径）：
+       原文 a+A+b+B+c 里的中枢必须是走完的结构，最后一笔还在走（pens[i].confirmed === false）时，
+       这座中枢仍在延伸，不能当作趋势的第二座中枢。这里只「标注」不改列表：
+       confirmed = 构成+延伸区间内每一笔都已确认；confirm_n 记确认笔数，tail_live 标记是否吃到进行中的笔。
+       这样老消费者（中枢表、三买、回测）行为逐字节不变，新判据按这个字段自行开门。 */
+    z.confirmed = true; z.confirm_n = 0; z.tail_live = false;
+    /* v1.60.447：与段口径同形，补 unc_pen / tail_only（未确认笔位置、是否只在末笔）。 */
+    z.unc_pen = null; z.tail_only = false;
+    for (let k = z.pen_start; k <= z.pen_end; k++) {
+      const pk = pens[k];
+      if (pk && pk.confirmed !== false) z.confirm_n += 1;
+      else { z.confirmed = false; z.tail_live = true; if (z.unc_pen === null) z.unc_pen = k; }
+    }
+    z.tail_only = !!(z.confirmed === false && pens && z.pen_end === pens.length - 1 && z.unc_pen === z.pen_end);
     pivots.push(z);
     /* v1.60.236：离开笔 j 是两枢之间的连接段，不能当下一中枢的构成笔（原文第 20 课） */
     i = j + 1;
@@ -1691,22 +2009,38 @@ function precisionChecklistOf(o) {
     else if ((z.DD !== undefined && z.DD > z.ZD) || (z.GG !== undefined && z.GG < z.ZG)) vbad++;
   });
   add("c5", "中枢区间 ZD<ZG 且 DD≤ZD≤ZG≤GG", pvs.length, vbad, vbad ? vbad + " 座中枢区间自相矛盾" : pvs.length + " 座中枢区间全部自洽");
-  /* 6 背驰比较对象（b 段在前、c 段是离开段） */
-  const dc = o.divCands || [];
+  /* 6 背驰比较对象（b 段在前、c 段是离开段）
+     v1.60.378：段中枢只有 1 座时段口径配不出对，实际判决退回笔口径；
+     清单必须检查「真正参与判决的那批对」，否则真实数据永远显示 0 对、把回退藏掉。 */
+  const dcSeg = o.divCands || [], dcPen = o.divPenCands || [];
+  const dc = dcSeg.length ? dcSeg : dcPen;
+  const dcBasis = dcSeg.length ? "" : (dcPen.length ? "（段口径无对，按笔口径回退检查）" : "");
   let dbad = 0;
   dc.forEach(function (c) { if (!(c.b_pen < c.c_pen) || c.leaving === false) dbad++; });
-  add("c6", "背驰比较对象（b<c 且 c 为离开段）", dc.length, dbad, dbad ? dbad + " 对比较对象不成立" : dc.length + " 对比较对象成立");
-  /* 7 背驰量化（面积比可算） */
+  add("c6", "背驰比较对象（b<c 且 c 为离开段）", dc.length, dbad, (dbad ? dbad + " 对比较对象不成立" : dc.length + " 对比较对象成立") + dcBasis);
+  /* 7 背驰量化（面积比可算）
+     v1.60.378：b 段面积为 0（MACD 柱全在零轴另一侧）时引擎已标 incomparable；
+     这类对本来就不该进「可算」分母，旧版把它算成「缺面积比」，真实数据 20 只里多数被误判。 */
+  const dcCmp = dc.filter(function (c) { return !c.incomparable; });
   let qbad = 0;
-  dc.forEach(function (c) { if (!(typeof c.area_ratio === "number" && isFinite(c.area_ratio) && c.area_ratio > 0)) qbad++; });
-  add("c7", "背驰量化（面积比可算）", dc.length, qbad, qbad ? qbad + " 对缺面积比" : dc.length + " 对面积比齐备");
+  dcCmp.forEach(function (c) { if (!(typeof c.area_ratio === "number" && isFinite(c.area_ratio) && c.area_ratio > 0)) qbad++; });
+  const skipN = dc.length - dcCmp.length;
+  add("c7", "背驰量化（面积比可算）", dcCmp.length, qbad,
+    (qbad ? qbad + " 对缺面积比" : dcCmp.length + " 对面积比齐备")
+    + (skipN ? "；另 " + skipN + " 对标记不可比（b 段面积为 0 等），未计入" : "") + dcBasis);
   /* 8 买卖点条件字段 */
   const cs = o.cands || [];
   let cbad = 0;
   cs.forEach(function (c) {
+    /* v1.60.378：观察态本来就没有触发价，不能按「已触发买点」的锚点要求判它字段不全；
+       观察只要求有说明，避免把「还没走出来」误报成引擎缺陷。 */
+    const isWatch = /观察/.test(String(c.type || ""));
+    const hasAnchor = (typeof c.anchor_zg === "number")
+      || (typeof c.anchor_zd === "number");
     if (!c.type || !c.dir) cbad++;
-    else if (c.price === null && !c.note) cbad++;
-    else if (c.price !== null && (c.anchor_zg === undefined && c.anchor_zd === undefined)) cbad++;
+    else if (isWatch) { if (!c.note && !hasAnchor) cbad++; }
+    else if (c.price === null || c.price === undefined) { if (!c.note) cbad++; }
+    else if (!hasAnchor) cbad++;
   });
   add("c8", "买卖点条件字段齐备（类型/方向/锚点或观察说明）", cs.length, cbad, cbad ? cbad + " 条候选字段不全" : cs.length + " 条候选字段齐备");
   /* 9 止损位明确（活买点：跌破锚定中枢另一端） */
@@ -1714,12 +2048,15 @@ function precisionChecklistOf(o) {
   let stopBad = 0;
   liveB.forEach(function (c) { if (typeof c.anchor_zd !== "number") stopBad++; });
   add("c9", "止损位明确（活买点有中枢另一端）", liveB.length, stopBad, stopBad ? stopBad + " 条活买点缺止损锚" : liveB.length + " 条活买点止损锚齐备");
-  /* 10 目标位合理（买：目标在中枢上沿、高于现价） */
+  /* 10 目标位合理（买：目标在中枢上沿、高于现价）
+     v1.60.378：三买触发时价格已经在中枢上沿之上，再用「ZG > 触发价」判目标必然误报；
+     目标位检查只对一买/二买这类「从中枢下方起来」的买点成立，三买单列不参与本项。 */
+  const targetB = liveB.filter(function (c) { return !/三买/.test(String(c.type || "")); });
   let tgtBad = 0;
-  liveB.forEach(function (c) {
+  targetB.forEach(function (c) {
     if (typeof c.anchor_zg !== "number" || typeof c.price !== "number" || !(c.anchor_zg > c.price)) tgtBad++;
   });
-  add("c10", "目标位合理（买点目标 ZG > 触发价）", liveB.length, tgtBad, tgtBad ? tgtBad + " 条目标位不合理" : liveB.length + " 条目标位合理");
+  add("c10", "目标位合理（一买/二买目标 ZG > 触发价）", targetB.length, tgtBad, tgtBad ? tgtBad + " 条目标位不合理" : targetB.length + " 条目标位合理");
   const okN = items.filter(function (x) { return x.ok === true; }).length;
   const failN = items.filter(function (x) { return x.ok === false; }).length;
   const naN = items.filter(function (x) { return x.ok === null; }).length;
@@ -1762,15 +2099,54 @@ function positionLevelFactor(levelName) {
   if (/30/.test(l)) return 0.5;
   return 0.3;
 }
-function positionPlanOf(cands, levelName, dif, trendText) {
+/* v1.60.383 防狼术双线判据：原文「黄白线在 0 轴下面」是 DIF 与 DEA 同时 <0，
+   不是只看 DIF。只判 DIF 会在 DIF<0、DEA≥0 的跨轴混合段把仍可做的多单封掉；
+   DIF≥0、DEA<0 同理不封多，只标零轴分歧。DEA 缺失时才退回单线近似，并把口径写明。 */
+function wolfGateOf(dif, dea) {
+  const hasDif = (typeof dif === "number" && isFinite(dif));
+  const hasDea = (typeof dea === "number" && isFinite(dea));
+  if (!hasDif) return { state: "nodata", block: false, label: "—", dif: null, dea: null,
+    basis: "MACD 缺 DIF，防狼术不可判定" };
+  if (!hasDea) {
+    const block = dif < 0;
+    return { state: block ? "dif_only_short" : "dif_only_long", block: block,
+      label: block ? "防狼术·DIF<0（DEA 缺失，单线近似）" : "防狼术·多头可做多（DEA 缺失，单线近似）",
+      dif: round4(dif), dea: null, basis: "DEA 缺失：只用 DIF 单线，结论降级为近似" };
+  }
+  if (dif < 0 && dea < 0) {
+    return { state: "bear", block: true, label: "防狼术·DIF/DEA 双线<0 不做多",
+      dif: round4(dif), dea: round4(dea), basis: "DIF 与 DEA 同时在 0 轴下方（黄白线双线下轴）" };
+  }
+  if (dif < 0 && dea >= 0) {
+    return { state: "mixed", block: false, label: "防狼术·跨轴混合（DIF<0、DEA≥0，不封多）",
+      dif: round4(dif), dea: round4(dea), basis: "只 DIF 在轴下、DEA 仍在轴上：属零轴分歧，不按防狼术封杀" };
+  }
+  if (dif >= 0 && dea < 0) {
+    return { state: "mixed", block: false, label: "防狼术·跨轴混合（DIF≥0、DEA<0，不封多）",
+      dif: round4(dif), dea: round4(dea), basis: "DIF 在轴上、DEA 仍在轴下：属零轴分歧，不按防狼术封杀" };
+  }
+  return { state: "bull", block: false, label: "防狼术·DIF/DEA 双线≥0 可做多",
+    dif: round4(dif), dea: round4(dea), basis: "DIF 与 DEA 同时在 0 轴上方" };
+}
+function positionPlanOf(cands, levelName, dif, dea, trendText) {
   const lvl = String(levelName || "");
   const factor = positionLevelFactor(lvl);
-  const isBuy = c => ["一买", "二买", "三买"].some(t => String(c.type || "").indexOf(t) === 0);
+  const wg = wolfGateOf(dif, dea);
+  const isBuy = c => c && c.dir === "多" && /买/.test(String(c.type || "")) && !/卖/.test(String(c.type || ""));
   const liveBuy = (cands || []).filter(c => c && c.dir === "多" && isBuy(c) && c.price !== null
-    && !c.stale_kind && !c.stale_from_current && !c.pen_unconfirmed);
+    && String(c.type || "").indexOf("观察") < 0
+    && c.is_current !== false && !c.stale_kind && !c.stale_from_current && !c.pen_unconfirmed);
   const liveSell = (cands || []).filter(c => c && c.dir === "空" && c.price !== null
-    && !c.stale_kind && !c.stale_from_current && !c.pen_unconfirmed);
-  const base = { level: lvl, factor: factor, cash_floor: 20, caliber: CALIBER_POS };
+    && String(c.type || "").indexOf("观察") < 0
+    && c.is_current !== false && !c.stale_kind && !c.stale_from_current && !c.pen_unconfirmed);
+  /* v1.60.467：二买与三买「重合」这条原文分支，此前只在买卖点卡写「按三买档 70–80%」，
+     但仓位计划从不提档——注释和代码在说两件事。实测 130 份真实样本（127 有效 + 7 fixture）
+     **一次重合都没出现**（同日 age 差≤1 的二买/三买配对 0 例），所以正确做法不是偷偷加一条提档规则
+     （那会是一条从未被真实数据检验过的路径），而是把「不提档」写明，并把实测数一起给出。 */
+  const OVERLAP_POS_NOTE = "二买三买重合不另设提档：130 份真实样本 0 例（同日 age 差≤1 的配对为 0），该分支从未被数据触发；若真出现，按三买档由使用者自行判断，本引擎不自动放大仓位";
+  const base = { level: lvl, factor: factor, cash_floor: 20, caliber: CALIBER_POS, overlap_band: "不提档", overlap_note: OVERLAP_POS_NOTE,
+    guard: wg.label, guard_state: wg.state, guard_basis: wg.basis,
+    guard_dif: wg.dif, guard_dea: wg.dea };
   if (!liveBuy.length) {
     return Object.assign(base, {
       type: null, band: [0, 0], gate: "无活买点",
@@ -1781,8 +2157,18 @@ function positionPlanOf(cands, levelName, dif, trendText) {
     });
   }
   const c = liveBuy[liveBuy.length - 1];
-  const t = ["一买", "二买", "三买"].find(x => String(c.type).indexOf(x) === 0);
-  const b = POS_BASE[t];
+  /* v1.60.413：类三买（回抽进了中枢但没破 DD）按原文强度弱于标准三买，仓位取标准三买的一半，
+     不能与标准三买同档——否则「弱信号」和「标准信号」在仓位建议上看不出差别。 */
+  /* v1.60.414 原文第 7 条①：盘整背驰买点是「向下离开中枢的底背驰」，第 24 课只保证其后必有反弹、
+     不构成第一类买点，强度最低，仓位单列一档（轻仓试探），不能落进二买档 50-60%。 */
+  const _isOsc = /盘整背驰买点/.test(String(c.type || ""));
+  const _isK3 = /类三买/.test(String(c.type || ""));
+  const t = _isOsc ? "盘整背驰买点" : (_isK3 ? "类三买" : (["三买", "二买", "一买"].find(x => String(c.type).indexOf(x) >= 0) || "二买"));
+  const b = _isOsc
+    ? [15, 20]
+    : (_isK3
+      ? [Math.round(POS_BASE["三买"][0] / 2), Math.round(POS_BASE["三买"][1] / 2)]
+      : POS_BASE[t]);
   let lo = Math.round(b[0] * factor), hi = Math.round(b[1] * factor);
   if (hi > 80) hi = 80;
   if (lo > hi) lo = hi;
@@ -1794,12 +2180,16 @@ function positionPlanOf(cands, levelName, dif, trendText) {
       + "%，保留 ≥20% 现金；同一级别分批建仓（参考文档 §4、原文 S50）",
     source: "参考文档《缠论实战技巧》§4 + 阿娇版第 31 课 S50"
   });
-  /* 防狼术：DIF 在 0 轴以下不做多（原文/实战技巧 §1）。这里只把建议压到 0 并写明理由，不改买点结构。 */
-  if (typeof dif === "number" && dif < 0) {
+  /* v1.60.383 防狼术改为双线：只有 DIF 与 DEA 同时在 0 轴下方才把建仓压到 0；
+     跨轴混合只标注、不封杀。这里只改仓位建议，不改买卖点结构。 */
+  if (wg.block) {
     plan.band = [0, 0];
-    plan.gate = "防狼术：DIF<0 不做多";
-    plan.note = "结构上是" + t + "，但 DIF=" + round4(dif) + " 在 0 轴以下（防狼术：DIF<0 不做多），"
-      + "建仓仓位给 0 成；等 DIF 回到 0 轴上方再按 " + lo + "%–" + hi + "% 考虑";
+    plan.gate = "防狼术：DIF/DEA 双线<0 不做多";
+    plan.note = "结构上是" + t + "，但 DIF=" + wg.dif + "、DEA=" + wg.dea + " 同时在 0 轴下方"
+      + "（防狼术：黄白线双线下轴不做多），建仓仓位给 0 成；等 DIF 或 DEA 回到 0 轴上方、"
+      + "且不再双线下轴后，再按 " + lo + "%–" + hi + "% 考虑";
+  } else if (wg.state === "mixed") {
+    plan.note += "；防狼术双线口径：" + wg.label + "——跨轴混合不按防狼术封杀，仍按结构仓位，但需等零轴方向明确";
   }
   return plan;
 }
@@ -2015,8 +2405,12 @@ function pivotLevelTag(z) {
 
 function pivotProfileOf(z, pens) {
   /* 「反复击穿」按**段落次数**计：连续越界的笔算一次，回到区间内的笔才断开。
-     直接用「越界笔数」会退化成笔数本身——三笔中枢里至少两笔本来就越界（ZG/ZD 是 min/max 出来的），
-     那样支撑型永远不会成立，标签就失去意义。 */
+     为什么不能按笔数：一段越界行情往往由三五笔连成，按笔数会把「出去一次就回来」数成三五次击穿，
+     宽幅箱体稍微被冲一下就被推成引力型，支撑型/复合型的区分随之失效。
+     注意（v1.60 §057 更正，2026-12-16 实测）：不能再用「三笔中枢至少两笔本来就越界」当理由——
+     ZG=min(highs)、ZD=max(lows) 若由 2~3 笔并列取到，严格越界（high>ZG 或 low<ZD）的只有 1 笔，
+     7/7021 例就是这种窄幅箱体（如 bjev_long 2026-05-07 三笔 [7.03,7.97][7.03,7.36][7.03,7.36]，
+     ZD=7.03、ZG=7.36，仅 1 笔越界）。计数逻辑本身正确，只是论证要用「连续段只算一次」。 */
   let outside = 0, episodes = 0, prevOut = false;
   for (let k = z.pen_start; k <= z.pen_end && k < pens.length; k++) {
     const p = pens[k];
@@ -2539,6 +2933,7 @@ function iterDivergencePairs(pens, pivots, hist, macdRatio, dif, dea, close, slo
     const areaCEst = estApplied ? round4(areaC * 2) : null;
     const areaCmp = estApplied ? areaCEst : areaC;
     let priorCntCache = null, priorList = null;
+    let priorLevelStop = 0;   /* v1.60.449：同向累计是否因跨级别而中断（1=是） */
     /* v1.60.236 原文校核：b 必须是「进入 lastB 的同向笔」。
        原文 a+A+b+B+c 里 b、c 是同向离开段，b 离开 A 之后就是进入 B 的那一段（同一段）；
        盘整背驰 a+B+c 比的是「进入中枢的同方向段 a」与离开段 c —— 两条口径都锚在这同一笔上。
@@ -2594,10 +2989,17 @@ function iterDivergencePairs(pens, pivots, hist, macdRatio, dif, dea, close, slo
       if (priorCntCache === null) {
         priorList = pv.filter(p => p.pen_start <= i);
         priorCntCache = priorList.length;
+        priorLevelStop = 0;
         if (priorList.length) {
+          /* v1.60.451：本级趋势链只认本级别与升级枢；次级别枢（-1）不作同级别证据（开关 window.__mainOnlyPiv） */
+          const chainList = (typeof window === "undefined" || window.__mainOnlyPiv !== false) ? priorList.filter(p => pivLevelOf(p) >= 0) : priorList;
+          if (!chainList.length) { priorLevelStop = 1; }
           let run = 1;
-          for (let k = priorList.length - 1; k > 0; k--) {
-            const a_ = priorList[k - 1], b_ = priorList[k];
+          const _lvLast = chainList.length ? pivLevelOf(chainList[chainList.length - 1]) : 0;
+          for (let k = chainList.length - 1; k > 0; k--) {
+            const a_ = chainList[k - 1], b_ = chainList[k];
+            /* v1.60.449：跨级别的「一高一低」不是同向，直接停在这里，并记下停因 */
+            if (!pivSameLevel(a_, b_) || pivLevelOf(b_) !== _lvLast) { priorLevelStop = 1; break; }
             if (dir === "down" && b_.ZG < a_.ZD) run += 1;
             else if (dir === "up" && b_.ZD > a_.ZG) run += 1;
             else break;
@@ -2651,7 +3053,8 @@ function iterDivergencePairs(pens, pivots, hist, macdRatio, dif, dea, close, slo
         leaving_grade: leavingGrade, dif_confirm: difConfirm, zero_retrace: zeroRetrace,
         new_extreme: newExtreme,
         scope: scope, signal: signal, n_pivots_between: nBetween,
-        n_pivots_prior: priorCntCache, level_gap: levelGap
+        n_pivots_prior: priorCntCache, level_gap: levelGap,
+        level_filtered: priorLevelStop === 1
       });
       break;
     }
@@ -2763,10 +3166,16 @@ function segDivCandidates(segs, pivotsSeg, pens, hist, macdRatio, dif, dea, clos
       /* 前方依次同向中枢数：>=2 才算趋势背驰，否则盘整背驰（只能出二类） */
       const prior = pivotsSeg.filter(p => p.seg_start <= ci);
       let priorCnt = prior.length;
-      if (prior.length) {
+      let segLevelStop = 0;
+      /* v1.60.451：段口径同样只让本级别及以上枢进趋势链 */
+      const chainSeg = (typeof window === "undefined" || window.__mainOnlyPiv !== false) ? prior.filter(p => pivLevelOf(p) >= 0) : prior;
+      if (chainSeg.length) {
         let run = 1;
-        for (let k = prior.length - 1; k > 0; k--) {
-          const a_ = prior[k - 1], bb = prior[k];
+        const _lvLast = pivLevelOf(chainSeg[chainSeg.length - 1]);
+        for (let k = chainSeg.length - 1; k > 0; k--) {
+          const a_ = chainSeg[k - 1], bb = chainSeg[k];
+          /* v1.60.449：跨级别不比区间高低（同笔口径） */
+          if (!pivSameLevel(a_, bb) || pivLevelOf(bb) !== _lvLast) { segLevelStop = 1; break; }
           if (dir === "down" && bb.ZG < a_.ZD) run += 1;
           else if (dir === "up" && bb.ZD > a_.ZG) run += 1;
           else break;
@@ -2809,7 +3218,8 @@ function segDivCandidates(segs, pivotsSeg, pens, hist, macdRatio, dif, dea, clos
         dif_cross_b: dsB.cross, dif_cross_c: dsC.cross, provisional: false,
         leaving: leaving, dif_confirm: difConfirm, new_extreme: newExtreme, zero_retrace: zeroRetrace,
         scope: (priorCnt >= 2 ? "趋势背驰" : "盘整背驰") + "（本级别·段口径，前方 " + priorCnt + " 个同向中枢）",
-        n_pivots_prior: priorCnt, n_pivots_between: 1, level_gap: null
+        n_pivots_prior: priorCnt, n_pivots_between: 1, level_gap: null,
+        level_filtered: segLevelStop === 1
       });
     }
   }
@@ -4265,6 +4675,140 @@ function entryDepthReport(z, edge, long, reached, threshold) {
           + ' 个：可作描述性统计（仍不外推到别的标的）'
     };
   }
+
+/* ================= v1.60.383 成本后 walk-forward 回测 =================
+   借鉴外部 v352 backtest_engine 的“方法”，不移植它的代码：
+   - 每个时点只喂 klines.slice(0, t+1)，不偷看未来；
+   - 信号在 t 收盘成立，t+1 开盘入场；
+   - A 股 T+1：入场当日不能卖，30 分钟数据要跳过同一交易日剩余 bar；
+   - 双边滑点 + 单边手续费，止损/目标二选一，持仓未平则到期收盘平；
+   - 持仓锁定：上一笔未平仓不再开新仓，避免重叠样本把胜率虚增。
+   这是“成本后净收益”体检，不是实时买卖建议，也不改任何买卖点判据。 */
+const COST_BT_DEF = {
+  warmup: 120, step: 5, forward: 20, maxHold: 20,
+  stopPct: 0.05, rr: 2.0, feePct: 0.0003, slipPct: 0.001,
+  tPlusOne: true, positionLock: true, minGapBars: 5
+};
+function costBacktest(klines, level, opts) {
+  opts = opts || {};
+  const cfg = Object.assign({}, COST_BT_DEF, opts);
+  if (!klines || klines.length < (cfg.warmup + cfg.forward + 5)) return null;
+  const lv = level || "日线";
+  const step = Math.max(1, Math.floor(cfg.step || 1));
+  const rows = [];
+  const skipped = { analysis_error: 0, no_live_signal: 0, no_entry_bar: 0, t_plus_one_no_exit: 0, bad_price: 0 };
+  let signals = 0, lastEntryT = -1e9, lockUntil = -1;
+  const dateOf = function (k) { return String((k && k.date) || "").slice(0, 10); };
+  const stopPct = Math.max(0.005, Number(cfg.stopPct) || COST_BT_DEF.stopPct);
+  const rr = Math.max(0.5, Number(cfg.rr) || COST_BT_DEF.rr);
+
+  for (let t = cfg.warmup; t < klines.length - 1; t += step) {
+    if (cfg.positionLock && t <= lockUntil) continue;
+    let d = null;
+    try { d = analyze(klines.slice(0, t + 1), { level: lv, pivotMode: "seg" }); }
+    catch (e) { skipped.analysis_error++; continue; }
+    const live = (d.buy_sell_candidates || []).filter(function (c) {
+      return c && c.dir && c.price !== null && c.price !== undefined
+        && String(c.type || "").indexOf("观察") < 0
+        && c.is_current !== false && !c.stale_from_current && !c.stale_kind && !c.pen_unconfirmed;
+    });
+    if (!live.length) { skipped.no_live_signal++; continue; }
+    /* 取“结构上最新”的那条：from_pen 越大越新；同笔按日期倒序。 */
+    live.sort(function (a, b) {
+      const pa = (a.from_pen === undefined || a.from_pen === null) ? -1 : a.from_pen;
+      const pb = (b.from_pen === undefined || b.from_pen === null) ? -1 : b.from_pen;
+      if (pb !== pa) return pb - pa;
+      return String(b.date || "").localeCompare(String(a.date || ""));
+    });
+    const sig = live[0];
+    const entIdx = t + 1;
+    const entBar = klines[entIdx];
+    const rawEntry = (entBar && isFinite(entBar.open)) ? entBar.open : (entBar ? entBar.close : null);
+    if (!isFinite(rawEntry) || rawEntry <= 0) { skipped.no_entry_bar++; continue; }
+    if (cfg.positionLock && (t - lastEntryT) < cfg.minGapBars) continue;
+    signals++;
+    const dir = (sig.dir === "多") ? 1 : -1;
+    const entry = rawEntry * (1 + dir * cfg.slipPct);
+    const stop = entry * (1 - dir * stopPct);
+    const target = entry * (1 + dir * stopPct * rr);
+    const entryDate = dateOf(entBar);
+    const maxExit = Math.min(klines.length - 1, entIdx + Math.max(2, cfg.maxHold));
+    let exitIdx = null, exitPx = null, outcome = null;
+    for (let j = entIdx + 1; j <= maxExit; j++) {
+      const k = klines[j];
+      if (!k) break;
+      if (cfg.tPlusOne && dateOf(k) === entryDate) continue;
+      /* 跳空穿越止损：按开盘价成交，不用理想止损价粉饰 */
+      if (dir === 1 && isFinite(k.open) && k.open <= stop) { exitIdx = j; exitPx = k.open; outcome = "gap_stop"; break; }
+      if (dir === -1 && isFinite(k.open) && k.open >= stop) { exitIdx = j; exitPx = k.open; outcome = "gap_stop"; break; }
+      /* 同根先判止损，再判目标：偏保守，不假设先到有利方向 */
+      if (dir === 1) {
+        if (isFinite(k.low) && k.low <= stop) { exitIdx = j; exitPx = stop; outcome = "stop"; break; }
+        if (isFinite(k.high) && k.high >= target) { exitIdx = j; exitPx = Math.max(target, k.open || target); outcome = "target"; break; }
+      } else {
+        if (isFinite(k.high) && k.high >= stop) { exitIdx = j; exitPx = stop; outcome = "stop"; break; }
+        if (isFinite(k.low) && k.low <= target) { exitIdx = j; exitPx = Math.min(target, k.open || target); outcome = "target"; break; }
+      }
+    }
+    if (!exitIdx) { exitIdx = maxExit; exitPx = klines[exitIdx] ? klines[exitIdx].close : null; outcome = "time"; }
+    if (!isFinite(exitPx) || exitPx <= 0) { skipped.bad_price++; continue; }
+    const exitNet = exitPx * (1 - dir * cfg.slipPct);
+    const gross = dir * (exitNet / entry - 1);
+    const net = gross - cfg.feePct * 2;
+    rows.push({
+      signal_t: t, entry_t: entIdx, exit_t: exitIdx,
+      signal_date: sig.date || dateOf(klines[t]), entry_date: dateOf(entBar), exit_date: dateOf(klines[exitIdx]),
+      dir: dir === 1 ? "多" : "空", type: sig.type, price: sig.price,
+      entry: round4(entry), exit: round4(exitNet), stop: round4(stop), target: round4(target),
+      net: round4(net), gross: round4(gross), bars: exitIdx - entIdx, outcome: outcome
+    });
+    if (cfg.positionLock) { lockUntil = exitIdx; lastEntryT = t; }
+  }
+
+  const n = rows.length;
+  const nets = rows.map(function (r) { return r.net; });
+  const wins = rows.filter(function (r) { return r.net > 0; });
+  const losses = rows.filter(function (r) { return r.net <= 0; });
+  const sum = nets.reduce(function (a, b) { return a + b; }, 0);
+  const pos = wins.reduce(function (a, r) { return a + r.net; }, 0);
+  const neg = losses.reduce(function (a, r) { return a + r.net; }, 0);
+  let peak = 0, cum = 0, maxDD = 0;
+  rows.forEach(function (r) {
+    cum += r.net;
+    if (cum > peak) peak = cum;
+    if (peak - cum > maxDD) maxDD = peak - cum;
+  });
+  const byDir = {};
+  rows.forEach(function (r) { byDir[r.dir] = (byDir[r.dir] || 0) + 1; });
+  const nSig = signals;
+  const downgraded = (n < 30);
+  return {
+    level: lv, forward: cfg.maxHold, step: step,
+    n_signals: nSig, n_trades: n, skipped: skipped,
+    wins: wins.length, losses: losses.length,
+    win_rate: n ? wins.length / n : null,
+    avg_net: n ? round4(sum / n) : null,
+    med_net: n ? round4(_fmed(nets)) : null,
+    sum_net: n ? round4(sum) : null,
+    profit_factor: (neg < 0) ? round4(pos / Math.abs(neg)) : null,
+    max_drawdown: n ? round4(maxDD) : null,
+    avg_bars: n ? round4(rows.reduce(function (a, r) { return a + r.bars; }, 0) / n) : null,
+    by_dir: byDir,
+    caliber: {
+      warmup: cfg.warmup, step: step, max_hold: cfg.maxHold,
+      stop_pct: stopPct, rr: rr, fee_pct: cfg.feePct, slip_pct: cfg.slipPct,
+      t_plus_one: cfg.tPlusOne, position_lock: cfg.positionLock,
+      min_gap_bars: cfg.minGapBars,
+      entry: "信号 t 收盘成立，t+1 开盘入场；入场价含滑点，出场价再扣滑点，收益再扣双边手续费",
+      exit: "同根先停损后目标；跳空穿越停损按开盘价；到期按收盘平"
+    },
+    downgraded: downgraded,
+    note: downgraded
+      ? "成本后回测只有 " + n + " 笔，样本 <30：只作描述，不得当胜率或收益预期"
+      : "成本后回测 " + n + " 笔：可作描述性统计，仍不外推到别的标的；回测胜率不等于实盘战绩",
+    trades: rows.slice(-8)
+  };
+}
 
 function reboundRetestPlan(pens, pivots, div, lower, isPreview, klines) {
   if (!pens || !pens.length || !pivots || !pivots.length) return null;
@@ -6166,12 +6710,22 @@ function annotateFailPrice(cands, pens, pivots, lastClose) {
       why = buy ? "回试跌破 ZG 就是跌回中枢，第 18 课 L1548 的三买不再成立"
                 : "反抽升破 ZD 就是回到中枢，三卖不再成立";
     } else if (/二[买卖]/.test(t)) {
-      const i0 = (c.from_pen === undefined || c.from_pen === null) ? null : c.from_pen;
-      const p0 = (i0 !== null && pens && pens[i0]) ? pens[i0] : null;
-      px = p0 ? pxOf(buy ? p0.low : p0.high) : null;
-      src = buy ? "第一类买点低点" : "第一类卖点高点";
-      why = buy ? "跌破一买低点就不是二买（L1606-1611），是下跌还在延续"
-                : "升破一卖高点就不是二卖，是上涨还在延续";
+      if (c.m29_original_allow === true) {
+        /* v1.60.382：原文允许跌破一买的最弱二买，失效线不能再写「一买低点」——
+           那条线早已被这条信号自己跌破，拿它当失效价会当场自相矛盾。
+           最弱二买的失效线改为它自己的回调低点/反弹高点；一买低点只作背景。 */
+        px = pxOf(c.price);
+        src = buy ? "二买自身回调低点" : "二卖自身反弹高点";
+        why = buy ? "跌破这条最弱二买自己的回调低点，该二买才失败；一买低点不是失效线（原文允许跌破一买的最弱二买）"
+                  : "升破这条最弱二卖自己的反弹高点，该二卖才失败；一卖高点不是失效线（原文允许升破一卖的最弱二卖）";
+      } else {
+        const i0 = (c.from_pen === undefined || c.from_pen === null) ? null : c.from_pen;
+        const p0 = (i0 !== null && pens && pens[i0]) ? pens[i0] : null;
+        px = p0 ? pxOf(buy ? p0.low : p0.high) : null;
+        src = buy ? "第一类买点低点" : "第一类卖点高点";
+        why = buy ? "跌破一买低点就不是二买（L1606-1611），是下跌还在延续"
+                  : "升破一卖高点就不是二卖，是上涨还在延续";
+      }
     } else if (/中枢破位观察/.test(t)) {
       /* 中枢被向下破坏、但还没有向下的离开段：重新站回中枢上沿，这条「破位」观察就作废 */
       const pv = (c.pivot_idx !== undefined && c.pivot_idx !== null && pivots && pivots[c.pivot_idx]) ? pivots[c.pivot_idx] : null;
@@ -6198,7 +6752,8 @@ function annotateFailPrice(cands, pens, pivots, lastClose) {
     c.fail_pct = (lc === null || !lc) ? null : (Math.round((((px / lc) - 1) * 100) * 100) / 100);
   }
 }
-function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis, hist, macdRatio, segments, closeArr, difArr, blockedSink) {
+function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis, hist, macdRatio, segments, closeArr, difArr, blockedSink, m29Original, deaLast) {
+  m29Original = m29Original !== false;
   const cands = [];
   if (!pivots.length || !pens.length) return cands;
   const lastPivot = pivots[pivots.length - 1];
@@ -6342,6 +6897,24 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
     && pivots[pivots.length - 1].ZD > pivots[pivots.length - 2].ZG;
   const trendDownConfirmed = pivots.length >= 2
     && pivots[pivots.length - 1].ZG < pivots[pivots.length - 2].ZD;
+  /* v1.60.605 趋势判定必须「按候选笔当时的两个中枢」算，不能拿全局最后两个中枢：
+     第 21 课那条「上涨趋势确定后不可能再有一/二类买点」是**当时**的约束，
+     用全局最后两座中枢等于拿未来判定过去——2024 年的二买会因为 2026 年才成形的上涨趋势被改判成
+     类二买，甚至被 anchorFilter 撤下（tools/_v605_lookahead5.js 实测：活信号被改类型 26%、
+     全量候选同笔类型被改 5%，典型 bjlg_15m pen 670「类二买候选」→「二买候选」）。
+     口径：取 pen_end <= 该候选笔序号 的最后两座笔中枢，与原文「同级别两个中枢」同构。 */
+  const trendAt = function (penIdx, up) {
+    if (!pivots || pivots.length < 2 || penIdx === null || penIdx === undefined) return up ? trendUpConfirmed : trendDownConfirmed;
+    const ps = pivots.filter(function (p) {
+      const pe = (p.pen_end !== null && p.pen_end !== undefined) ? p.pen_end : (p.seg_end !== undefined ? null : null);
+      return (pe !== null && pe !== undefined) ? pe <= penIdx : true;
+    });
+    if (ps.length < 2) return false;
+    const a = ps[ps.length - 2], b = ps[ps.length - 1];
+    return up ? (b.ZD > a.ZG) : (b.ZG < a.ZD);
+  };
+  const trendUpAt = (penIdx) => trendAt(penIdx, true);
+  const trendDownAt = (penIdx) => trendAt(penIdx, false);
   /* v1.60.230：ap 提到一类块外——二类块（盘整背驰也要走）同样要用它判「回抽是否回到中枢」。 */
   const _anchorPiv = (div && div.c_pen !== undefined) ? pivotAtDiv(pivots, div.c_pen) : null;
   const ap = _anchorPiv || lastPivot;
@@ -6356,6 +6929,8 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
        end_price 会取到另一端（实测 cyb_long 2021-07-28 顶背驰：end_price 3157.99 = 笔低点，
        背驰高点 3576.12），导致一类卖点画在下影线上、三态判据与「是否在中枢外」全反。 */
     const cExt = (div.dir === "up") ? c.high : c.low;
+    /* v1.60.605：一买/一卖的趋势门同样按背驰笔当时的两个中枢判（见 trendAt 注释） */
+    const _tUp1 = trendUpAt(div.c_pen), _tDn1 = trendDownAt(div.c_pen);
     /* v1.60.54 与 Python v352.9 对齐：一买/一卖的中枢锚定必须是「背驰 c 笔当时所属的最近中枢」。
        旧版用全局 lastPivot，而最后中枢常常在背驰笔之后才形成或已扩张——拿它判「c 在中枢下方/上方」
        就是拿未来信息判过去（Python 侧 v352.9 已修，JS 一直没对齐，双引擎在此处口径不同）。
@@ -6368,15 +6943,15 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
          但成色低于「整笔在中枢外」的干净离开，必须显式标出，别每次当可疑项重复排查。 */
       const leaveMode = (c.high < ap.ZD) ? "整笔在ZD下方"
         : (c.low < ap.ZD ? "跨边界突破ZD" : "未离开中枢");
-      const upGate = trendUpConfirmed
+      const upGate = _tUp1
         ? "结构已是上涨趋势（最后两个中枢 " + f4(pivots[pivots.length - 2].ZD) + "~" + f4(pivots[pivots.length - 2].ZG)
           + " 与 " + f4(pivots[pivots.length - 1].ZD) + "~" + f4(pivots[pivots.length - 1].ZG)
           + " 完全不重叠且整体上移）；第 21 课 L1598-1600「一个上涨趋势确定后，不可能再有第一类与第二类买点，只可能有第三类买点」，故只给类一买"
         : "";
       const st1 = bspStateOf(pens, div.c_pen, "多", cExt);
-      if (trendUpConfirmed || zeroBelow === false) {
+      if (_tUp1 || zeroBelow === false) {
         cands.push({ type: "类一买候选", dir: "多", price: round4(cExt), pen_idx: div.c_pen, from_pen: div.c_pen, macd_zero: zeroBelow,
-          trend_gate: !trendUpConfirmed, dif_at: (dz === null ? null : round4(dz)),
+          trend_gate: !_tUp1, dif_at: (dz === null ? null : round4(dz)),
           anchor_pivot_idx: (pivots.indexOf(ap) >= 0 ? pivots.indexOf(ap) : null), anchor_pivot_pen: (ap.pen_start === undefined ? null : ap.pen_start), anchor_pivot_px: round4((ap.ZG + ap.ZD) / 2), anchor_zg: round4(ap.ZG), anchor_zd: round4(ap.ZD), anchor_dd: round4(ap.DD === undefined || ap.DD === null ? ap.ZD : ap.DD), anchor_gg: round4(ap.GG === undefined || ap.GG === null ? ap.ZG : ap.GG), leave_mode: leaveMode,
           bsp_state: st1.state, bsp_state_via: st1.via, bsp_state_note: st1.note,
           note: (upGate || ("下跌段底背驰且位于中枢下方，但 DIF=" + f4(dz) + " 在 0 轴之上；第 15 课课后回复里的 MACD 定律「第一类买点都是在 0 轴之下背驰形成的」，故只给类一买"))
@@ -6395,13 +6970,13 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
       const zeroAbove = (dzS === null) ? null : (dzS > 0);
       const leaveModeS = (c.low > ap.ZG) ? "整笔在ZG上方"
         : (c.high > ap.ZG ? "跨边界突破ZG" : "未离开中枢");
-      const dnGate = trendDownConfirmed
+      const dnGate = _tDn1
         ? "结构已是下跌趋势（最后两个中枢完全不重叠且整体下移）；第 21 课上涨趋势禁一买二买的反向同理——下跌趋势确定后不可能再有一类卖点，故只给类一卖"
         : "";
       const st2 = bspStateOf(pens, div.c_pen, "空", cExt);
-      if (trendDownConfirmed || zeroAbove === false) {
+      if (_tDn1 || zeroAbove === false) {
         cands.push({ type: "类一卖候选", dir: "空", price: round4(cExt), pen_idx: div.c_pen, from_pen: div.c_pen, macd_zero: zeroAbove,
-          trend_gate: !trendDownConfirmed, dif_at: (dzS === null ? null : round4(dzS)),
+          trend_gate: !_tDn1, dif_at: (dzS === null ? null : round4(dzS)),
           anchor_pivot_idx: (pivots.indexOf(ap) >= 0 ? pivots.indexOf(ap) : null), anchor_pivot_pen: (ap.pen_start === undefined ? null : ap.pen_start), anchor_pivot_px: round4((ap.ZG + ap.ZD) / 2), anchor_zg: round4(ap.ZG), anchor_zd: round4(ap.ZD), anchor_dd: round4(ap.DD === undefined || ap.DD === null ? ap.ZD : ap.DD), anchor_gg: round4(ap.GG === undefined || ap.GG === null ? ap.ZG : ap.GG), leave_mode: leaveModeS,
           bsp_state: st2.state, bsp_state_via: st2.via, bsp_state_note: st2.note,
           note: (dnGate || ("上涨段顶背驰且位于中枢上方，但 DIF=" + f4(dzS) + " 在 0 轴之下；第 15 课课后回复 MACD 定律的镜像条件不满足，故只给类一卖"))
@@ -6427,19 +7002,22 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
         const divWeak = isNewLow
           ? (histArea(pullback, hist, "down") < histArea(pens[i], hist, "down") * macdRatio)
           : true;
-        /* v1.60.69 不再静默丢弃：跌破一买低点且回调段无盘整背驰的二买，按 M29 加固不输出，
-           但把「拦了什么、为什么、面积比多少」落到 blocked_candidates。原文 L1606-1611 无此条，
-           是工程加固，因此必须可审计，不能只在列表里消失。 */
-        if (!divWeak && blockedSink) {
-          blockedSink.push({ type: "二买候选", dir: "多", price: round4(pullback.low), pen_idx: i + 2,
-            date: pullback.end_date, blocked_by: "divWeak",
-            reason: "跌破一买低点 " + f4(buyLow) + "，且回调段相对一买段无盘整背驰（M29 加固；原文未设此条）",
+        /* v1.60.382 原文回归：第 17 课课后 + 讲义「假二买」明确——跌破一买低点本身是合法的，
+           一般构成盘整背驰（最弱二买）；即使回调段没有盘整背驰，也只是「更弱」，不能当成二买不存在。
+           旧版 M29 直接不输出，属工程加固而非原文判据。本版改为按原文输出，但必须标「无盘整背驰」
+           并落 m29_original_allow=true，让页面/报告能区分「标准二买」与「原文允许的最弱二买」。 */
+        const m29Weak = isNewLow && !divWeak;
+        if (m29Weak && !m29Original) {
+          if (blockedSink) blockedSink.push({ type: "二买候选", dir: "多", price: round4(pullback.low), pen_idx: i + 2,
+            date: pullback.end_date, blocked_by: "divWeak", original_allow: true,
+            reason: "跌破一买低点 " + f4(buyLow) + "，且回调段相对一买段无盘整背驰（旧 M29 拦截口径；原文允许，m29Original=false 时复现）",
             buy_low: round4(buyLow), pullback_low: round4(pullback.low),
             div_area_ratio: (histArea(pens[i], hist, "down") > 0
               ? round3(histArea(pullback, hist, "down") / histArea(pens[i], hist, "down")) : null) });
-        }
-        if (divWeak) {
-          let tier = isNewLow ? "最弱二买·盘整背驰" : "一般二买";
+        } else if (divWeak || m29Weak) {
+          let tier = isNewLow
+            ? (divWeak ? "最弱二买·盘整背驰" : "最弱二买·无盘整背驰（原文允许）")
+            : "一般二买";
           const priorWave = upAfter.high - buyLow;
           const retrace = buyLow - pullback.low;
           /* v1.60.66 回抽比例不得为负：未创新低（低点高于一买低点）时 retrace<0，比例按 0 处理 */
@@ -6492,13 +7070,14 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
           else if (overlap3) tier = "观察·重合不成立（两段未成走势，只有笔级别来回）";
           else if (crossedZero === false) tier += "·DIF未上0轴";
           /* v1.60.32 第 21 课 L1598-1600：上涨趋势确定后不可能有第二类买点 */
-          let t2 = (trendUpConfirmed || (crossedZero === false && !overlap3)) ? "类二买候选" : "二买候选";
+          const _tUp2 = trendUpAt(i);
+          let t2 = (_tUp2 || (crossedZero === false && !overlap3)) ? "类二买候选" : "二买候选";
           if (s1t.ok === false || s2t.ok === false) {
             t2 = "二买观察";
             if (overlap3) tier = "观察·重合不成立（两段未成走势，只有笔级别来回）";
           }
           cands.push({ type: t2, dir: "多", price: round4(pullback.low), tier: tier, pullback_ratio: pr, from_pen: i,
-            trend_gate: !trendUpConfirmed,
+            trend_gate: !_tUp2,
             pullback_within_60pct: pr !== null && pr <= 0.60,
             // v354.0 与 Python v349 对齐：不给时间戳，界面上就分不清是当下的信号还是几个月前的
             pen_idx: i + 2, date: pullback.end_date, is_current: (i + 2) >= pens.length - 2,
@@ -6519,9 +7098,13 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
             anchor_gg: (pivDiv.GG === undefined ? null : round4(pivDiv.GG)),
             anchor_note: "锚定一买前中枢（ZG " + f4(pivDiv.ZG) + " / ZD " + f4(pivDiv.ZD) + "）：跌破 ZD 结构失效，目标看 ZG",
             broke_low: isNewLow,
+            /* v1.60.413：二买的失效线是「一买低点」而不是二买自己的价——原文允许跌破（最弱二买），
+               真失效要等一买低点被破。所以买区下沿必须带上这个价，否则区间会把合法买点挡在外面。 */
+            base_low: round4(pens[i].low),
+            m29_original_allow: m29Weak,
             div_area_ratio: (isNewLow && histArea(pens[i], hist, "down") > 0)
               ? round3(histArea(pullback, hist, "down") / histArea(pens[i], hist, "down")) : null,
-            note: (trendUpConfirmed ? "结构已是上涨趋势（最后两个中枢完全不重叠且上移），第 21 课「一个上涨趋势确定后，不可能再有第一类与第二类买点」，故只给类二买；" : "")
+            note: (_tUp2 ? "结构已是上涨趋势（最后两个中枢完全不重叠且上移），第 21 课「一个上涨趋势确定后，不可能再有第一类与第二类买点」，故只给类二买；" : "")
               + (function () {
                   const one = cands.filter(x => x.from_pen === i && x !== cands[cands.length - 1]
                     && (x.type === "一买候选" || x.type === "类一买候选"))[0];
@@ -6533,6 +7116,7 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
                   : "二买与三买重合（原文 L1612-1616：一买与二买、一买与三买都不重合，只有这两种会重合），按原文是最强补进机会；") : "")
               + (crossedZero === true ? "一买至回调段之间 DIF 最高 " + f4(dMax) + "，已上 0 轴，合「第一次上 0 轴后回抽」；" : "")
               + (crossedZero === false ? "DIF 尚未上穿 0 轴，MACD 定律的「第一次上 0 轴」条件未满足，只算类二买；" : "")
+              + (m29Weak ? "；跌破一买低点 " + f4(buyLow) + "，但回调段面积未小于一买段（无盘整背驰）：原文允许这种最弱二买，本版按原文输出并标弱，不再按旧 M29 静默拦掉；" : "")
               + "位置" + pt2.tag + "：" + pt2.text + "；" + thirdState
               + "；第一段" + s1t.tag + "：" + s1t.note + "；第二段" + s2t.tag + "：" + s2t.note });
           const _c2 = cands[cands.length - 1];
@@ -6550,22 +7134,23 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
       const downAfter = pens[i + 1], rally = pens[i + 2];
       if (downAfter.dir === "down" && rally.dir === "up") {
         const sellHigh = pens[i].high;
-        // v353.0 纠正（M29 对称）：创新高的二卖必须该反弹段对一类段存在盘整背驰
+        // v1.60.382 原文回归：升破一卖高点本身合法（最弱二卖），无盘整背驰只是更弱，不能当二卖不存在
         const isNewHigh = rally.high >= sellHigh;
         const divWeakS = isNewHigh
           ? (histArea(rally, hist, "up") < histArea(pens[i], hist, "up") * macdRatio)
           : true;
-        /* v1.60.69 镜像：升破一卖高点且反弹段无盘整背驰的二卖，不输出但留痕 */
-        if (!divWeakS && blockedSink) {
-          blockedSink.push({ type: "二卖候选", dir: "空", price: round4(rally.high), pen_idx: i + 2,
-            date: rally.end_date, blocked_by: "divWeakS",
-            reason: "升破一卖高点 " + f4(sellHigh) + "，且反弹段相对一卖段无盘整背驰（M29 镜像；原文未设此条）",
+        const m29WeakS = isNewHigh && !divWeakS;
+        if (m29WeakS && !m29Original) {
+          if (blockedSink) blockedSink.push({ type: "二卖候选", dir: "空", price: round4(rally.high), pen_idx: i + 2,
+            date: rally.end_date, blocked_by: "divWeakS", original_allow: true,
+            reason: "升破一卖高点 " + f4(sellHigh) + "，且反弹段相对一卖段无盘整背驰（旧 M29 镜像拦截口径；原文允许，m29Original=false 时复现）",
             sell_high: round4(sellHigh), rally_high: round4(rally.high),
             div_area_ratio: (histArea(pens[i], hist, "up") > 0
               ? round3(histArea(rally, hist, "up") / histArea(pens[i], hist, "up")) : null) });
-        }
-        if (divWeakS) {
-          let tier = isNewHigh ? "最弱二卖·盘整背驰" : "一般二卖";
+        } else if (divWeakS || m29WeakS) {
+          let tier = isNewHigh
+            ? (divWeakS ? "最弱二卖·盘整背驰" : "最弱二卖·无盘整背驰（原文允许）")
+            : "一般二卖";
           const priorWave = sellHigh - downAfter.low;
           const retrace = rally.high - downAfter.low;
           const pr = priorWave > 0 ? round3(Math.max(0, retrace) / priorWave) : null;
@@ -6599,13 +7184,14 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
           if (overlap3S && s1tS.ok !== false && s2tS.ok !== false) tier = "二卖·三卖重合（最强）";
           else if (overlap3S) tier = "观察·重合不成立（两段未成走势，只有笔级别来回）";
           else if (crossedZeroS === false) tier += "·DIF未下0轴";
-          let t2S = (trendDownConfirmed || (crossedZeroS === false && !overlap3S)) ? "类二卖候选" : "二卖候选";
+          const _tDn2 = trendDownAt(i);
+          let t2S = (_tDn2 || (crossedZeroS === false && !overlap3S)) ? "类二卖候选" : "二卖候选";
           if (s1tS.ok === false || s2tS.ok === false) {
             t2S = "二卖观察";
             if (overlap3S) tier = "观察·重合不成立（两段未成走势，只有笔级别来回）";
           }
           cands.push({ type: t2S, dir: "空", price: round4(rally.high), tier: tier, pullback_ratio: pr, from_pen: i,
-            trend_gate: !trendDownConfirmed,
+            trend_gate: !_tDn2,
             pullback_within_60pct: pr !== null && pr <= 0.60,
             pen_idx: i + 2, date: rally.end_date, is_current: (i + 2) >= pens.length - 2,
             macd_zero_cross: crossedZeroS, dif_min_after: (dMin === null ? null : round4(dMin)),
@@ -6614,9 +7200,13 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
             seg1_trend: s1tS.tag, seg2_trend: s2tS.tag,
             /* v1.60.42 镜像：二卖判据原始量落盘 */
             broke_high: isNewHigh,
+            /* v1.60.416 镜像：二卖的失效线是「一卖高点」而不是二卖自己的价——原文允许升破（最弱二卖），
+               与二买 base_low 完全对称，买区/卖区三档标注要用到它。 */
+            base_high: round4(pens[i].high),
+            m29_original_allow: m29WeakS,
             div_area_ratio: (isNewHigh && histArea(pens[i], hist, "up") > 0)
               ? round3(histArea(rally, hist, "up") / histArea(pens[i], hist, "up")) : null,
-            note: (trendDownConfirmed ? "结构已是下跌趋势（最后两个中枢完全不重叠且下移），第 21 课一买/二买禁则的镜像——下跌趋势确定后不可能再有一类/二类卖点，故只给类二卖；" : "")
+            note: (_tDn2 ? "结构已是下跌趋势（最后两个中枢完全不重叠且下移），第 21 课一买/二买禁则的镜像——下跌趋势确定后不可能再有一类/二类卖点，故只给类二卖；" : "")
               + (function () {
                   const one = cands.filter(x => x.from_pen === i && x !== cands[cands.length - 1]
                     && (x.type === "一卖候选" || x.type === "类一卖候选"))[0];
@@ -6628,6 +7218,7 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
                   : "二卖与三卖重合（原文 L1612-1616 的镜像）；") : "")
               + (crossedZeroS === true ? "一卖至反弹段之间 DIF 最低 " + f4(dMin) + "，已下 0 轴，合「第一次下 0 轴后回抽」；" : "")
               + (crossedZeroS === false ? "DIF 尚未下穿 0 轴，镜像条件未满足，只算类二卖；" : "")
+              + (m29WeakS ? "；升破一卖高点 " + f4(sellHigh) + "，但反弹段面积未小于一卖段（无盘整背驰）：原文允许这种最弱二卖，本版按原文输出并标弱，不再按旧 M29 静默拦掉；" : "")
               + "位置" + ptS.tag + "：" + ptS.text + "；" + thirdStateS
               + "；第一段" + s1tS.tag + "：" + s1tS.note + "；第二段" + s2tS.tag + "：" + s2tS.note });
           const _c2s = cands[cands.length - 1];
@@ -6744,6 +7335,32 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
           _c3b.note += "；次级别：" + _t3.note;
         }
         cands.push(_c3b);
+      } else if (s2.dir === "down" && s2.low < z.ZG &&
+                 s2.low > ((typeof z.DD === "number" ? z.DD : z.ZD) + 1e-9)) {
+        /* v1.60.413 按参考文档 L60 补「类三买」：上穿 ZG 后回试段跌回了中枢区间（low < ZG），
+           但最低点仍在 DD 之上——这不是标准三买（标准要求不回中枢），也不是失效（没破 DD）。
+           旧版这条分支什么都不输出，所以全样本 60 份 CSV 里类三买一条都没有：
+           不是行情里没有，是引擎没把它报出来。 */
+        const _ddB = (typeof z.DD === "number" ? z.DD : z.ZD);
+        const endedW = (leaveIdx + 1) < segments.length - 1;
+        const _c3w = { type: endedW ? "类三买候选" : "类三买观察", dir: "多", price: round4(s2.low),
+          note: "上穿 中枢上沿 " + f4(z.ZG) + " 后回试段最低 " + f4(s2.low) + "（" + s2.start_date + "→" + s2.end_date +
+            "）已跌回中枢区间，但没跌破中枢最低点 DD " + f4(_ddB) + "：按参考文档 L60 属类三买，强度弱于标准三买" +
+            (endedW ? "，回试已结束" : "，回试段尚未结束，暂不确认"),
+          pen_idx: s2.end_pen, date: s2.end_date, is_current: isLast, retrace_seg: leaveIdx + 1, pivot_idx: idx,
+          leave_high: s1.high, pivot_gap: round4(z.ZG - z.ZD), k3_weak: true };
+        if (endedW) {
+          const _t3w = thirdLevelConfirm(lowerAnalysis, "多", [s1.start_date, s1.end_date], [s2.start_date, extremeDateIn(s2, false)], s2.low);
+          _c3w.third_lower = _t3w.status;
+          _c3w.third_lower_evidence = _t3w.evidence;
+          _c3w.third_leave_win = [s1.start_date, s1.end_date];
+          _c3w.third_ret_win = [s2.start_date, extremeDateIn(s2, false)];
+          _c3w.bsp_original = _t3w.status;
+          _c3w.bsp_original_note = _t3w.note;
+          _c3w.bsp_state_original = bspThirdOriginalState(_t3w.status);
+          _c3w.note += "；次级别：" + _t3w.note;
+        }
+        cands.push(_c3w);
       }
     }
     if (s1.dir === "down" && s1.low < z.ZD) {
@@ -6773,6 +7390,29 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
           _c3s.note += "；次级别：" + _t3s.note;
         }
         cands.push(_c3s);
+      } else if (s2.dir === "up" && s2.high > z.ZD &&
+                 s2.high < ((typeof z.GG === "number" ? z.GG : z.ZG) - 1e-9)) {
+        /* v1.60.413 类三卖（L60 镜像）：下破 ZD 后反抽段升回中枢区间，但没升破中枢最高点 GG */
+        const _ggS = (typeof z.GG === "number" ? z.GG : z.ZG);
+        const endedWS = (leaveIdx + 1) < segments.length - 1;
+        const _c3ws = { type: endedWS ? "类三卖候选" : "类三卖观察", dir: "空", price: round4(s2.high),
+          note: "下破 中枢下沿 " + f4(z.ZD) + " 后反抽段最高 " + f4(s2.high) + "（" + s2.start_date + "→" + s2.end_date +
+            "）已升回中枢区间，但没升破中枢最高点 GG " + f4(_ggS) + "：按参考文档 L60 属类三卖，强度弱于标准三卖" +
+            (endedWS ? "，反抽已结束" : "，反抽段尚未结束，暂不确认"),
+          pen_idx: s2.end_pen, date: s2.end_date, is_current: isLast, retrace_seg: leaveIdx + 1, pivot_idx: idx,
+          leave_low: s1.low, pivot_gap: round4(z.ZG - z.ZD), k3_weak: true };
+        if (endedWS) {
+          const _t3ws = thirdLevelConfirm(lowerAnalysis, "空", [s1.start_date, s1.end_date], [s2.start_date, extremeDateIn(s2, true)], s2.high);
+          _c3ws.third_lower = _t3ws.status;
+          _c3ws.third_lower_evidence = _t3ws.evidence;
+          _c3ws.third_leave_win = [s1.start_date, s1.end_date];
+          _c3ws.third_ret_win = [s2.start_date, extremeDateIn(s2, true)];
+          _c3ws.bsp_original = _t3ws.status;
+          _c3ws.bsp_original_note = _t3ws.note;
+          _c3ws.bsp_state_original = bspThirdOriginalState(_t3ws.status);
+          _c3ws.note += "；次级别：" + _t3ws.note;
+        }
+        cands.push(_c3ws);
       }
     }
   }
@@ -7032,7 +7672,10 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
     }
   })();
   let out = cands;
-  if (difLast !== null && difLast !== undefined && difLast < 0) {
+  /* v1.60.383：三买同样按防狼术双线判据。只有 DIF 与 DEA 同时在 0 轴下才过滤三买；
+     跨轴混合（只 DIF<0 或只 DEA<0）不封多，与 positionPlanOf/currentStructure 同源。 */
+  const _candGate = wolfGateOf(difLast, deaLast);
+  if (_candGate.block) {
     out = cands.filter(c => !(c.dir === "多" && c.type.indexOf("三买") === 0));
   }
   /* v1.60.229 锚定过滤：二类的前提是「一类已经成立」。
@@ -7804,7 +8447,8 @@ function multiLevelVerdict(day, m30, m5) {
     day_signals: ddir, m30_signals: mdir };
 }
 
-function currentStructure(pens, pivots, lastClose, difLast, lowerAnalysis, closes) {
+function currentStructure(pens, pivots, lastClose, difLast, deaLast, lowerAnalysis, closes) {
+  const _wg = wolfGateOf(difLast, deaLast);
   if (!pivots.length) {
     /* v1.60.23（原文第 17 课原理二）：任何完成的走势类型必含一个以上中枢。
        旧版一律写"数据不足（无中枢）"，把"K 线太少"与"整段单边、结构异常"混成一句，
@@ -7824,8 +8468,8 @@ function currentStructure(pens, pivots, lastClose, difLast, lowerAnalysis, close
          才有「上一段结束、下一段未确认」的过渡态；连中枢都没有，根本无从谈中阴，只能写「不可判定」。 */
       mid_yin: false, mid_yin_state: "undetermined", mid_yin_basis: "无中枢·走势类型未成立，按原文中阴不可判定",
       mid_yin_reason: "无中枢：中阴的前提是「前一走势类型已完成」，这里连中枢都没有，不标中阴",
-      guard_filter: difLast !== null && difLast !== undefined && difLast < 0 ? "防狼术·不做多（DIF<0）" :
-        (difLast !== null && difLast !== undefined ? "防狼术·多头可做多（DIF≥0）" : "—") };
+      guard_filter: _wg.label, guard_state: _wg.state, guard_basis: _wg.basis,
+      guard_dif: _wg.dif, guard_dea: _wg.dea };
   }
   // v355.0 与 Python v349 完全对齐，修三处：
   // ① 不再把"扩张"当走势类型。原文 L21：扩张的产物是【中枢】，不是走势类型。
@@ -7849,7 +8493,11 @@ function currentStructure(pens, pivots, lastClose, difLast, lowerAnalysis, close
     }
     return out;
   };
-  const eff = _mergeOverlapping(pivots);
+  /* v1.60.526 走势力统一：合并规则抽成顶层 mergePivotsByExtremes（strict_trend 与主口径共用同一函数），
+     规则见该函数注释。这里只做调用，避免两条路径各写一套导致 T1a/T1b 残差。 */
+  const _mergeByExtremes = mergePivotsByExtremes;
+
+  const eff = _mergeByExtremes(pivots);
   const mergedN = pivots.length - eff.length;
   let trend, trendHistory = [];
   if (eff.length >= 2) {
@@ -7859,7 +8507,13 @@ function currentStructure(pens, pivots, lastClose, difLast, lowerAnalysis, close
       let cur = [seq[0]], d = null;
       for (let k = 1; k < seq.length; k++) {
         const a = seq[k - 1], b = seq[k];
-        const nd = (b.ZD > a.ZG) ? "up" : (b.ZG < a.ZD) ? "down" : "overlap";
+        /* v1.60.525（原文中心定理二）：趋势要「后DD>前GG / 后GG<前DD」，即两座中枢的【波动极值】完全不重叠。
+           旧口径用 ZD/ZG（重叠区间）分离就算趋势，实测 692 份真实数据里 283 份把「核心区间分开、但极值串了」的
+           高级别中枢情形写成上涨/下跌趋势（hk00700 日线、sh510300 30分、sz300750 30分皆为典型）——原文第 20 课
+           称之为「形成高级别中枢」的扩张，属盘整而非趋势。这里改用 DD/GG 判方向，核心区间相交的另标 overlap。 */
+        const nd = (b.DD !== null && b.DD !== undefined && a.GG !== null && a.GG !== undefined)
+          ? ((b.DD > a.GG) ? "up" : (b.GG < a.DD) ? "down" : "expand")
+          : ((b.ZD > a.ZG) ? "up" : (b.ZG < a.ZD) ? "down" : "overlap");
         if (d === null) { d = nd; cur.push(b); }
         else if (nd === d) cur.push(b);
         else { segs.push({ dir: d, pivots: cur }); cur = [b]; d = nd; }
@@ -7870,8 +8524,11 @@ function currentStructure(pens, pivots, lastClose, difLast, lowerAnalysis, close
     const segsT = _splitTrends(eff);
     const last = segsT[segsT.length - 1];
     const nLast = last.pivots.length;
-    if (last.dir === "up" && nLast >= 2) trend = "上涨趋势（当前段" + nLast + "个中枢依次抬升）";
-    else if (last.dir === "down" && nLast >= 2) trend = "下跌趋势（当前段" + nLast + "个中枢依次降低）";
+    if (last.dir === "up" && nLast >= 2) trend = "上涨趋势（" + nLast + " 个中枢区间不重叠·整体抬升）";
+    else if (last.dir === "down" && nLast >= 2) trend = "下跌趋势（" + nLast + " 个中枢区间不重叠·整体下移）";
+    /* v1.60.525：expand（后ZG<前ZD 且后GG≥前DD，或镜像）= 原文中心定理二的「形成高级别中枢」，
+       属盘整，不得写成趋势。旧口径把它当趋势，是本版修掉的原文偏差（283/692 份真实数据受影响）。 */
+    else if (last.dir === "expand") trend = "盘整（" + nLast + " 个中枢区间扩张·高级别中枢）";
     /* v1.60.23：删掉原 overlap 分支——_mergeOverlapping 已把区间相交的相邻中枢合并成
        一个更高级别中枢（原文中枢扩张），所以 eff 里相邻中枢不可能相交，"当前段N个中枢区间相交"
        是不可达的死代码；万一未来口径变动走到这里，也应回到"盘整"而不是编一个不存在的走势类型。 */
@@ -7928,24 +8585,31 @@ function currentStructure(pens, pivots, lastClose, difLast, lowerAnalysis, close
      ①本级别已有完整走势（中枢成立）；②次级别走势类型给出方向确认（盘整→过渡，反向→转折中阴）。
      中枢延伸>9 段只说明「本级中枢升级」，单独不足以判中阴——升级是中枢层的事，不是走势类型层的过渡态。 */
   if (z.upgraded) { midYinReason.push("中枢延伸>9段已升级（中枢层事件，不单独构成中阴）"); }
-  let guard;
-  if (difLast !== null && difLast !== undefined && difLast < 0) guard = "防狼术·不做多（DIF=" + f4(difLast) + "<0，空头市场）";
-  else if (difLast !== null && difLast !== undefined) guard = "防狼术·多头可做多（DIF=" + f4(difLast) + "≥0）";
-  else guard = "—";
+  let guard = _wg.label;
+  /* v1.60.383：防狼术按原文双线判据；只封「DIF 与 DEA 同时在 0 轴下」的多单，
+     跨轴混合不封，只标注。 */
   // 级别联立：次级别走势类型升级中阴判定（对齐 chan_core）
   let midYinState = "none";
+  /* v1.60.407 原文「中阴识别」第一条：前一个走势类型必须【已经结束】。
+     最后中枢仍延伸至最新一笔时，本级别走势类型未完成（原理一），此时既不是中阴、
+     也不是新趋势，只是原走势还在走 —— 旧版直接看次级别，会把「走势仍在延续」误判成中阴。
+     判据同 trendOf：pivotClosed = pen_end < pens.length - 1。 */
+  const _pcNow = (z.pen_end === undefined || z.pen_end === null) ? null : (z.pen_end < pens.length - 1);
   if (lowerAnalysis && (lowerAnalysis.structure || {}).trend) {
     const lt = String(lowerAnalysis.structure.trend);
     midYinBasis = "次级别走势类型=" + lt;
-    if (lt.indexOf("盘整") >= 0) {
+    if (_pcNow === false) {
+      midYinState = "none";
+      midYinReason.push("最后中枢仍延伸至最新笔，前走势类型【未完成】（原理一），按原文不构成中阴；次级别=" + lt);
+    } else if (lt.indexOf("盘整") >= 0) {
       midYin = true; midYinState = "mid_yin";
-      midYinReason.push("次级别走势类型=" + lt + "（次级别仍在盘整，本级别走势未确认，过渡中阴）");
+      midYinReason.push("次级别走势类型=" + lt + "（次级别仍在盘整，新走势类型未确认，过渡中阴）");
     } else if (/破坏|突破/.test(lt)) {
       midYin = true; midYinState = "mid_yin";
       midYinReason.push("次级别走势类型=" + lt + "（次级别已反向离开，属转折中阴）");
     } else {
       midYinState = "none";
-      midYinReason.push("次级别走势类型=" + lt + "（方向与本级别一致，非中阴）");
+      midYinReason.push("次级别走势类型=" + lt + "（方向与本级别一致，新走势已成，非中阴）");
     }
   } else {
     midYinState = "undetermined";
@@ -8005,6 +8669,7 @@ function currentStructure(pens, pivots, lastClose, difLast, lowerAnalysis, close
     finished: finished, pivot_closed: pivotClosed,
     mid_yin: midYin, mid_yin_state: midYinState, mid_yin_basis: midYinBasis,
     mid_yin_reason: midYinReason.join("；") || "—", guard_filter: guard,
+    guard_state: _wg.state, guard_basis: _wg.basis, guard_dif: _wg.dif, guard_dea: _wg.dea,
     breakout_confirmed: breakoutConfirmed };
 }
 
@@ -8375,7 +9040,8 @@ function altBuySellRescan(ctx, shifts) {
     var sink = [];
     try {
       res = buySellCandidates(subPens, subPiv, divAlt, ctx.lastClose, ctx.difLast, ctx.lower, ctx.hist,
-        ctx.macdRatio, subSegs, ctx.closes, ctx.difArr, sink);
+        ctx.macdRatio, subSegs, ctx.closes, ctx.difArr, sink, undefined,
+        (ctx.dea && ctx.dea.length) ? ctx.dea[ctx.dea.length - 1] : null);
     } catch (e) {
       out.push({ shift: k, ok: false, reason: "重跑异常：" + (e && e.message ? e.message : e), count: 0, cands: [] });
       continue;
@@ -8585,7 +9251,8 @@ function altPivotGrouping(segments, pens, closes, candArgs) {
     if (candArgs && candArgs.on) {
       var cs = buySellCandidates(candArgs.pens, alt, candArgs.div, candArgs.lastClose, candArgs.difLast,
         candArgs.lower, candArgs.hist, candArgs.macdRatio, candArgs.segments, candArgs.closes,
-        candArgs.dif, candArgs.blocked || []);
+        candArgs.dif, candArgs.blocked || [], undefined,
+        (candArgs.dea && candArgs.dea.length) ? candArgs.dea[candArgs.dea.length - 1] : null);
       candN = cs.length; candTypes = cs.map(function (c) { return c.type; });
     }
     rows.push({
@@ -8690,7 +9357,8 @@ function layerConsistencyBanner(d) {
 
 function signalGrade(cands) {
   var r = { total: 0, tradeable: 0, pending: 0, watch: 0, downgraded: 0, downgraded_opposed: 0, downgraded_nodiv: 0,
-    downgraded_time: 0, data_gap: 0, no_lower: 0, watch_raw: { opposed: 0, nodiv: 0, time: 0, data_gap: 0, pending: 0, no_lower: 0 },
+    downgraded_time: 0, data_gap: 0, no_lower: 0, historical_unverifiable: 0, current_untradeable: 0, current_watch: 0,
+    watch_raw: { opposed: 0, nodiv: 0, time: 0, data_gap: 0, pending: 0, no_lower: 0 },
     tradeable_rows: [], pending_rows: [], watch_rows: [], downgraded_rows: [], data_gap_rows: [] };
   for (const c of (cands || [])) {
     r.total++;
@@ -8722,6 +9390,12 @@ function signalGrade(cands) {
   var evidenced = r.tradeable + r.downgraded;
   r.evidenced = evidenced;
   r.tradeable_rate = evidenced ? round4(r.tradeable / evidenced) : null;
+  /* v1.60.379：把「历史不可验证」与「当前不可交易」分开。
+     data_gap 以及 watch 里 raw=data_gap 的候选，都是候选日期落在次级别窗口外——没拿到反证，不能算否决；
+     当前不可交易只统计窗口内有数据、但仍是观察/待确认/降级的候选。 */
+  r.historical_unverifiable = r.data_gap + ((r.watch_raw && r.watch_raw.data_gap) || 0);
+  r.current_watch = Math.max(0, r.watch - ((r.watch_raw && r.watch_raw.data_gap) || 0));
+  r.current_untradeable = r.current_watch + r.downgraded + r.pending;
   r.has_lower = (r.no_lower === 0 && r.total > 0);
   return r;
 }
@@ -9667,11 +10341,25 @@ function divergenceOriginalCtx(pens, mainPiv, penPiv, hist, dif, dea, close) {
   }
   return a;
 }
+/* v1.60.464：把「这一遍是按哪一档口径算的」写进结果本身。
+   v457/v460/v461 三个开关在 v463 搬上界面后，同一台机器可能在不同档之间切换；
+   报告、台账、卡面必须能回答「这个数字是哪一档算的」，而不是靠用户记得自己勾过什么。 */
+function _divSwitches464() {
+  const w = (typeof window === "undefined") ? null : window;
+  const done = !!(w && w.__chainDone === true);
+  const conf = !!(w && w.__chainConf === true);
+  const mainOnly = !(w && w.__mainOnlyPiv === false);
+  const segConf = !!(w && w.__chainSegConf === true);
+  return { chain_done: done, chain_conf: conf, chain_seg_conf: segConf, main_only: mainOnly,
+           mode: (segConf ? "segconf" : (done ? (conf ? "done+conf" : "done") : (conf ? "conf" : "default"))),
+           precedence: "segconf > both > conf > done > default", adopted: "default" };
+}
+
 function divergenceOriginal(pens, pivots, hist, dif, dea, close) {
   const pairs = [];
   let scanned = 0;
   const N = pens.length;
-  if (!N) return { pairs: pairs, scanned: 0, hits: 0, double_n: 0, trend_n: 0,
+  if (!N) return { pairs: pairs, scanned: 0, hits: 0, double_n: 0, trend_n: 0, leave_lookahead: null, chain_done: null, chain_conf: null, chain_both: null, chain_segconf: null, switches: _divSwitches464(),
     threshold: "none（按原文「满足其一即可」，不使用面积阈值；两个都满足记 double）",
     rule: "原文 L2284-2286：黄白线回抽 0 轴后再次不创新低/新高，或柱子面积明显小于前段，满足其一即为背驰信号，两者都满足更标准；本口径只用实测面积，不按 ×2 外推",
     caliber: "原文口径（OR 判据）；divergence 主口径（0.7 阈值 + 四道同侧门）保持不变，两者并列" };
@@ -9745,6 +10433,28 @@ function divergenceOriginal(pens, pivots, hist, dif, dea, close) {
     const negC = _rangeSum(negH, c.raw_start_idx, c.raw_end_idx);
     const areaC = dir === "up" ? posC : negC;
     let priorCache = null;
+    let priorCacheCi = -1;  /* v1.60.449：缓存失效键（c 笔之前的中枢座数） */
+    let priorLvlStop = 0;   /* v1.60.449：同向累计是否因跨级别中断 */
+    /* v1.60.453：断链到底是「升级枢夹在中间」还是「次级别枢夹在中间」。
+       实测 130 份 21,297 处断链 100% 是 lv0↔lv1（升级枢），次级别 0 处（v1.60.451 已把 -1 枢滤出链）。
+       以前只有 level_filtered 一个布尔，报告只能写「跨级别」，说不清是哪一种、也没法证明次级枢那条收紧真的生效。 */
+    let priorLvlKind = "";
+    let priorLvlFirst = false;
+    /* v1.60.454：把 v1.60.451 那条收紧的**反事实**算在同一个循环里。
+       451 的效果此前只在 4,000 对窗口上测过（430/608 翻转、30,912→31,090），全量口径一直欠着。
+       这里在每次缓存失效时，用同一套 v449 级别判据、但**不滤次级别枢**再走一遍链，
+       得到「若不收紧」的 run 数；两套 run 逐对比较即可在**每份样本自己的全量对**上给出升格/降格数，
+       不依赖窗口、也不需要跑第二次 analyze。 */
+    let priorCacheOld = null;
+    /* v1.60.456：升级枢「跳读」反事实。段口径的断链 179,399 处全是升级枢（lv1）夹在中间（v453 已证）。
+       一个自然的想法是「跳过那座升级枢，直接比两侧的本级枢」——如果两侧 lv0 区间不重叠，趋势就能立住。
+       这里用同一套口径、但只取 lv0 走链，得到「若允许跳读」的 run 数；跳读到底有没有收益，
+       必须用真实数据的翻转数说话，不是听起来合理就能改判据。 */
+    let priorCacheJump = null;
+    let priorJumpTry = 0;
+    let priorLastUp = false;   /* v1.60.456：本级链末端那座是不是升级枢（lv1） */
+    let priorChainN = 0;       /* v1.60.456：链里参与比较的枢数（=0 说明前枢全被级别过滤掉） */
+    let priorCachePre = 0;     /* v1.60.457：链为空时旧行为（按枢数计 run），只作 A/B 反事实 */
     for (let j = i - 2; j >= 0; j--) {
       const b = pens[j];
       if (b.dir !== dir) continue;
@@ -9757,6 +10467,16 @@ function divergenceOriginal(pens, pivots, hist, dif, dea, close) {
       const newExtreme = (dir === "up") ? (c.high > b.high) : (c.low < b.low);
       const lastB = pv[ci - 1];
       const leaving = (dir === "up") ? (c.high > lastB.ZG) : (c.low < lastB.ZD);
+      /* v1.60.459「未来函数」体检（只测不改）：这里判 c「离开中枢 B」用的是 pv[ci-1] 的 **最终** ZG/ZD
+         （含 c 之后才延伸进来的段）。对历史对来说，等于拿未来数据当证据。`prevOf[i]` 是「c 之前已走完的
+         最后一座枢」（pen_end < i），用它重算一次离开，就是「当时已知」口径。
+         实测 130 份窗口 62,231 对里 49,763 对（80.0%）的 B 枢在 c 之后还在延伸；按当时口径重算，
+         趋势→盘整 4,497 对、盘整→趋势 0 对（只降不升），与我此前「升级枢误判同向」的猜测不同——
+         真正的问题是拿未来区间判历史离开。链接（中枢链）本身也带同样的未来函数（10,970 对 / 趋势 5,008），
+         本轮只披露、不改默认：只改离开、不改链，两半不一致，下一轮一起改。 */
+      const knownB = prevOf[i];
+      const leavingKnown = knownB ? ((dir === "up") ? (c.high > knownB.ZG) : (c.low < knownB.ZD)) : false;
+      const leaveLookahead = (lastB && lastB.pen_end !== undefined && lastB.pen_end > i);
       if (!newExtreme || !leaving) continue;
       const sideOk = (areaB > 1e-9 && areaC > 1e-9);
       let difConfirm = false;
@@ -9770,27 +10490,151 @@ function divergenceOriginal(pens, pivots, hist, dif, dea, close) {
       const condA = !!(zeroRetrace && difConfirm);
       const condB = !!(sideOk && areaC < areaB);
       if (!(condA || condB)) continue;
-      if (priorCache === null) {
+      /* v1.60.449：缓存必须按「c 笔之前的中枢座数」失效。旧版整个函数只算一次（priorCache===null 才算），
+         于是所有背驰对共用第 1 对（最新那对）的前方中枢数，越往历史越离谱——实测 130 份 62,231 对里
+         大量 pair 的「前方同向中枢」与它自己的 c 笔位置无关。 */
+      if (priorCache === null || priorCacheCi !== ci) {
         const prior = pv.filter(p => p.pen_start <= i);
         let priorCnt = prior.length;
-        if (prior.length) {
+        /* v1.60.457：v1.60.451 把次级别枢滤出链，但链被滤成空时这里仍旧回落成 prior.length（按枢数计 run）——
+           等于又拿次级别枢当同级别证据，451 的收紧在这条支路上漏了。原文「趋势背驰须同级别两个同向中枢」，
+           一座本级枢都没有就没有同级别证据，只能算盘整。旧行为留作反事实（priorCachePre）供披露。 */
+        let lvlStop = 0, lvlKind = "", lvlFirst = false;
+        /* v1.60.451：本级趋势链只认本级别与升级枢（次级别枢 -1 不算同级别证据） */
+        const chainPv = (typeof window === "undefined" || window.__mainOnlyPiv !== false) ? prior.filter(p => pivLevelOf(p) >= 0) : prior;
+        if (chainPv.length) {
           let run = 1;
-          for (let k2 = prior.length - 1; k2 > 0; k2--) {
-            const a2 = prior[k2 - 1], b2 = prior[k2];
+          const _lvLast = pivLevelOf(chainPv[chainPv.length - 1]);
+          priorLastUp = (_lvLast === 1);
+          priorChainN = chainPv.length;
+          for (let k2 = chainPv.length - 1; k2 > 0; k2--) {
+            const a2 = chainPv[k2 - 1], b2 = chainPv[k2];
+            /* v1.60.449：跨级别（含 upgraded 合成的更高一级中枢）不与本级别比区间高低 */
+            if (!pivSameLevel(a2, b2) || pivLevelOf(b2) !== _lvLast) {
+              lvlStop = 1;
+              lvlKind = (Math.min(pivLevelOf(a2), pivLevelOf(b2)) <= -1) ? "sub" : "up";
+              /* v1.60.453：断在第几次比较上，决定「这条断链到底改不改结论」。
+                 k2 === 末位 = 最近两座中枢就跨级别 → run 只有 1 → 这条对只能算盘整（真实影响）。
+                 run>=2 之后才断 = 趋势已由更新的一对同级别中枢立住，断链只截短链长，不改结论。 */
+              lvlFirst = (k2 === chainPv.length - 1);
+              break;
+            }
             if (dir === "down" && b2.ZG < a2.ZD) run += 1;
             else if (dir === "up" && b2.ZD > a2.ZG) run += 1;
             else break;
           }
           priorCnt = run;
+          priorCachePre = run;
+        } else {
+          /* 链被级别过滤成空：旧行为把 prior.length 当 run，现改为 0（无同级别证据） */
+          priorCachePre = prior.length;
+          priorCnt = 0;
+        }
+        /* v1.60.454 反事实：同一套 v449 级别判据，但中枢集合不过滤次级别枢（= v1.60.450 及之前的口径） */
+        priorCacheOld = prior.length;
+        if (prior.length) {
+          let runOld = 1;
+          const _lvLastOld = pivLevelOf(prior[prior.length - 1]);
+          for (let k3 = prior.length - 1; k3 > 0; k3--) {
+            const a3 = prior[k3 - 1], b3 = prior[k3];
+            if (!pivSameLevel(a3, b3) || pivLevelOf(b3) !== _lvLastOld) break;
+            if (dir === "down" && b3.ZG < a3.ZD) runOld += 1;
+            else if (dir === "up" && b3.ZD > a3.ZG) runOld += 1;
+            else break;
+          }
+          priorCacheOld = runOld;
         }
         priorCache = priorCnt;
+        priorCacheCi = ci;
+        /* v1.60.456：跳读反事实——只留 lv0（本级）枢，跨过中间的升级枢再比区间。
+           priorCnt 走的是「逐座相邻、遇级差即停」；这里走的是「lv0 序列相邻」，两套 run 一比，
+           就能知道「升级枢挡住的那段趋势，跳过去能不能立住」。 */
+        {
+          const lv0Only = prior.filter(p => pivLevelOf(p) === 0);
+          let runJump = 1;
+          if (lv0Only.length >= 2) {
+            priorJumpTry = 1;
+            for (let k4 = lv0Only.length - 1; k4 > 0; k4--) {
+              const a4 = lv0Only[k4 - 1], b4 = lv0Only[k4];
+              if (dir === "down" && b4.ZG < a4.ZD) runJump += 1;
+              else if (dir === "up" && b4.ZD > a4.ZG) runJump += 1;
+              else break;
+            }
+          }
+          priorCacheJump = lv0Only.length ? runJump : 0;
+        }
+        priorLvlStop = lvlStop;   /* v1.60.449：跟缓存一起存，别让它从上一次配对漏过来 */
+        priorLvlKind = lvlKind;
+        priorLvlFirst = lvlFirst;
       }
-      const scope = (priorCache >= 2 && leaving) ? "趋势背驰" : "盘整背驰";
+      /* v1.60.460：开窗口开关 window.__chainDone 时，改用「链只用已走完枢」的判决 */
+      let scope = (priorCache >= 2 && leaving) ? "趋势背驰" : "盘整背驰";
+      const scopeOld = (priorCacheOld >= 2 && leaving) ? "趋势背驰" : "盘整背驰";
+      /* v1.60.460 反事实：链只用「c 之前已走完」的枢（pen_end < c）。v1.60.459 已查明离开判定那边
+         80.9% 的对用了 c 之后仍在延伸的枢，链这边同源——`prior` 取 `pen_start <= c`，会把 c 自己所在的
+         未走完枢算进链，它的 ZG/ZD 同样可能带未来。这里只算不改，先看判决会不会翻。 */
+      /* v1.60.462：三个口径开关原先各自覆盖 scope（__chainDone 先赋值、__chainConf 后赋值），
+         两个同时打开时 conf 静默覆盖 done；而「既已走完又已确认」的交集口径从没被算过。
+         这里把 done / conf / both 三集合统一算一次，run 数用一个实现，再按明确优先级取口径：
+         both（两开关同开）> conf > done > default。默认分支一字不动。 */
+      const _lvlOn462 = (typeof window === "undefined" || window.__mainOnlyPiv !== false);
+      const _setOf462 = function (f) {
+        const s0 = pv.filter(f);
+        return _lvlOn462 ? s0.filter(function (p) { return pivLevelOf(p) >= 0; }) : s0;
+      };
+      const _runOf462 = function (set) {
+        if (!set.length) return 0;
+        let r = 1;
+        const lvLast = pivLevelOf(set[set.length - 1]);
+        for (let k = set.length - 1; k > 0; k--) {
+          const a = set[k - 1], b = set[k];
+          if (!pivSameLevel(a, b) || pivLevelOf(b) !== lvLast) break;
+          if (dir === "down" && b.ZG < a.ZD) r += 1;
+          else if (dir === "up" && b.ZD > a.ZG) r += 1;
+          else break;
+        }
+        return r;
+      };
+      const priorDoneSet = _setOf462(function (p) { return p.pen_end !== undefined && p.pen_end < i; });
+      const priorConfSet = _setOf462(function (p) { return p.pen_start <= i && p.confirmed !== false; });
+      const priorBothSet = _setOf462(function (p) { return p.pen_end !== undefined && p.pen_end < i && p.confirmed !== false; });
+      const chainDoneN = priorDoneSet.length, chainConfN = priorConfSet.length, chainBothN = priorBothSet.length;
+      const priorCntDone = _runOf462(priorDoneSet);
+      const priorCntConf = _runOf462(priorConfSet);
+      const priorCntBoth = _runOf462(priorBothSet);
+      const chainUnconfN = _setOf462(function (p) { return p.pen_start <= i && p.confirmed === false; }).length;
+      /* v1.60.466：段口径确认制的反事实。段中枢若连「构成线段都还没封口」就不该当同级别趋势证据；
+         笔中枢没有线段可依，仍按 confirmed。只算不改，进档靠 window.__chainSegConf。 */
+      const _segConfOf466 = function (p) {
+        if (p && p.kind === "seg") return p.seg_confirmed !== false;
+        return p.confirmed !== false;
+      };
+      const priorSegConfSet = _setOf462(function (p) { return p.pen_start <= i && _segConfOf466(p); });
+      const chainSegConfN = priorSegConfSet.length;
+      const chainSegUnconfN = _setOf462(function (p) { return p.pen_start <= i && !_segConfOf466(p); }).length;
+      const priorCntSegConf = _runOf462(priorSegConfSet);
+      const __CHAIN_DONE = (typeof window !== "undefined" && window.__chainDone === true);
+      const __CHAIN_CONF = (typeof window !== "undefined" && window.__chainConf === true);
+      const __CHAIN_SEGCONF = (typeof window !== "undefined" && window.__chainSegConf === true);
+      const scopeDone = (priorCntDone >= 2 && leaving) ? "趋势背驰" : "盘整背驰";
+      const scopeConf = (priorCntConf >= 2 && leaving) ? "趋势背驰" : "盘整背驰";
+      const scopeSegConf = (priorCntSegConf >= 2 && leaving) ? "趋势背驰" : "盘整背驰";
+      const scopeBoth = (priorCntBoth >= 2 && leaving) ? "趋势背驰" : "盘整背驰";
+      let chainMode = "default";
+      if (__CHAIN_DONE && __CHAIN_CONF) { scope = scopeBoth; chainMode = "done+conf"; }
+      else if (__CHAIN_CONF) { scope = scopeConf; chainMode = "conf"; }
+      else if (__CHAIN_DONE) { scope = scopeDone; chainMode = "done"; }
+      /* 段口径确认制永远最后一道：它比 conf 更严，同开时取更严的那个 */
+      if (__CHAIN_SEGCONF) { scope = scopeSegConf; chainMode = (chainMode === "default" ? "segconf" : chainMode + "+segconf"); }
       pairs.push({
         b_pen: j, c_pen: i, dir: dir,
         type: (dir === "up") ? "top" : "bottom",
         price: round4(dir === "up" ? c.high : c.low),
         date: c.end_date,
+        level_filtered: priorLvlStop === 1,
+        level_break: (priorLvlStop === 1) ? priorLvlKind : null,
+        level_break_first: (priorLvlStop === 1) ? priorLvlFirst : null,
+        main_only_chain: (typeof window === "undefined" || window.__mainOnlyPiv !== false),
         area_b: round4(areaB), area_c: round4(areaC),
         area_ratio: (areaB > 1e-9) ? round4(areaC / areaB) : null,
         side_ok: sideOk, new_extreme: newExtreme, leaving: leaving,
@@ -9832,6 +10676,32 @@ function divergenceOriginal(pens, pivots, hist, dif, dea, close) {
           return "面积只略小于进入段（比值 " + round4(r) + "），「明显小于」不成立，只够作弱背驰";
         })(),
         prior_cnt: priorCache, scope: scope,
+        /* v1.60.459：未来函数体检（不改判决，只披露） */
+        leave_known: leavingKnown, leave_lookahead: !!leaveLookahead,
+        leave_piv_end: knownB ? knownB.pen_end : null, leave_final_end: (lastB && lastB.pen_end !== undefined) ? lastB.pen_end : null,
+        scope_known: (priorCache >= 2 && leavingKnown) ? "趋势背驰" : "盘整背驰",
+        /* v1.60.460：链只用「c 之前已走完」的枢的反事实字段 */
+        prior_cnt_done: priorCntDone, chain_done_n: chainDoneN, scope_done: scopeDone,
+        /* v1.60.461：链里剔掉未确认枢的反事实 */
+        prior_cnt_conf: priorCntConf, chain_conf_n: chainConfN, chain_unconf_n: chainUnconfN, scope_conf: scopeConf,
+        /* v1.60.466：段口径确认制的反事实（段中枢须构成线段已封口） */
+        prior_cnt_segconf: priorCntSegConf, chain_segconf_n: chainSegConfN, chain_seg_unconf_n: chainSegUnconfN, scope_segconf: scopeSegConf, 
+        /* v1.60.462：两开关同开时的交集口径（已走完 ∩ 已确认） */
+        prior_cnt_both: priorCntBoth, chain_both_n: chainBothN, scope_both: scopeBoth, chain_mode: chainMode,
+        prior_cnt_old: priorCacheOld, scope_old: scopeOld,
+        /* v1.60.456：跳读反事实字段（不改判决，只披露） */
+        prior_cnt_jump: priorCacheJump, scope_jump: (priorCacheJump >= 2 && leaving) ? "趋势背驰" : "盘整背驰",
+        jump_try: priorJumpTry === 1, chain_last_up: priorLastUp, chain_n: priorChainN,
+        /* v1.60.457：趋势对的「级别净度」逐对落盘。
+           - chain_end_lv：本级链末端那座枢的级别偏移（null=链被级别过滤成空，0=本级，1=升级）
+           - scope_strict：按原文「趋势背驰须同级别两个同向中枢」严判后的性质。
+             只有「链非空、末端就是本级枢」才允许留成趋势；末端是升级枢（说明链上全是升级枢，
+             run 是在上一级别比出来的）或链退化成空（按枢数计 run）一律按盘整。
+           严判只作反事实与导出列，不改 scope（默认判据一字不动）。 */
+        chain_end_lv: (priorChainN === 0 ? null : (priorLastUp ? 1 : 0)),
+        scope_strict: ((scope === "趋势背驰" && priorChainN > 0 && !priorLastUp) ? "趋势背驰" : "盘整背驰"),
+        /* v1.60.457：链为空时的旧行为（按枢数计 run）——只作 A/B 反事实。 */
+        prior_cnt_pre: priorCachePre, scope_pre: (priorCachePre >= 2 && leaving) ? "趋势背驰" : "盘整背驰",
         signal: (dir === "up" ? "顶背驰" : "底背驰") + "（原文口径）"
       });
       if (ACTIVE_SEG_ORIGINAL) {
@@ -9841,11 +10711,142 @@ function divergenceOriginal(pens, pivots, hist, dif, dea, close) {
     }
   }
   return {
+    switches: _divSwitches464(),
     pairs: pairs,
     scanned: scanned,
     hits: pairs.length,
+    /* v1.60.453：断链统计必须在**全量对**上算。以前报告里的 21,297 是拿页面里那 4,000 对窗口数的，
+       长历史样本（bjlg_30m_deep 707 笔 / icbc_15m_deep）被 PAIR_CAP 截断后，窗口内几乎全是近期对，
+       断链率被放大成「接近一半」。这里把全量口径单独落盘，窗口数与截断标志并列，谁也别拿窗口当总量。 */
+    lf_n: pairs.filter(function (p) { return p.level_filtered; }).length,
+    lf_break_up: pairs.filter(function (p) { return p.level_break === "up"; }).length,
+    lf_break_sub: pairs.filter(function (p) { return p.level_break === "sub"; }).length,
+    /* v1.60.453：断链位置二分——「最近一座就断」会直接把这对压成盘整；「run>=2 之后才断」只截短链长，
+       不改趋势/盘整结论。以前这两类混在一个 21,297 里，读起来像「四成判断被断链废掉了」。 */
+    lf_break_first_n: pairs.filter(function (p) { return p.level_break_first === true; }).length,
+    lf_break_late_n: pairs.filter(function (p) { return p.level_break_first === false; }).length,
+    /* v1.60.454：451 收紧的全量效果（每份样本自己算反事实，不靠第二次 analyze，也不吃 4,000 窗口） */
+    trend_n_old: pairs.filter(function (p) { return p.scope_old === "趋势背驰"; }).length,
+    flip_up_n: pairs.filter(function (p) { return p.scope_old !== "趋势背驰" && p.scope === "趋势背驰"; }).length,
+    flip_down_n: pairs.filter(function (p) { return p.scope_old === "趋势背驰" && p.scope !== "趋势背驰"; }).length,
+    ab_rule: "反事实 = 同一套 v1.60.449 级别判据、但中枢集合不过滤次级别枢(-1)，即 v1.60.450 及之前的链口径",
+    /* v1.60.456：升级枢跳读实验（跳过 lv1、只比两侧 lv0）——有没有收益，用翻转数说话 */
+    trend_n_jump: pairs.filter(function (p) { return p.scope_jump === "趋势背驰"; }).length,
+    flip_up_jump: pairs.filter(function (p) { return p.scope !== "趋势背驰" && p.scope_jump === "趋势背驰"; }).length,
+    flip_down_jump: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.scope_jump !== "趋势背驰"; }).length,
+    jump_try_n: pairs.filter(function (p) { return p.jump_try === true; }).length,
+    chain_last_up_n: pairs.filter(function (p) { return p.chain_last_up === true; }).length,
+    chain_empty_n: pairs.filter(function (p) { return p.chain_n === 0; }).length,
+    trend_chain_empty_n: pairs.filter(function (p) { return p.chain_n === 0 && p.scope === '趋势背驰'; }).length,
+    trend_last_up_n: pairs.filter(function (p) { return p.chain_last_up === true && p.scope === '趋势背驰'; }).length,
+    jump_rule: "跳读 = 本级链只取 lv0（本级）枢、跨过夹在中间的升级枢(lv1)再比区间；与「逐座相邻、遇级差即停」相对照",
+    /* v1.60.457：趋势对的级别净度。趋势背驰按原文要求「同级别两个同向不重叠中枢」，
+       但链末端可能是升级枢（run 在上一级别比出来）或链被级别过滤成空（退化成按枢数计 run）。
+       把这三档分开报，严判反事实单独给数，不改 scope。 */
+    trend_n_clean: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.chain_n > 0 && p.chain_last_up !== true; }).length,
+    trend_n_lvlup: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.chain_last_up === true; }).length,
+    trend_n_degen: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.chain_n === 0; }).length,
+    trend_n_strict: pairs.filter(function (p) { return p.scope_strict === "趋势背驰"; }).length,
+    demote_strict_n: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.scope_strict !== "趋势背驰"; }).length,
+    /* v1.60.457 判据修正的 A/B：链被滤空时旧行为按枢数计 run，这些对里有几对被判成趋势、现改判盘整 */
+    trend_n_pre: pairs.filter(function (p) { return p.scope_pre === "趋势背驰"; }).length,
+    flip_down_empty_n: pairs.filter(function (p) { return p.scope_pre === "趋势背驰" && p.scope !== "趋势背驰"; }).length,
+    flip_up_empty_n: pairs.filter(function (p) { return p.scope_pre !== "趋势背驰" && p.scope === "趋势背驰"; }).length,
+    empty_rule: "v1.60.457 起：本级链被级别过滤成空（前枢全是次级别枢）时不再回落成「按枢数计 run」，直接按 0 计——原文要求同级别中枢，一座本级枢都没有就没有同级别证据，只能算盘整。旧行为（prior.length）留作 scope_pre 反事实",
+    level_purity: {
+      trend_all: pairs.filter(function (p) { return p.scope === "趋势背驰"; }).length,
+      trend_main: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.chain_n > 0 && p.chain_last_up !== true; }).length,
+      trend_upgraded: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.chain_last_up === true; }).length,
+      trend_degenerated: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.chain_n === 0; }).length,
+      trend_strict: pairs.filter(function (p) { return p.scope_strict === "趋势背驰"; }).length,
+      demoted: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.scope_strict !== "趋势背驰"; }).length,
+      rule: "级别净度 = 趋势背驰按其本级链末端中枢的级别拆成三档：main（链非空且末端为本级枢，比较真发生在本级）/ upgraded（末端为升级枢，整条链都是升级枢，run 在上一级别比出来）/ degenerated（链被级别过滤成空）。degenerated 自 v1.60.457 起已被判据改判为盘整，该档现恒为 0，仅作对照；strict 也只认 main 档"
+    },
+    lf_rule: "跨级别断链 = 本级趋势链上相邻两座中枢级别不同（升级枢 upgraded 或 level_offset 不同）；v1.60.451 起次级别枢(-1)不进链，故 lf_break_sub 正常应近 0",
     double_n: pairs.filter(function (p) { return p.grade === "double"; }).length,
     trend_n: pairs.filter(function (p) { return p.scope === "趋势背驰"; }).length,
+    /* v1.60.461：趋势对的两个同向中枢必须已走完（confirmed !== false）的反事实 */
+    chain_conf: (function () {
+      const pairs_total_n3 = pairs.length;
+      return {
+        pairs_total_n: pairs_total_n3,
+        pairs_with_unconf_n: pairs.filter(function (p) { return (p.chain_unconf_n || 0) > 0; }).length,
+        trend_n: pairs.filter(function (p) { return p.scope === "趋势背驰"; }).length,
+        trend_n_conf: pairs.filter(function (p) { return p.scope_conf === "趋势背驰"; }).length,
+        flip_down_n: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.scope_conf !== "趋势背驰"; }).length,
+        flip_up_n: pairs.filter(function (p) { return p.scope !== "趋势背驰" && p.scope_conf === "趋势背驰"; }).length,
+        adopted: false,
+        switch_name: "__chainConf",
+        rule: "原文 a+A+b+B+c 的中枢是走完的结构；链里剔掉 confirmed === false 的未确认枢后再数同向中枢数。实测趋势 168602→171179（降 2292 / 升 4869），双向翻，非单向收紧 → 只披露不改默认"
+      };
+    })(),
+    /* v1.60.466：段口径确认制的反事实汇总。段中枢的 confirmed 只查「笔走完」，但中枢的构成单位是线段，
+       线段要等下一段出来才封口。这里按「构成线段全部封口」再数一次同向中枢。 */
+    chain_segconf: (function () {
+      return {
+        pairs_total_n: pairs.length,
+        trend_n: pairs.filter(function (p) { return p.scope === "趋势背驰"; }).length,
+        trend_n_segconf: pairs.filter(function (p) { return p.scope_segconf === "趋势背驰"; }).length,
+        flip_down_n: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.scope_segconf !== "趋势背驰"; }).length,
+        flip_up_n: pairs.filter(function (p) { return p.scope !== "趋势背驰" && p.scope_segconf === "趋势背驰"; }).length,
+        pairs_with_seg_unconf_n: pairs.filter(function (p) { return (p.chain_seg_unconf_n || 0) > 0; }).length,
+        adopted: false,
+        switch_name: "__chainSegConf",
+        rule: "段中枢的构成单位是线段，线段未封口（末段仍在走）就不能当同级别趋势证据；笔中枢无线段可依仍按 confirmed。只做反事实，默认关闭"
+      };
+    })(),
+    /* v1.60.462：两开关同开时的交集口径（已走完 ∩ 已确认）。历史上两者同时打开，conf 会静默覆盖 done，
+       交集口径从没被算过；这里把它算出来并给出明确优先级 both > conf > done > default。 */
+    chain_both: (function () {
+      return {
+        pairs_total_n: pairs.length,
+        trend_n: pairs.filter(function (p) { return p.scope === "趋势背驰"; }).length,
+        trend_n_both: pairs.filter(function (p) { return p.scope_both === "趋势背驰"; }).length,
+        flip_down_n: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.scope_both !== "趋势背驰"; }).length,
+        flip_up_n: pairs.filter(function (p) { return p.scope !== "趋势背驰" && p.scope_both === "趋势背驰"; }).length,
+        chain_empty_n: pairs.filter(function (p) { return (p.chain_both_n || 0) === 0; }).length,
+        adopted: false,
+        switch_name: "__chainDone + __chainConf",
+        precedence: "both(两开关同开) > conf > done > default",
+        rule: "两个开关同时打开时不再让后赋值的 conf 覆盖 done，而是取「pen_end < c 且 confirmed !== false」的交集重数 run"
+      };
+    })(),
+    /* v1.60.460：链只用「c 之前已走完」的枢的反事实（与 v1.60.459 的离开判定同源，两半一起量） */
+    chain_done: (function () {
+      return {
+        pairs_total_n: pairs.length,
+        forming_n: pairs.filter(function (p) { return p.leave_lookahead; }).length,
+        chain_empty_n: pairs.filter(function (p) { return (p.chain_done_n || 0) === 0; }).length,
+        trend_n: pairs.filter(function (p) { return p.scope === "趋势背驰"; }).length,
+        trend_n_done: pairs.filter(function (p) { return p.scope_done === "趋势背驰"; }).length,
+        flip_down_n: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.scope_done !== "趋势背驰"; }).length,
+        flip_up_n: pairs.filter(function (p) { return p.scope !== "趋势背驰" && p.scope_done === "趋势背驰"; }).length,
+        adopted: false,
+        rule: "中枢链只用「c 之前已走完」的枢（pen_end < c），把 c 所在、仍在延伸的那座枢排掉；本口径先算不改，看判决翻不翻"
+      };
+    })(),
+    /* v1.60.459：离开判定的未来函数体检（不改默认判决，只披露）
+       判「c 离开中枢 B」用的是 pv[ci-1] 的**最终** ZG/ZD，含 c 之后才延伸进来的段；对历史对等于未来数据。
+       prevOf[i] 是「c 之前已走完的最后一座枢」（pen_end < c），用它重算即「当时已知」口径。
+       实测 130 份：全量 404,489 对中 327,138 对（80.9%）用了延伸枢，趋势 118,512；换口径后
+       趋势→盘整仅 42 对、盘整→趋势 0 对 —— 因为「离开」的实质是价格越界，越界对前一座枢同样成立。
+       结论：不构成判据问题，只做披露，不改默认。 */
+    leave_lookahead: (function () {
+      const pairs_total_n = pairs.length;
+      const lookahead_n = pairs.filter(function (p) { return p.leave_lookahead; }).length;
+      const trend_lookahead_n = pairs.filter(function (p) { return p.leave_lookahead && p.scope === "趋势背驰"; }).length;
+      const trend_n_n = pairs.filter(function (p) { return p.scope === "趋势背驰"; }).length;
+      const trend_n_known_n = pairs.filter(function (p) { return p.scope_known === "趋势背驰"; }).length;
+      return {
+        pairs_total_n: pairs_total_n, lookahead_n: lookahead_n,
+        lookahead_pct: pairs_total_n ? Math.round(lookahead_n / pairs_total_n * 1000) / 10 : 0,
+        trend_lookahead_n: trend_lookahead_n, trend_n: trend_n_n, trend_n_known: trend_n_known_n,
+        flip_down_n: pairs.filter(function (p) { return p.scope === "趋势背驰" && p.scope_known !== "趋势背驰"; }).length,
+        flip_up_n: pairs.filter(function (p) { return p.scope !== "趋势背驰" && p.scope_known === "趋势背驰"; }).length,
+        adopted: false,
+        rule: "离开判定不得用 c 之后才延伸出来的中枢区间；本口径只披露不改默认——实测换口径仅降 42 对（占趋势 0.02%）、零升格，说明这条不影响判决，列为「已体检、无判据影响」"
+      };
+    })(),
     threshold: "none（按原文「满足其一即可」，不使用面积阈值；两个都满足记 double）",
     rule: "原文 L2284-2286：黄白线回抽 0 轴后再次不创新低/新高，或柱子面积明显小于前段，满足其一即为背驰信号，两者都满足更标准；本口径只用实测面积，不按 ×2 外推",
     caliber: "原文口径（OR 判据）；divergence 主口径（0.7 阈值 + 四道同侧门）保持不变，两者并列"
@@ -10552,6 +11553,1280 @@ function annotateCandDates(cands, pens, klines, segs) {
   }
 }
 
+/* v1.60.374 吸收 chanlun-trading-system 的输出契约：
+   不改任何结构判定，只把已有结论翻译成可审计字段。
+   原则：能由已有字段直接推出的才写；推不出的显式标 partial/na，不造数。 */
+function buildSkillContract(ctx) {
+  const caliber = ctx.caliber || {};
+  const struct = ctx.struct || {};
+  const pens = ctx.pens || [];
+  const segments = ctx.segments || [];
+  const pivots = ctx.pivots || [];
+  const cands = ctx.cands || [];
+  const lowers = ctx.lowers || [];
+  const divs = ctx.divCands || [];
+  const level = ctx.level || "";
+  const mode = (caliber.pivot_strict && caliber.segment_strict) ? "original_definition"
+    : (caliber.pivot_basis === "pen_proxy" ? "swing_proxy" : "segment_proxy");
+  const lastPen = pens.length ? pens[pens.length - 1] : null;
+  let completeness = 0;
+  if (pens.length) completeness += 25;
+  if (segments.length >= 3) completeness += 20;
+  if (pivots.length) completeness += 20;
+  if (ctx.fractals && ctx.fractals.length) completeness += 15;
+  if (ctx.pro && ctx.pro.length) completeness += 10;
+  if (lastPen && lastPen.confirmed !== false) completeness += 10;
+  const grade = completeness >= 90 ? "完整" : (completeness >= 70 ? "基本完整" : (completeness >= 50 ? "部分" : "不足"));
+  const losses = [];
+  if (caliber.segment_basis) losses.push("线段=" + caliber.segment_basis);
+  if (caliber.pivot_basis) losses.push("中枢单位=" + caliber.pivot_basis);
+  if (!caliber.pivot_strict) losses.push("中枢未递归到次级别走势类型");
+  if (!lowers.length) losses.push("无次级别数据，触发条件只能待确认");
+  if (lastPen && lastPen.confirmed === false) losses.push("末笔未确认");
+  const approximationLoss = losses.join("；") || "无显式近似";
+  const hasLower = lowers.length > 0;
+  const lowerLabel = hasLower ? lowers[0].label : null;
+  const livePriced = cands.filter(function (c) {
+    return c.price !== null && c.price !== undefined && c.is_current !== false &&
+      !c.stale_from_current && !c.stale_kind && !/观察/.test(String(c.type || ""));
+  });
+  const gates = {
+    level_gate: hasLower ? "pass" : "partial",
+    structure_gate: (pens.length && segments.length && pivots.length) ? "pass" : "fail",
+    type_gate: (struct.trend && struct.position) ? "pass" : "fail",
+    comparison_gate: divs.length ? "pass" : "na",
+    buy_sell_gate: livePriced.length ? "pass" : (cands.length ? "partial" : "na"),
+    trigger_gate: cands.some(function (c) { return c.lower_evidence && c.lower_evidence.passed; })
+      ? "pass" : (hasLower ? "fail" : "partial"),
+    risk_gate: cands.length ? (cands.every(function (c) { return c.fail_px !== null && c.fail_px !== undefined; }) ? "pass" : "partial") : "na",
+    downgrade_gate: "pass"
+  };
+  const state = struct.trend_state === "breakout" ? "center_breakout"
+    : (struct.mid_yin ? "transition_zhongyin"
+      : (struct.trend_state || "center_oscillation"));
+  const contract = {
+    version: "1.0",
+    definition_mode: mode,
+    strict_label: (mode === "original_definition" && gates.level_gate === "pass" && gates.trigger_gate === "pass")
+      ? "strict_chanlun" : "structure_proxy",
+    structure_completeness: completeness,
+    structure_completeness_label: grade,
+    structure_completeness_note: "包含/分型/笔/线段/中枢/末笔确认六项加权；缺项按 0 计，不补分",
+    approximation_loss: approximationLoss,
+    trade_level: level || null,
+    confirm_level: lowerLabel,
+    trigger_level: lowerLabel,
+    current_state: state,
+    gates: gates,
+    gate_note: "pass=引擎已有直接证据；partial=字段在但证据不足；na=本次没有该类信号；fail=缺必需字段",
+    rule_source: "chanlun-trading-system / strict-original-system.md"
+  };
+  cands.forEach(function (c) {
+    const type = String(c.type || "");
+    c.definition_mode = contract.definition_mode;
+    c.structure_completeness = contract.structure_completeness;
+    c.approximation_loss = contract.approximation_loss;
+    c.trade_level = contract.trade_level;
+    c.confirm_level = contract.confirm_level;
+    c.trigger_level = contract.trigger_level;
+    c.current_state = contract.current_state;
+    c.center_id = (c.anchor_pivot_idx === null || c.anchor_pivot_idx === undefined) ? null : c.anchor_pivot_idx;
+    c.zg = (c.anchor_zg === null || c.anchor_zg === undefined) ? null : c.anchor_zg;
+    c.zd = (c.anchor_zd === null || c.anchor_zd === undefined) ? null : c.anchor_zd;
+    c.gg = (c.anchor_gg === null || c.anchor_gg === undefined) ? null : c.anchor_gg;
+    c.dd = (c.anchor_dd === null || c.anchor_dd === undefined) ? null : c.anchor_dd;
+    c.invalidation = (c.fail_px === null || c.fail_px === undefined) ? null : c.fail_px;
+    c.invalidation_note = c.fail_note || c.fail_src || null;
+    c.action = (c.is_current === false || c.stale_from_current || c.stale_kind === "invalidated" || c.bsp_state === "invalidated"
+      || c.bsp_state_original === "invalidated" || c.bsp_state_original === "invalidated_lower")
+      ? "reject"
+      : (c.actionability === "tradeable" ? (/卖/.test(type) ? "sell_exit" : "buy_probe") : "observe");
+    c.action_label = ({ wait: "等待", observe: "观察", buy_probe: "试探买", buy_confirmed: "确认买",
+      hold: "持有", reduce: "减仓", sell_exit: "卖出", rebuy: "回补", reject: "已失效/非当下" })[c.action] || c.action;
+    c.next_observation = (c.is_current === false ? "已非当下，仅供复盘；" : "") + (function () {
+      const fp = (c.fail_px === null || c.fail_px === undefined) ? null : Math.round(c.fail_px * 100) / 100;
+      const zt = (c.anchor_zg === null || c.anchor_zg === undefined) ? null : Math.round(c.anchor_zg * 100) / 100;
+      const zd = (c.anchor_zd === null || c.anchor_zd === undefined) ? null : Math.round(c.anchor_zd * 100) / 100;
+      if (/三买/.test(type)) return "下一观察：回抽低点是否不破 ZG " + (zt === null ? "—" : zt) + " 且次级别转向上；收回 ZG 即三买作废" + (fp === null ? "" : "（失效位 " + fp + "）");
+      if (/三卖/.test(type)) return "下一观察：反抽高点是否不破 ZD " + (zd === null ? "—" : zd) + " 且次级别转向下；收回 ZD 即三卖作废" + (fp === null ? "" : "（失效位 " + fp + "）");
+      if (/二买/.test(type)) return "下一观察：回调是否不破一买低点且次级别出底分型；跌破失效位即二买结构被破坏" + (fp === null ? "" : "（失效位 " + fp + "）");
+      if (/二卖/.test(type)) return "下一观察：反弹是否不破一卖高点且次级别出顶分型；升破失效位即二卖结构被破坏" + (fp === null ? "" : "（失效位 " + fp + "）");
+      if (/一买/.test(type)) return "下一观察：次级别是否出底背驰+底分型；跌破失效位即一买作废" + (fp === null ? "" : "（失效位 " + fp + "）");
+      if (/一卖/.test(type)) return "下一观察：次级别是否出顶背驰+顶分型；升破失效位即一卖作废" + (fp === null ? "" : "（失效位 " + fp + "）");
+      return "下一观察：次级别是否给出同向背驰/分型" + (fp === null ? "" : "；失效位 " + fp);
+    })();
+  });
+  return contract;
+}
+
+/* v1.60.386：中枢粒度体检。
+   4 条原文例子里有 3 条对不上，根因不是买卖点公式，而是中枢粒度：段中枢把整段横盘吞成一座大中枢，
+   离开/回试就被判在更早的中枢上，买卖点定位整体前移。
+   这里对每座段中枢给出可核对的三个数：跨多少笔、含几座内部笔中枢、中枢区间宽度占价格的比例。
+   「跨度≥12 笔」或「内部含≥2 座笔中枢」标记为跨度过大（grand），页面与候选据此提示「定位可能前移」。 */
+/* v1.60.387：双口径定位对照。
+   主口径 = 段中枢的沿（ZD/ZG）；子口径 = 同一座段中枢「箱内最后一小座笔中枢」的沿。
+   段中枢是聚合箱（v1.60.386 实测 79% 内嵌≥3 座笔中枢），用大箱的沿判三买三卖，
+   等于拿整段横盘的上沿去卡最后一次小盘整的突破，触发点会挪位。
+   这里不改判据，只把两种沿并排算出来：沿价差趋势(%)、子箱日期、以及「按子沿判定触发点会往哪边挪」。 */
+function dualLocateOf(klines, pivotsSeg, pens, cands, cfg) {
+  const out = { checked_n: 0, with_sub_n: 0, moved_n: 0, same_n: 0, items: [] };
+  const ps = pens || [], ks = klines || [];
+  const cList = (cands || []).filter(function (c) { return c && typeof c === "object"; });
+  for (let i = 0; i < cList.length; i++) {
+    const c = cList[i];
+    if (c.anchor_pivot_kind !== "seg" || !(c.pivot_idx >= 0)) continue;
+    const z = (pivotsSeg || [])[c.pivot_idx];
+    if (!z) continue;
+    out.checked_n += 1;
+    const a = Math.max(0, z.pen_start | 0), b = Math.min(ps.length - 1, z.pen_end | 0);
+    let inner = [];
+    if (b - a + 1 >= 3) { try { inner = buildPivots(ps.slice(a, b + 1)); } catch (e) { inner = []; } }
+    if (!inner.length) { continue; }
+    const sub = inner[inner.length - 1];
+    const isSell = c.dir === "空" || /卖/.test(c.type || "");
+    const mainEdge = isSell ? z.ZD : z.ZG;
+    const subEdge = isSell ? sub.ZD : sub.ZG;
+    if (!(mainEdge > 0) || !(subEdge > 0)) continue;
+    /* edge_diff：子沿相对主沿的价差(%)。买入方向子沿更高=更严=触发更晚；卖出方向子沿更高=更宽=触发更早。
+       注意 pen 对象字段是 start_date/end_date，不是 date。 */
+    const edgeDiff = (subEdge - mainEdge) / mainEdge * 100;
+    const subStart = (ps[Math.max(0, (sub.pen_start | 0))] || {}).start_date || null;
+    const subEnd = (ps[Math.min(ps.length - 1, (sub.pen_end | 0))] || {}).end_date || null;
+    let move = "same";
+    if (Math.abs(edgeDiff) > 3) {
+      if (!isSell) move = edgeDiff > 0 ? "later" : "earlier";
+      else move = edgeDiff > 0 ? "earlier" : "later";
+    }
+    out.with_sub_n += 1;
+    if (move === "same") out.same_n += 1; else out.moved_n += 1;
+    out.items.push({ type: c.type, dir: c.dir, date: c.date, price: c.price,
+      pivot_idx: c.pivot_idx, main_edge: round4(mainEdge), sub_edge: round4(subEdge),
+      edge_diff_pct: round4(edgeDiff), sub_start: subStart, sub_end: subEnd,
+      sub_zg: round4(sub.ZG), sub_zd: round4(sub.ZD), inner_n: inner.length,
+      move: move,
+      judge: move === "same" ? "双口径沿差≤3%，定位一致"
+        : ("按子沿(" + round4(subEdge) + ")判定，触发会更" + (move === "later" ? "晚" : "早") +
+           " " + Math.abs(round4(edgeDiff)) + "%（主沿 " + round4(mainEdge) + "）") });
+    /* 回写到候选，候选卡直接显示，避免用户再对照两张表 */
+    c.sub_edge_check = { main_edge: round4(mainEdge), sub_edge: round4(subEdge),
+      edge_diff_pct: round4(edgeDiff), move: move, sub_start: subStart, sub_end: subEnd,
+      judge: move === "same" ? "沿差≤3%，定位一致"
+        : ("子沿 " + round4(subEdge) + "，比主沿" + (edgeDiff > 0 ? "高" : "低") +
+           " " + Math.abs(round4(edgeDiff)) + "%，按子沿触发会更" + (move === "later" ? "晚" : "早")) };
+  }
+  out.rule = "主口径=段中枢沿，子口径=箱内最后一小座笔中枢沿；|沿差|≤3% 视为一致，否则提示触发点挪位方向";
+  out.same_n = out.same_n; return out;
+}
+
+/* v1.60.388：原文单位复核——三买/三卖用「笔中枢」作中枢单位（笔≈次级别走势类型的近似），
+   判据照第 18 课 L1548：向上离开中枢后回抽不跌破 ZG = 三买；向下离开后回抽不升破 ZD = 三卖。
+   两处口径修正（都是原文写法、也是参考文档例子写的那一天）：
+   ① 离开段不要求「在枢后另起一笔」，枢内最后一笔冲出沿就算离开（招行 2025-05-15 那笔就是）；
+   ② 事件日期锚在**回抽笔的极值日**（例子 2025-05-30 @39.39 就是极值那天），不是笔确认完成日。
+   只用本级别笔作次级别近似，不做次级别联立；与主口径候选并列，不替换。 */
+function penBspScanOf(pens) {
+  /* v1.60.391 失败样本回溯：旧版「首次离开即判、判完 break」只记成功，fail_n 恒 0，误报率无从估计。
+     现在按原文第 18 课做三件事：
+     ① 同一座中枢允许多次「离开—回抽」尝试（原文允许走后重新给出），逐次记 attempt，失败不再直接放弃；
+     ② 每次尝试都落一条事件，成立/不成立都进 items，失败样本不再被吞；
+     ③ 成立之后继续回溯：成立后 20 笔内若有一笔低点跌回 ZG 之内（三买）/高点升回 ZD 之内（三卖），记 later_fail，
+        这就是「当时判成立、后来被打回」的真实误报量。 */
+  const out = { pivots_n: 0, buy3_n: 0, sell3_n: 0, fail_n: 0, retry_n: 0, later_fail_n: 0,
+    attempts_n: 0, hit_rate: null, items: [] };
+  if (!pens || pens.length < 5) { out.rule = "笔不足，无法扫描"; return out; }
+  let pv = [];
+  try { pv = buildPivots(pens); } catch (e) { pv = []; }
+  out.pivots_n = pv.length;
+  const MAX_ATTEMPT = 3, LOOK = 20;
+  for (let i = 0; i < pv.length; i++) {
+    const z = pv[i];
+    let k = z.pen_end, attempt = 0;
+    while (k < pens.length && attempt < MAX_ATTEMPT) {
+      const p = pens[k];
+      const hi = Math.max(p.start_price, p.end_price, p.high != null ? p.high : p.start_price);
+      const lo = Math.min(p.start_price, p.end_price, p.low != null ? p.low : p.start_price);
+      if (hi > z.ZG && (k + 1) < pens.length && pens[k + 1].dir === "down") {
+        const r = pens[k + 1];
+        const rl = Math.min(r.start_price, r.end_price, r.low != null ? r.low : r.start_price);
+        const lowAtEnd = rl === r.end_price;
+        const hit = rl > z.ZG;
+        attempt += 1;
+        out.attempts_n += 1;
+        if (hit) out.buy3_n += 1; else { out.fail_n += 1; if (attempt > 1) out.retry_n += 1; }
+        const it = { kind: hit ? "三买" : "三买失败", ok: hit, side: "buy", attempt: attempt,
+          pivot: z.start_date + "~" + z.end_date,
+          ZG: round4(z.ZG), ZD: round4(z.ZD), leave_date: p.end_date, leave_high: round4(hi),
+          date: lowAtEnd ? r.end_date : r.start_date, price: round4(rl),
+          gap_pct: round4((rl - z.ZG) / z.ZG * 100),
+          note: hit ? "回抽低点 " + round4(rl) + " 未跌破 ZG " + round4(z.ZG) + "（高 " + round4((rl - z.ZG) / z.ZG * 100) + "%），三买成立"
+                     : "回抽低点 " + round4(rl) + " 已跌破 ZG " + round4(z.ZG) + "，三买不成立（第 " + attempt + " 次尝试）" };
+        if (hit) {
+          let back = null;
+          const stop = Math.min(pens.length - 1, (k + 1) + LOOK);
+          for (let t = (k + 1) + 1; t <= stop; t++) {
+            const q = pens[t];
+            const ql = Math.min(q.start_price, q.end_price, q.low != null ? q.low : q.start_price);
+            if (ql < z.ZG) { back = { date: q.start_price != q.end_price && ql === q.end_price ? q.end_date : q.start_date, low: round4(ql) }; break; }
+          }
+          it.later_fail = !!back;
+          if (back) { out.later_fail_n += 1; it.later_date = back.date; it.later_low = back.low;
+            it.note += "；成立后 " + LOOK + " 笔内于 " + back.date + " 跌回 ZG 之下（" + back.low + "），按失效记"; }
+        }
+        out.items.push(it);
+        if (hit) break;
+        k = (k + 1) + 1;   /* 失败后再给一次：从回抽笔之后继续找下一次冲出 */
+        continue;
+      }
+      if (lo < z.ZD && (k + 1) < pens.length && pens[k + 1].dir === "up") {
+        const r = pens[k + 1];
+        const rh = Math.max(r.start_price, r.end_price, r.high != null ? r.high : r.end_price);
+        const highAtEnd = rh === r.end_price;
+        const hit = rh < z.ZD;
+        attempt += 1;
+        out.attempts_n += 1;
+        if (hit) out.sell3_n += 1; else { out.fail_n += 1; if (attempt > 1) out.retry_n += 1; }
+        const it = { kind: hit ? "三卖" : "三卖失败", ok: hit, side: "sell", attempt: attempt,
+          pivot: z.start_date + "~" + z.end_date,
+          ZG: round4(z.ZG), ZD: round4(z.ZD), leave_date: p.end_date, leave_low: round4(lo),
+          date: highAtEnd ? r.end_date : r.start_date, price: round4(rh),
+          gap_pct: round4((rh - z.ZD) / z.ZD * 100),
+          note: hit ? "反抽高点 " + round4(rh) + " 未升破 ZD " + round4(z.ZD) + "，三卖成立"
+                     : "反抽高点 " + round4(rh) + " 已升破 ZD " + round4(z.ZD) + "，三卖不成立（第 " + attempt + " 次尝试）" };
+        if (hit) {
+          let back = null;
+          const stop = Math.min(pens.length - 1, (k + 1) + LOOK);
+          for (let t = (k + 1) + 1; t <= stop; t++) {
+            const q = pens[t];
+            const qh = Math.max(q.start_price, q.end_price, q.high != null ? q.high : q.end_price);
+            if (qh > z.ZD) { back = { date: q.start_price != q.end_price && qh === q.end_price ? q.end_date : q.start_date, high: round4(qh) }; break; }
+          }
+          it.later_fail = !!back;
+          if (back) { out.later_fail_n += 1; it.later_date = back.date; it.later_high = back.high;
+            it.note += "；成立后 " + LOOK + " 笔内于 " + back.date + " 升回 ZD 之上（" + back.high + "），按失效记"; }
+        }
+        out.items.push(it);
+        if (hit) break;
+        k = (k + 1) + 1;
+        continue;
+      }
+      k += 1;
+    }
+  }
+  out.hit_rate = out.attempts_n > 0 ? round4((out.buy3_n + out.sell3_n) / out.attempts_n * 100) : null;
+  out.later_fail_rate = (out.buy3_n + out.sell3_n) > 0 ? round4(out.later_fail_n / (out.buy3_n + out.sell3_n) * 100) : null;
+  out.items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  out.recent = out.items.slice(0, 6);
+  out.rule = "单位=笔中枢（次级别走势类型近似）；离开=枢内或枢后有一笔冲出沿；回抽不破沿成立；"
+    + "失败后再给一次（每枢最多 " + MAX_ATTEMPT + " 次）；成立后 " + LOOK + " 笔内跌回中枢记 later_fail（真实误报量）";
+  return out;
+}
+
+/* v1.60.392：没有次级别数据时的「严格中枢」降级口径。
+   原文第 17/20 课要求本级别中枢由「连续三个次级别走势类型重叠」构成；30 分钟级别的次级别
+   是 5 分钟走势类型。5 分钟数据拿不到时，旧版直接判「不可用」，页面只剩一个按钮。
+   这里给一套明确标注的降级：用**本级别的笔**当次级别走势类型的近似（笔是同一级别内最小的
+   走势类型），算出中枢与段中枢逐座对照。可用、但必须写明「这不是真次级别」，不得冒充严格口径。 */
+function buildSelfPivotFallbackAudit(pens, approxPivots) {
+  const empty = { available: false, degraded: true, unit_basis: "pen_self", reason: null,
+    pivots_n: 0, approx_n: (approxPivots || []).length, matched_n: 0, strict_only_n: 0,
+    approx_only_n: 0, match_rate: null, pivots: [], note: "" };
+  if (!pens || pens.length < 5) {
+    return Object.assign({}, empty, { reason: "not_enough_pens", note: "本级别笔不足 5 笔，连降级口径也构不出中枢" });
+  }
+  let pv = [];
+  try { pv = buildPivots(pens); } catch (e) { pv = []; }
+  if (!pv.length) {
+    return Object.assign({}, empty, { reason: "no_pen_pivot", note: "本级别笔构不出中枢" });
+  }
+  const a = approxPivots || [];
+  const midOf = z => (z.ZG + z.ZD) / 2;
+  const overlap = (x, y) => (x.start_date <= y.end_date && y.start_date <= x.end_date);
+  /* v1.60.393：判据换成原文定义的「重叠区间」，不再拿中点差 3% 这种经验阈值当主口径。
+     chan-core-concepts.md:162 写明中枢关键位 ZD/ZG 以重叠区间为准，所以这里量的是
+     笔中枢区间与段中枢区间的交集 / 并集（0~100%），中点差只作辅助。 */
+  const list = pv.map(function (z) {
+    let m = null;
+    for (let i = 0; i < a.length; i++) {
+      const t = a[i];
+      if (!overlap(z, t)) continue;
+      const d = Math.abs(midOf(z) - midOf(t)) / Math.max(1e-9, midOf(t)) * 100;
+      if (!m || d < m.diff_pct) m = { idx: i, t: t, pivot: t.start_date + "~" + t.end_date, diff_pct: d };
+    }
+    const row = { start_date: z.start_date, end_date: z.end_date, ZG: round4(z.ZG), ZD: round4(z.ZD),
+      count: z.count, matched_seg: m ? m.pivot : null, diff_pct: m ? round4(m.diff_pct) : null,
+      ov_ratio: null, rel: null, width_ratio: null, seg_count: m ? (m.t.count || null) : null,
+      same_edge: false, same_box: false };
+    if (m) {
+      const t = m.t;
+      const inter = Math.max(0, Math.min(z.ZG, t.ZG) - Math.max(z.ZD, t.ZD));
+      const uni = Math.max(z.ZG, t.ZG) - Math.min(z.ZD, t.ZD);
+      row.ov_ratio = uni > 0 ? round4(inter / uni * 100) : 0;
+      row.width_ratio = (t.ZG - t.ZD) > 0 ? Math.round((z.ZG - z.ZD) / (t.ZG - t.ZD) * 1000) / 10 : null;
+      row.rel = (z.ZD >= t.ZD - 1e-9 && z.ZG <= t.ZG + 1e-9) ? "inner"
+        : (z.ZD > t.ZG + 1e-9 ? "above" : (z.ZG < t.ZD - 1e-9 ? "below" : "partial"));
+      row.same_edge = m.diff_pct <= 3;
+      row.same_box = row.ov_ratio >= 50;
+    }
+    return row;
+  });
+  const matched = list.filter(z => z.matched_seg);
+  const med = arr => { if (!arr.length) return null; const s = arr.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const cnt = k => matched.filter(z => z.rel === k).length;
+  const same = list.filter(z => z.same_edge).length;
+  const sameBox = list.filter(z => z.same_box).length;
+  const segCnt = matched.filter(z => z.seg_count).map(z => z.seg_count);
+  /* 长延伸的段中枢（≥9 段已升级）最容易出现箱体滞后：全段重叠区间被早期高价/低价拉走 */
+  const extMatched = matched.filter(z => z.seg_count && z.seg_count >= 9);
+  const extLag = extMatched.filter(z => !z.same_box).length;
+  return { available: true, degraded: true, unit_basis: "pen_self", reason: null,
+    pivots_n: pv.length, approx_n: a.length, matched_n: matched.length,
+    strict_only_n: pv.length - matched.length, approx_only_n: Math.max(0, a.length - sameBox),
+    match_rate: pv.length ? Math.round(matched.length / pv.length * 1000) / 10 : null,
+    /* 原文口径的重叠度量 */
+    ov_median: med(matched.map(z => z.ov_ratio)),
+    width_ratio_median: med(matched.map(z => z.width_ratio).filter(v => v != null)),
+    same_box_n: sameBox, same_box_rate: matched.length ? round4(sameBox / matched.length * 100) : null,
+    rel_inner_n: cnt("inner"), rel_partial_n: cnt("partial"),
+    rel_above_n: cnt("above"), rel_below_n: cnt("below"),
+    ext_matched_n: extMatched.length, ext_lag_n: extLag,
+    seg_count_median: med(segCnt),
+    pivots: list,
+    note: "降级口径：单位=本级别笔（同一级别内最小走势类型的近似），不是原文要的次级别走势类型；"
+      + "判据为原文的重叠区间（笔箱∩段箱 / 笔箱∪段箱），要真严格必须补次级别（30 分钟补 5 分钟、日线补 30 分钟）" };
+}
+
+/* v1.60.394：段中枢关键位的时效。v393 只数出「零重叠座数」，没量化「偏多少」。
+   这里逐座算 ZG/ZD 距最新现价的百分比、以及中枢形成结束时与现在的价位位置是否翻转，
+   用来回答「段中枢的 ZG/ZD 还能不能当买卖点基准」。
+   原文依据：第 17/20 课的中枢关键位指的是该中枢有效期间的区间；离开该期间后价格回到
+   别处就不该再拿旧 ZG/ZD 当当下压力/支撑（防狼术也是「先看当下位置」）。 */
+function segKeyLagAuditOf(klines, pivotsSeg) {
+  const empty = { available: false, reason: null, pivots_n: 0, last_close: null, last_date: null,
+    latest: null, median_abs_gap: null, median_abs_gap_prev: null,
+    pos_keep_n: 0, pos_flip_n: 0, beyond5_n: 0, rows: [], note: "" };
+  if (!klines || !klines.length || !pivotsSeg || !pivotsSeg.length) {
+    return Object.assign({}, empty, { reason: "no_data", note: "没有 K 线或没有段中枢" });
+  }
+  const lastClose = klines[klines.length - 1].close;
+  const lastDate = klines[klines.length - 1].date;
+  const posOf = function (c, s) {
+    if (c > s.ZG) return "above";
+    if (c < s.ZD) return "below";
+    return "inside";
+  };
+  const rows = [];
+  for (let i = 0; i < pivotsSeg.length; i++) {
+    const s = pivotsSeg[i];
+    if (!isFinite(s.ZG) || !isFinite(s.ZD) || s.ZG <= s.ZD) continue;
+    let idx = -1;
+    for (let k = 0; k < klines.length; k++) { if (cmpDateTime(dtKey(klines[k].date), dtKey(s.end_date)) >= 0) { idx = k; break; } }
+    if (idx < 0) idx = klines.length - 1;
+    const endClose = klines[idx].close;
+    const zg = Math.round((s.ZG - lastClose) / lastClose * 1000) / 10;
+    const zd = Math.round((s.ZD - lastClose) / lastClose * 1000) / 10;
+    const posEnd = posOf(endClose, s), posNow = posOf(lastClose, s);
+    const gap = Math.min(Math.abs(zg), Math.abs(zd));
+    rows.push({ start_date: s.start_date, end_date: s.end_date, count: s.count || null, ZG: round4(s.ZG), ZD: round4(s.ZD),
+      zg_gap_pct: zg, zd_gap_pct: zd, pos_end: posEnd, pos_now: posNow,
+      bars_since: klines.length - 1 - idx, end_close: round4(endClose),
+      flipped: posEnd !== posNow,
+      beyond5: posNow !== "inside" && gap > 5 });
+  }
+  if (!rows.length) return Object.assign({}, empty, { reason: "no_valid_pivot", note: "段中枢区间无效（ZG<=ZD）" });
+  const med = arr => { if (!arr.length) return null; const s = arr.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const latest = rows[rows.length - 1];
+  const prev = rows.slice(0, rows.length - 1);
+  return { available: true, reason: null, pivots_n: rows.length, last_close: round4(lastClose), last_date: lastDate,
+    latest: Object.assign({}, latest, { gap_median: Math.round(Math.min(Math.abs(latest.zg_gap_pct), Math.abs(latest.zd_gap_pct)) * 10) / 10 }),
+    median_abs_gap: med(rows.map(r => Math.min(Math.abs(r.zg_gap_pct), Math.abs(r.zd_gap_pct)))),
+    median_abs_gap_prev: med(prev.map(r => Math.min(Math.abs(r.zg_gap_pct), Math.abs(r.zd_gap_pct)))),
+    pos_keep_n: rows.filter(r => !r.flipped).length,
+    pos_flip_n: rows.filter(r => r.flipped).length,
+    beyond5_n: rows.filter(r => r.beyond5).length,
+    rows: rows.slice(-12),
+    note: "段中枢 ZG/ZD 只在自身有效期间有意义；离开区间后旧关键位不再等于当下压力/支撑" };
+}
+
+/* v1.60.395/v1.60.396：当下可用的关键位。
+   v394 证明旧段中枢的 ZG/ZD 大多已离现价几十个百分点，只剩最后一座可能有效。
+   但交易上真正要的是「现在这个价格带，箱在哪」——这只能从笔中枢取。
+   v1.60.396 修掉 v395 的两处缺陷：
+   ① **主用箱必须是最新中枢**。原文讨论「当下」一律指「最后一个中枢」（第 1/20/29 课），
+      v395 用「箱内优先」，会把多年前的旧箱抬成主用；实测 67 份真实数据里 15 份（22.4%）因此换箱，
+      最远换到 1245 根之前（茅台日线 2021-10 的箱被 2026 现价落进区间而胜出）。
+   ② 补箱体新鲜度与实心度（bars_span/bars_after/filled_pct）：
+      「箱在哪」与「箱还作不作数」是两件事，旧箱不能只看它是否还罩着现价。 */
+function activeKeyLevelOf(klines, penPivots, segPivots, pens) {
+  const empty = { available: false, reason: null, last_close: null, last_date: null,
+    picks: [], primary: null, coverage: null, seg: null, conflict: null, note: "" };
+  if (!klines || !klines.length) return Object.assign({}, empty, { reason: "no_klines" });
+  if (!penPivots || !penPivots.length) return Object.assign({}, empty, { reason: "no_pen_pivot", note: "没有笔中枢可取当下关键位" });
+  const lastClose = klines[klines.length - 1].close;
+  const lastDate = String(klines[klines.length - 1].date).slice(0, 10);
+  const posOf = function (c, z) { return c > z.ZG ? "above" : (c < z.ZD ? "below" : "inside"); };
+  /* 箱体统计：持续根数、结束后经过根数、箱内收盘占比（实心度） */
+  /* v1.60.397：箱体统计改用笔的 raw 下标（精确到根）。v396 按日期字符串数，
+     分钟级别会把箱结束当天的后半段 K 全算进箱内，bars_after 系统性偏小（30 分钟实测 32 vs 37 根）。 */
+  const boxStats = function (z) {
+    const ps = pens || [];
+    const a = ps[z.pen_start | 0], b = ps[z.pen_end | 0];
+    let kStart = a && isFinite(a.raw_start_idx) ? (a.raw_start_idx | 0) : null;
+    let kEnd = b && isFinite(b.raw_end_idx) ? (b.raw_end_idx | 0) : null;
+    const sd = String(z.start_date).slice(0, 10), ed = String(z.end_date).slice(0, 10);
+    if (kStart === null || kEnd === null) {           // 退回日期计数
+      let span = 0, after = 0, filled = 0;
+      for (let i = 0; i < klines.length; i++) {
+        const d = String(klines[i].date).slice(0, 10);
+        if (d < sd) continue;
+        if (d <= ed) { span += 1; if (klines[i].close >= z.ZD && klines[i].close <= z.ZG) filled += 1; }
+        else after += 1;
+      }
+      return { bars_span: span, bars_after: after,
+        filled_pct: span ? Math.round(filled / span * 100) : null, basis: "date" };
+    }
+    kStart = Math.max(0, Math.min(kStart, klines.length - 1));
+    kEnd = Math.max(kStart, Math.min(kEnd, klines.length - 1));
+    let filled = 0;
+    for (let i = kStart; i <= kEnd; i++) if (klines[i].close >= z.ZD && klines[i].close <= z.ZG) filled += 1;
+    const span = kEnd - kStart + 1;
+    return { bars_span: span, bars_after: klines.length - 1 - kEnd,
+      filled_pct: span ? Math.round(filled / span * 100) : null, basis: "raw_index" };
+  };
+  /* 距现价的距离：箱内为 0；在上方=越过上沿多少；在下方=离下沿多远 */
+  const distOf = function (c, z) {
+    if (c > z.ZG) return (c - z.ZG) / c * 100;
+    if (c < z.ZD) return (z.ZD - c) / c * 100;
+    return 0;
+  };
+  const list = penPivots.filter(z => isFinite(z.ZG) && isFinite(z.ZD) && z.ZG > z.ZD);
+  if (!list.length) return Object.assign({}, empty, { reason: "no_valid_pen_pivot" });
+  const scored = list.map(function (z, i) {
+    return { z: z, i: i, dist: distOf(lastClose, z), pos: posOf(lastClose, z) };
+  });
+  const makePick = function (it, k) {
+    const z = it.z, st = boxStats(z);
+    return { rank: k + 1, start_date: z.start_date, end_date: z.end_date, count: z.count || null,
+      ZG: round4(z.ZG), ZD: round4(z.ZD),
+      zg_gap_pct: Math.round((z.ZG - lastClose) / lastClose * 1000) / 10,
+      zd_gap_pct: Math.round((z.ZD - lastClose) / lastClose * 1000) / 10,
+      width_pct: Math.round((z.ZG - z.ZD) / lastClose * 1000) / 10,
+      dist_pct: Math.round(it.dist * 10) / 10,
+      pos: it.pos,
+      bars_span: st.bars_span, bars_after: st.bars_after, filled_pct: st.filled_pct,
+      seq_idx: it.i, is_last: it.i === list.length - 1 };
+  };
+  /* 附近箱：按「距现价的距离」取 3 座，只回答「这个价格带附近还有哪些箱」 */
+  scored.sort(function (x, y) { return x.dist - y.dist || (x.z.end_date < y.z.end_date ? 1 : -1); });
+  const picks = scored.slice(0, 3).map(makePick);
+  /* 主用箱 = 最新一座笔中枢（原文「最后一个中枢」） */
+  const lastIt = scored.filter(x => x.i === list.length - 1)[0];
+  const primary = makePick(lastIt, 0);
+  /* 参照：最近一座罩住现价的旧箱；它不是最新箱时，说明现价回到了旧箱里，标出它有多旧 */
+  let coverage = null;
+  const insideOld = scored.filter(x => x.pos === "inside" && x.i !== list.length - 1)
+    .sort(function (x, y) { return y.i - x.i; })[0];
+  if (insideOld) {
+    const st = boxStats(insideOld.z);
+    coverage = { start_date: insideOld.z.start_date, end_date: insideOld.z.end_date,
+      ZG: round4(insideOld.z.ZG), ZD: round4(insideOld.z.ZD),
+      width_pct: Math.round((insideOld.z.ZG - insideOld.z.ZD) / lastClose * 1000) / 10,
+      bars_span: st.bars_span, bars_after: st.bars_after, filled_pct: st.filled_pct,
+      seq_idx: insideOld.i };
+  }
+  let seg = null;
+  if (segPivots && segPivots.length) {
+    const s = segPivots[segPivots.length - 1];
+    if (isFinite(s.ZG) && isFinite(s.ZD) && s.ZG > s.ZD) {
+      const st = boxStats(s);
+      seg = { start_date: s.start_date, end_date: s.end_date, ZG: round4(s.ZG), ZD: round4(s.ZD),
+        zg_gap_pct: Math.round((s.ZG - lastClose) / lastClose * 1000) / 10,
+        zd_gap_pct: Math.round((s.ZD - lastClose) / lastClose * 1000) / 10,
+        width_pct: Math.round((s.ZG - s.ZD) / lastClose * 1000) / 10,
+        dist_pct: Math.round(distOf(lastClose, s) * 10) / 10,
+        bars_after: st.bars_after, filled_pct: st.filled_pct,
+        pos: posOf(lastClose, s) };
+    }
+  }
+  /* v395 旧口径对照（尾 3 座、箱内优先），只作审计，不参与主用 */
+  const tail3 = list.slice(-3);
+  const tailPicks = tail3.map(z => ({ end_date: z.end_date, ZG: round4(z.ZG), ZD: round4(z.ZD),
+    dist_pct: Math.round(distOf(lastClose, z) * 10) / 10, pos: posOf(lastClose, z) }));
+  const oldInside = tailPicks.filter(p => p.pos === "inside");
+  const oldPrimary = oldInside.length ? oldInside[oldInside.length - 1] : tailPicks[tailPicks.length - 1];
+  const selection_changed = String(oldPrimary.end_date) !== String(primary.end_date);
+  return { available: true, reason: null, last_close: round4(lastClose), last_date: lastDate,
+    pen_pivots_n: list.length, picks: picks,
+    primary: Object.assign({}, primary, { source: "pen_latest" }),
+    coverage: coverage,
+    seg: seg, conflict: seg ? (seg.pos !== primary.pos) : null,
+    selection_changed: selection_changed,
+    old_primary: Object.assign({}, oldPrimary, { source: "pen_v395_tail" }),
+    note: "主用箱=最新一座笔中枢（原文「最后一个中枢」）；picks 另按距现价取 3 座作参照；bars_after 越大箱越旧，filled_pct 越低箱越虚" };
+}
+
+/* v1.60.397：离开段状态。
+   v396 量出 73.1% 的标的现价已不在最新中枢里。原文（第 29 课 L2562-2566、三买定义）里，
+   离开中枢之后真正要判的就一件事：**回抽有没有回到中枢里**——没回到才是三买/三卖的前提，
+   回到了就只是中枢延伸/震荡。这里把这条判据落到具体数字上，不另立阈值：
+     leave_up_no_retest   上方离开且箱后从未回落触及 ZG（回抽未进中枢）
+     leave_up_retest      上方离开但曾回落降到 ZG 及以下（回抽进过中枢）
+     leave_down_no_retest 下方离开且箱后从未回升触及 ZD
+     leave_down_retest    下方离开但曾回升到 ZD 及以上
+     inside_box           现价仍在箱内（不存在离开段） */
+/* ---------------- v1.60.402 最近一次「回抽走完」的三买/三卖（历史箱） ----------------
+   原文第 29 课：三买/三卖的前提是「次级别走势离开中枢，再一次级别走势回抽不回中枢」。
+   v1.60.397 的判据只看「箱后有没有 K 线碰到 ZG/ZD」，箱后只有 0～2 笔时回抽还没走完，
+   这个判据几乎恒真（67 份箱后笔数中位 2 笔，回抽笔数为 0 的有 65 份）。
+   本函数把「回抽走完」按笔数落实（次级别走势类型至少 3 笔），并且从最近一座中枢往前找，
+   找出**最近一次真正走完回抽**的箱，给出它当时的三买/三卖结论、日期与价位。
+   与 positionVerdictOf 分开报：后者只讲「主用箱」当下两路是否对齐，不拿历史箱冒充当下。 */
+/* v1.60.404 原文 L61：三买后不必然是趋势，也有进入更大级别盘整的可能；
+   「若不能出现趋势，一定要在盘整高点出掉」。所以三买/三卖成立后必须再判一段：
+     趋势 = 回抽结束后又形成新的中枢（连续三笔区间有公共交集）且继续突破离开段极值；
+     盘整 = 形成新中枢但没再破离开段极值（原文口径下就该在盘整高点出掉）；
+     无中枢 = 三笔都没重叠，谈不上趋势；
+     未走完 = 回抽后不足 6 笔，趋势/盘整还判不了，不许猜。 */
+function afterTrendOf(pens, fromIdx, side, leaveExtreme, window) {
+  const ps = pens || [];
+  const out = { available: false, verdict: null, label: null, new_center: false, break_extreme: false,
+    pens_window: 0, observed: 0, horizon: 0, center_pen: -1, high: null, low: null, center_ZD: null, center_ZG: null, exit_price: null };
+  if (!ps.length || !(fromIdx >= 0) || fromIdx >= ps.length || typeof leaveExtreme !== "number") return out;
+  const W = Math.max(6, window || 20);
+  const seg = ps.slice(fromIdx, Math.min(ps.length, fromIdx + W));
+  if (!seg.length) return out;
+  out.available = true; out.pens_window = seg.length; out.observed = seg.length;
+  let hi = -Infinity, lo = Infinity;
+  for (let t = 0; t < seg.length; t++) {
+    const q = seg[t];
+    if (typeof q.high === "number" && q.high > hi) hi = q.high;
+    if (typeof q.low === "number" && q.low < lo) lo = q.low;
+  }
+  if (isFinite(hi)) out.high = round4(hi);
+  if (isFinite(lo)) out.low = round4(lo);
+  /* 原文第 33 课：中枢延伸最多 9 段，超过就必须升级。
+     所以「三买后有没有出现趋势」的观察上限不是拍一个 20 笔，而是「新中枢成立 + 延伸到 9 段」：
+     在这个窗口内破离开段极值 = 趋势；窗口走满仍没破 = 盘整；窗口还没走满 = 判不了。 */
+  const EXT = 9;
+  let centerAt = -1;
+  for (let t = 0; t + 2 < seg.length; t++) {
+    const a = seg[t], b = seg[t + 1], c = seg[t + 2];
+    if (![a, b, c].every(x => typeof x.low === "number" && typeof x.high === "number")) continue;
+    const zd = Math.max(a.low, b.low, c.low), zg = Math.min(a.high, b.high, c.high);
+    if (zg > zd + 1e-9) { out.new_center = true; out.center_ZD = round4(zd); out.center_ZG = round4(zg); centerAt = t; break; }
+  }
+  const zh = side === "buy" ? "三买" : "三卖";
+  /* 趋势＝中枢依次同向：新中枢必须先把 3 笔走完，离开只能从第 4 笔起算，
+     否则「中枢还没成形就说破极值」等于自欺。 */
+  let hi2 = -Infinity, lo2 = Infinity, scanStart = 0, scanEnd = 0;
+  if (centerAt >= 0) {
+    out.horizon = centerAt + EXT;
+    scanStart = centerAt + 3;
+    scanEnd = Math.min(seg.length, centerAt + EXT);
+    for (let t = scanStart; t < scanEnd; t++) {
+      const q = seg[t];
+      if (typeof q.high === "number" && q.high > hi2) hi2 = q.high;
+      if (typeof q.low === "number" && q.low < lo2) lo2 = q.low;
+    }
+    out.break_extreme = side === "buy" ? (isFinite(hi2) && hi2 > leaveExtreme + 1e-9)
+      : (isFinite(lo2) && lo2 < leaveExtreme - 1e-9);
+  } else {
+    out.horizon = EXT;
+  }
+  out.center_pen = centerAt;
+  const centerReady = centerAt >= 0 && seg.length > centerAt + 3;
+  if (centerAt >= 0 && out.break_extreme) {
+    out.verdict = "trend";
+    out.label = zh + "后新中枢（ZD " + out.center_ZD + " ~ ZG " + out.center_ZG + "）走完 3 笔，第 " +
+      (scanEnd - centerAt) + " 段继续" + (side === "buy" ? "新高" : "新低") + "，趋势延续";
+  } else if (centerAt >= 0 && seg.length >= out.horizon) {
+    out.verdict = "consolidation";
+    out.exit_price = side === "buy" ? out.high : out.low;
+    out.label = zh + "后进了更大级别盘整（新中枢 ZD " + out.center_ZD + " ~ ZG " + out.center_ZG +
+      " 延伸满 9 段仍没再破离开段极值 " + leaveExtreme + "）；原文：出不了趋势就在盘整" +
+      (side === "buy" ? "高点 " + out.high : "低点 " + out.low) + " 出掉";
+  } else if (centerAt < 0 && seg.length >= out.horizon) {
+    out.verdict = "consolidation";
+    out.no_new_center = true;
+    out.exit_price = side === "buy" ? out.high : out.low;
+    out.label = zh + "后 " + out.horizon + " 笔都没再形成中枢（三笔都不重叠），谈不上趋势；按原文当盘整处理，在" +
+      (side === "buy" ? "高点 " + out.high : "低点 " + out.low) + " 出掉";
+  } else {
+    out.verdict = "unfinished";
+    out.still = centerAt >= 0 ? "center_extending" : "no_center_yet";
+    out.label = zh + "后只走了 " + seg.length + " 笔" +
+      (centerAt >= 0 && !centerReady ? "，新中枢的 3 笔还没走完" :
+       centerAt >= 0 ? "，新中枢才延伸 " + (seg.length - centerAt) + " 段（上限 9 段）、还没走出离开笔" :
+       "，还没凑出中枢") + "，趋势还是盘整还没走出来，判不了";
+  }
+  return out;
+}
+
+function structSetupOf(pens, pivots, maxScan) {
+  const out = { available: false, reason: "no_pivot", scanned_n: 0, ok_n: 0, weak_n: 0, failed_n: 0, pending_n: 0, repeat_box_n: 0,
+    after_dist: {}, setup: null, setup_weak: null };
+  const pv = pivots || [], ps = pens || [];
+  if (!ps.length || !pv.length) return out;
+  const limit = Math.max(1, Math.min(ps.length, maxScan || 10));
+  out.available = true; out.reason = null;
+  for (let pi = pv.length - 1; pi >= 0 && out.scanned_n < limit; pi--) {
+    const box = pv[pi];
+    out.scanned_n += 1;
+    const k = box.pen_end | 0;
+    /* v1.60.403 原文两条硬条件：
+       ①「必须是第一次突破后的回抽」（原文第 29 课；反复进出中枢的回抽不算三买）；
+       ②「回抽跌进中枢但没跌破中枢最低点 DD」叫**类三买**（同理 GG 之类三卖），强度弱于标准三买。
+       破 DD/GG 才算真失败。所以先按笔端点把「穿出边界 → 回箱 → 再穿出」的次数数出来。 */
+    let inBox = true, eventN = 0, firstIdx = -1, firstSide = null, repeatN = 0;
+    for (let t = k + 1; t < ps.length; t++) {
+      const e = ps[t] && ps[t].end_price;
+      if (typeof e !== "number") continue;
+      if (e > box.ZG + 1e-9 || e < box.ZD - 1e-9) {
+        if (inBox) {
+          eventN += 1;
+          if (firstIdx < 0) { firstIdx = t; firstSide = e > box.ZG + 1e-9 ? "buy" : "sell"; }
+          else repeatN += 1;
+          inBox = false;
+        }
+      } else { inBox = true; }
+    }
+    if (firstIdx < 0) { out.pending_n += 1; continue; }
+    const i = firstIdx;
+    const side = firstSide;
+    const leaveExtreme = ps[i].end_price;
+    const DD = typeof box.DD === "number" ? box.DD : null;
+    const GG = typeof box.GG === "number" ? box.GG : null;
+    let backN = 0, backLow = null, backHigh = null, retest = false, broke = false;
+    for (let t = i + 1; t < ps.length; t++) {
+      const q = ps[t];
+      if (typeof q.low === "number" && (backLow === null || q.low < backLow)) backLow = q.low;
+      if (typeof q.high === "number" && (backHigh === null || q.high > backHigh)) backHigh = q.high;
+      /* v1.60.403：回抽必须走满 3 笔才判性质（原文「次级别走势」），
+         中途进中枢不能直接判弱——要等这段回抽走完，再看它进了中枢没破 DD（类）还是破了 DD（失败） */
+      if (side === "buy" && typeof q.low === "number" && q.low <= box.ZG + 1e-9) retest = true;
+      if (side === "sell" && typeof q.high === "number" && q.high >= box.ZD - 1e-9) retest = true;
+      if (side === "buy" && DD !== null && typeof q.low === "number" && q.low <= DD + 1e-9) { retest = true; broke = true; }
+      if (side === "sell" && GG !== null && typeof q.high === "number" && q.high >= GG - 1e-9) { retest = true; broke = true; }
+      backN += 1;
+      if (broke) break;
+      if (backN >= 3) break;
+    }
+    if (repeatN > 0) out.repeat_box_n += 1;
+    if (broke) {
+      out.failed_n += 1;
+      if (!out.setup) out.setup = { ok: false, weak: false, kind: "failed", breakout_n: eventN,
+        side: side, box_start: box.start_date, box_end: box.end_date,
+        box_ZD: round4(box.ZD), box_ZG: round4(box.ZG), box_DD: DD === null ? null : round4(DD), box_GG: GG === null ? null : round4(GG),
+        leave_extreme: round4(leaveExtreme),
+        pullback_pens: backN, pullback_low: backLow == null ? null : round4(backLow),
+        pullback_high: backHigh == null ? null : round4(backHigh), confirm_date: null,
+        gap_pct: null, note: "回抽不仅进了中枢，还破了中枢" + (side === "buy" ? "最低点 DD" : "最高点 GG") + "，该箱不构成三买/三卖" };
+      continue;
+    }
+    if (backN < 3) { out.pending_n += 1; continue; }
+    const confirm = ps[Math.min(i + 3, ps.length - 1)];
+    const weak = retest;
+    if (weak) out.weak_n += 1; else out.ok_n += 1;
+    const gap = side === "buy"
+      ? (backLow - box.ZG) / box.ZG * 100
+      : (box.ZD - backHigh) / box.ZD * 100;
+    const setupObj = { ok: !weak, weak: weak, kind: weak ? (side === "buy" ? "third_buy_weak" : "third_sell_weak") : (side === "buy" ? "third_buy" : "third_sell"),
+      breakout_n: eventN, side: side, box_start: box.start_date, box_end: box.end_date,
+      box_ZD: round4(box.ZD), box_ZG: round4(box.ZG), box_DD: DD === null ? null : round4(DD), box_GG: GG === null ? null : round4(GG),
+      leave_extreme: round4(leaveExtreme),
+      pullback_pens: backN, pullback_low: backLow == null ? null : round4(backLow),
+      pullback_high: backHigh == null ? null : round4(backHigh),
+      confirm_date: confirm ? confirm.end_date : (ps[i + backN] ? ps[i + backN].end_date : null),
+      gap_pct: round4(gap),
+      note: weak
+        ? (side === "buy" ? "回抽进了中枢但没破 DD，按原文属类三买，强度弱于标准三买，不能等同"
+                         : "回抽进了中枢但没破 GG，按原文属类三卖，强度弱于标准三卖，不能等同")
+        : (side === "buy" ? "次级别走势离开，3 笔回抽走完且低点仍在 ZG 之上（标准三买）"
+                         : "次级别走势离开，3 笔回抽走完且高点仍在 ZD 之下（标准三卖）") };
+    if (eventN >= 2) setupObj.note += "；箱后共穿出 " + eventN + " 次（回箱再穿出 " + repeatN + " 次），原文只认第一次突破后的回抽";
+    /* v1.60.404 原文第 61 条：三买后是趋势还是盘整，必须再判一段，不能默认会走趋势 */
+    setupObj.after = afterTrendOf(ps, i + backN, side, leaveExtreme, 20);
+    if (setupObj.after && setupObj.after.available) out.after_dist[setupObj.after.verdict] = (out.after_dist[setupObj.after.verdict] || 0) + 1;
+    if (!out.setup) out.setup = setupObj;
+    /* 类三买/类三卖只是弱前提，不能顶替标准三买：继续往前找一次标准成立再收工 */
+    if (!weak) { out.setup_std = setupObj; break; }
+    if (out.setup_std) break;
+  }
+  return out;
+}
+
+function leaveStateOf(klines, pens, pivot) {
+  const empty = { available: false, reason: null };
+  if (!klines || !klines.length || !pens || !pens.length || !pivot) return Object.assign({}, empty, { reason: "no_input" });
+  const pe = pens[pivot.pen_end | 0];
+  /* 注意：笔的 start_idx/end_idx 是**合并 K**索引，不是原始 K 线下标；对 klines 取数必须用 raw_* */
+  const kEndRaw = isFinite(pe && pe.raw_end_idx) ? (pe.raw_end_idx | 0) : (pe ? pe.end_idx | 0 : NaN);
+  if (!pe || !isFinite(kEndRaw)) return Object.assign({}, empty, { reason: "no_pen_end" });
+  const kEnd = Math.min(kEndRaw, klines.length - 1);
+  const barsAfter = klines.length - 1 - kEnd;
+  const lastClose = klines[klines.length - 1].close;
+  const side = lastClose > pivot.ZG ? "up" : (lastClose < pivot.ZD ? "down" : "inside");
+  /* 回抽是否进中枢，按原文口径用**价格触及区间**判（low<=ZG / high>=ZD）；
+     收盘是否也进了单独计数，只作二次确认，不当主判据（v396 遗留的「触及还是收盘」问题） */
+  let extreme = null, backMax = null, touchN = 0, touchCloseN = 0;
+  if (side !== "inside" && barsAfter > 0) {
+    let hi = -Infinity, lo = Infinity;
+    for (let i = kEnd + 1; i < klines.length; i++) {
+      if (klines[i].high > hi) hi = klines[i].high;
+      if (klines[i].low < lo) lo = klines[i].low;
+    }
+    extreme = side === "up" ? round4(hi) : round4(lo);
+    if (side === "up") {
+      backMax = round4((pivot.ZG - lo) / pivot.ZG * 100);   // 箱后回落最深到 ZG 以下多少（负值=最深仍在 ZG 之上）
+      for (let i = kEnd + 1; i < klines.length; i++) {
+        if (klines[i].low <= pivot.ZG) touchN += 1;
+        if (klines[i].close <= pivot.ZG) touchCloseN += 1;
+      }
+    } else {
+      backMax = round4((hi - pivot.ZD) / pivot.ZD * 100);
+      for (let i = kEnd + 1; i < klines.length; i++) {
+        if (klines[i].high >= pivot.ZD) touchN += 1;
+        if (klines[i].close >= pivot.ZD) touchCloseN += 1;
+      }
+    }
+  }
+  /* 判「回抽未进中枢」必须真的走出过一笔回抽（原文要的是次级别走势回抽，不是几根 K）。
+     箱后一笔都没有时，说「回抽没进来」是恒真——这是本项目已记录过的同类错误，故单独一档 */
+  const pensAfter = Math.max(0, (pens.length - 1) - (pivot.pen_end | 0));
+  /* v1.60.402 按原文补「回抽必须是走完的次级别走势」：
+     原文第 29 课的三买/三卖前提是「离开中枢后，**次级别走势**回抽不回到中枢里」。
+     v1.60.397 只用「箱后有没有 K 线碰到 ZG/ZD」判，箱后只有 1～2 笔时那段回抽还没走完
+     （一笔不成走势类型，一个次级别走势类型至少 3 笔构成段），此时说「回抽未进中枢」
+     几乎恒真——67 份箱后笔数中位数就是 2 笔。这里把回抽按笔画出来单独判：
+       回抽笔数 = 离开笔之后还剩几笔；< 3 笔 = 回抽未走完，另立一档「等回抽」，
+       不再冒充成立；>= 3 笔才算次级别回抽走完，再看它有没有回到中枢区间。 */
+  const afterPens = [];
+  for (let i = (pivot.pen_end | 0) + 1; i < pens.length; i++) if (pens[i]) afterPens.push(pens[i]);
+  let leaveIdx = -1;
+  for (let i = 0; i < afterPens.length; i++) {
+    if (side === "up" && afterPens[i].dir === "up") { leaveIdx = i; break; }
+    if (side === "down" && afterPens[i].dir === "down") { leaveIdx = i; break; }
+  }
+  const pullbackPens = leaveIdx >= 0 ? (afterPens.length - leaveIdx - 1) : 0;
+  let pullbackLow = null, pullbackHigh = null;
+  if (pullbackPens > 0) {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = leaveIdx + 1; i < afterPens.length; i++) {
+      const q = afterPens[i];
+      if (typeof q.low === "number" && q.low < lo) lo = q.low;
+      if (typeof q.high === "number" && q.high > hi) hi = q.high;
+    }
+    if (lo < Infinity) pullbackLow = round4(lo);
+    if (hi > -Infinity) pullbackHigh = round4(hi);
+  }
+  const pullbackComplete = pullbackPens >= 3;
+  /* v1.60.403 原文硬条件「必须是第一次突破后的回抽」：把箱后笔端点「穿出边界 → 回箱 → 再穿出」
+     的次数数出来。>1 次说明这个中枢已经被反复进出，属延伸/扩展，当下不再套三类买卖点。 */
+  let evN = 0, evFirstSide = null, inB = true;
+  for (let i = 0; i < afterPens.length; i++) {
+    const e = afterPens[i] && afterPens[i].end_price;
+    if (typeof e !== "number") continue;
+    if (e > pivot.ZG + 1e-9 || e < pivot.ZD - 1e-9) {
+      if (inB) { evN += 1; if (!evFirstSide) evFirstSide = e > pivot.ZG + 1e-9 ? "up" : "down"; inB = false; }
+    } else { inB = true; }
+  }
+  const DD = typeof pivot.DD === "number" ? pivot.DD : null;
+  const GG = typeof pivot.GG === "number" ? pivot.GG : null;
+  /* 类三买/类三卖：回抽进了中枢，但没破中枢最低点 DD / 最高点 GG（原文强度弱于标准，不能等同） */
+  const weakRetest = touchN > 0 && (side === "up"
+    ? (DD !== null && pullbackLow !== null && pullbackLow > DD + 1e-9)
+    : (GG !== null && pullbackHigh !== null && pullbackHigh < GG - 1e-9));
+  let verdict = "inside_box", verdict_label = "现价仍在箱内";
+  if (side !== "inside" && pensAfter === 0) {
+    verdict = "leave_forming";
+    verdict_label = "刚离开中枢，回抽还没走出一笔（不可判）";
+  } else if (side !== "inside" && !pullbackComplete) {
+    verdict = side === "up" ? "leave_up_pullback_forming" : "leave_down_pullback_forming";
+    verdict_label = (side === "up" ? "上方离开" : "下方离开") +
+      "，回抽才 " + pullbackPens + " 笔（次级别走势未走完，不可判）";
+  } else if (side !== "inside" && evN >= 2) {
+    verdict = side === "up" ? "leave_up_repeat" : "leave_down_repeat";
+    verdict_label = (side === "up" ? "上方" : "下方") + "第 " + evN +
+      " 次穿出中枢（中间回过箱），原文只认第一次突破后的回抽，不套三买/三卖";
+  } else if (side === "up") {
+    verdict = touchN > 0 ? (weakRetest ? "leave_up_weak_retest" : "leave_up_retest") : "leave_up_no_retest";
+    verdict_label = touchN > 0
+      ? (weakRetest ? "上方离开，回抽进了中枢但没破最低点（类三买，弱）" : "上方离开，回抽走完且回到中枢里")
+      : "上方离开，回抽走完未进中枢";
+  } else if (side === "down") {
+    verdict = touchN > 0 ? (weakRetest ? "leave_down_weak_retest" : "leave_down_retest") : "leave_down_no_retest";
+    verdict_label = touchN > 0
+      ? (weakRetest ? "下方离开，回抽进了中枢但没破最高点（类三卖，弱）" : "下方离开，回抽走完且回到中枢里")
+      : "下方离开，回抽走完未进中枢";
+  }
+  return { available: true, reason: null,
+    side: side, verdict: verdict, verdict_label: verdict_label,
+    pens_after: pensAfter,
+    pullback_pens: pullbackPens,
+    pullback_complete: pullbackComplete,
+    pullback_low: pullbackLow,
+    pullback_high: pullbackHigh,
+    pullback_min_note: "次级别走势类型至少 3 笔；不足 3 笔只算回抽进行中",
+    breakout_n: evN,
+    repeat_breakout: evN >= 2,
+    weak_pullback: weakRetest,
+    box_DD: DD === null ? null : round4(DD),
+    box_GG: GG === null ? null : round4(GG),
+    box_ZD: round4(pivot.ZD), box_ZG: round4(pivot.ZG),
+    box_end_date: String(pivot.end_date).slice(0, 10),
+    bars_after: barsAfter,
+    leave_extreme: extreme,
+    back_max_pct: backMax,
+    retest_bars: touchN,
+    retest_closes: touchCloseN,
+    last_close: round4(lastClose),
+    note: "原文第29课：离开后要一次**走完的**次级别走势回抽不回到中枢里，才是三买/三卖前提；回抽没走完不能当成立，回到过中枢里属中枢延伸/震荡" };
+}
+
+/* v1.60.398：当下结论以「结构前提」与「公式信号」两路并排，不合并。
+   v397 给出了离开段状态（结构前提），但页面另一处还在报「三买 13 次」这类公式计数，
+   两者从未对照过。这里按同一座中枢对齐：
+     结构前提 = leave_state 是否为「离开且回抽未进中枢」
+     公式信号 = pen_bsp_scan 里同一座中枢（pivot 起止完全一致）的三买/三卖条目
+   四种结论：aligned（两路都有）/ struct_only（结构有、公式没有）/ formula_only（公式有、结构没有）/ none
+   —— 只负责摆事实，不替任何一路改判。 */
+/* v1.60.400：笔三规范体检 + 与「缠论助手 2.2.0」口径对照。
+   来源：用户上传的《缠论助手 Setup 2.2.0.exe》解包后 asar 内的
+     docs/笔识别算法文档.md（新笔八条件）、docs/缠论详解.md、js/app.js 的 DRAWER_OPTION 七项开关。
+   该软件本身不含本地算法（笔/段/中枢/背驰全部走 taomiai.com 服务端 draw 接口），
+   可吸收的只有它的口径枚举。照它的口径清单反过来体检本引擎，查出下面这条真实漏检：
+     原文第三规范「顶分型中最高那根K线的区间，至少要有一部分高于底分型中最低那根K线的区间」
+     在本引擎只有「顶高 > 底低」的弱判，实测 64 份 10585 笔里有 1.28% 的笔顶高根本不高于底高，
+     这些笔按原文不能成立。buildPens 的准入已补上硬校验，但 R1 笔破坏回退与「去弱留强」换起点
+     之后仍可能残留，所以这里逐笔复核并标记，先让它可见，不动全量基线。 */
+/* ---------------- v1.60.401 原文第三规范收口：伪笔一律并入前一笔 ----------------
+   原文第三规范：顶分型中最高那根K线的区间至少要有一部分高于底分型中最低那根K线的区间，
+   等价于「顶K最高价 > 底K最高价」。v1.60.400 只在准入分支加了硬校验，实测笔总数与违规数
+   完全不变（10596 笔 / 136 违规），因为残留违规来自 repairPenStartExtremes 的笔破坏回退和
+   「去弱留强换起点 / 末笔延伸」——这两处改完端点后不再复检第三规范。
+   原文口径下这类笔根本不成立：向上笔的顶没有超过前一个底K的最高价，说明那个「顶」不是顶，
+   向下一笔还没走完。正确处理是把「前一筆 + 伪筆 + 后一筆」合成一笔，方向取前一笔，
+   端点重新取区间极值（原文 62 课：笔端点必须是该笔区间内同类型分型的极值）。
+   只收口、不新增笔，因此必然收敛（每轮至少减少 2 笔）。 */
+function enforcePenRule3(pens, pro, groups, NG) {
+  const out = { merged_n: 0, dropped_n: 0, fixed_pens: 0 };
+  if (!pens || pens.length < 2 || !Array.isArray(pro)) return out;
+  const NG2 = (typeof NG === "number" && NG > 0) ? NG : 3;
+  const dateOf = (i) => (pro[i] && pro[i].date) || null;
+  const rawOf = (i, first) => (Array.isArray(groups) && groups[i] && groups[i].length)
+    ? groups[i][first ? 0 : groups[i].length - 1] : i;
+  const spanHL = (a, b) => {
+    let hi = -Infinity, lo = Infinity;
+    for (let i = a; i <= b; i++) { const x = pro[i]; if (!x) continue; if (x.high > hi) hi = x.high; if (x.low < lo) lo = x.low; }
+    return { hi: hi, lo: lo };
+  };
+  const extIdx = (a, b, wantHigh) => {
+    let bi = a, bv = wantHigh ? -Infinity : Infinity;
+    for (let i = a; i <= b; i++) {
+      const x = pro[i]; if (!x) continue;
+      const v = wantHigh ? x.high : x.low;
+      if (wantHigh ? v > bv + 1e-12 : v < bv - 1e-12) { bv = v; bi = i; }
+    }
+    return bi;
+  };
+  const isBad = (p) => {
+    const sk = pro[p.start_idx], ek = pro[p.end_idx];
+    if (!sk || !ek) return false;
+    const up = p.dir === "up";
+    const th = up ? ek.high : sk.high, bh = up ? sk.high : ek.high;
+    return th <= bh;
+  };
+  /* 把一笔按「区间内同类型极值」重写：上笔起点取最低K、终点取最高K；下笔反之 */
+  const rewrite = (p, dir, a, b) => {
+    const up = dir === "up";
+    let si = extIdx(a, b, !up), ei = extIdx(a, b, up);
+    if (ei <= si) { si = a; ei = b; }
+    if (ei - si < NG2) { si = a; ei = b; }          /* 极值太近时保住区间，宁可端点不取极值 */
+    p.dir = dir;
+    p.start_idx = si; p.end_idx = ei;
+    p.raw_start_idx = rawOf(si, true); p.raw_end_idx = rawOf(ei, false);
+    p.start_date = dateOf(si); p.end_date = dateOf(ei);
+    const r = spanHL(a, b); p.high = r.hi; p.low = r.lo;
+    p.start_price = up ? pro[si].low : pro[si].high;
+    p.end_price = up ? pro[ei].high : pro[ei].low;
+    p.pen_fix = "rule3_merge"; p.start_fixed = true; p.fixed = true;
+    delete p.extreme_conflict; delete p.rule3_bad; delete p.rule3_top_high; delete p.rule3_bot_high;
+  };
+  /* 合并 [i-1, i, i+1] 为一笔（首笔时合并 [0,1]） */
+  const mergeGroup = (i) => {
+    if (i > 0) {
+      const prev = pens[i - 1], nxt = pens[i + 1];
+      const a = prev.start_idx, b = nxt ? nxt.end_idx : pens[i].end_idx;
+      rewrite(prev, prev.dir, a, b);
+      const tail = nxt ? (pens[i + 2] || null) : null;
+      if (tail) { tail.start_idx = prev.end_idx; tail.start_date = prev.end_date; tail.start_price = prev.end_price;
+        tail.raw_start_idx = prev.raw_end_idx; }
+      pens.splice(i, nxt ? 2 : 1);
+      out.fixed_pens += 1;
+      return true;
+    }
+    /* 首笔即伪笔：首笔与第二笔合成一笔，方向取第二笔 */
+    const p0 = pens[0], p1 = pens[1];
+    const a = p0.start_idx, b = p1.end_idx;
+    rewrite(p1, p1.dir, a, b);
+    p1.start_idx = p1.start_idx; /* rewrite 已设置 */
+    const tail = pens[2] || null;
+    if (tail) { tail.start_idx = p1.end_idx; tail.start_date = p1.end_date; tail.start_price = p1.end_price;
+      tail.raw_start_idx = p1.raw_end_idx; }
+    pens.shift();
+    out.fixed_pens += 1;
+    return true;
+  };
+  for (let round = 0; round < 30; round++) {
+    let idx = -1;
+    for (let i = 0; i < pens.length; i++) if (isBad(pens[i])) { idx = i; break; }
+    if (idx < 0) break;
+    if (pens.length < 2) { out.dropped_n += pens.length; pens.length = 0; break; }
+    out.merged_n += 1;
+    if (!mergeGroup(idx)) break;
+  }
+  /* 索引差由 buildPens/repairPenStartExtremes 保证，这里不再重复裁笔：
+     误把「合规但区间短」的笔并掉会让基线无谓波动（构造样本已复现）。 */
+  return out;
+}
+
+function annotatePenRule3(pens, klines, pro) {
+  /* v1.60.401 口径纠错：原文第三规范比较的是「顶分型中最高那根K线的区间」与
+     「底分型中最低那根K线的区间」——K 线的区间指 [low, high]，所以要比的是
+     这两根**合并 K**（即分型中心 K，pro[start_idx]/pro[end_idx]）的最高价，
+     不是原始单根 K 线的最高价。
+     v1.60.400 拿 klines[raw_start_idx] / klines[raw_end_idx] 比较——那是分型所在
+     合并 K 的**首根/末根原始K线**，既不是极值那根、也不是区间极值，纯属取错对象，
+     在 64 份真实数据上凭空造出 136 笔「违规」（北汽 15 分钟 37 笔）。
+     正确口径下违规为 0；错误口径的数字保留为 raw_bar_bad_n 对照，防止再犯。 */
+  const ps = pens || [], pr = Array.isArray(pro) ? pro : null;
+  let bad = 0, rawBad = 0;
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    const up = p.dir === "up";
+    let th = null, bh = null;
+    if (pr && pr[p.end_idx] && pr[p.start_idx]) {
+      th = up ? pr[p.end_idx].high : pr[p.start_idx].high;
+      bh = up ? pr[p.start_idx].high : pr[p.end_idx].high;
+    } else {
+      th = up ? p.end_price : p.start_price;
+      bh = up ? p.start_price : p.end_price;
+    }
+    if (th == null || bh == null) { p.rule3_bad = false; continue; }
+    p.rule3_bad = !(th > bh);
+    p.rule3_top_high = round4(th);
+    p.rule3_bot_high = round4(bh);
+    if (p.rule3_bad) bad += 1;
+    /* 对照：按原始单根K线（v1.60.400 的错误取法）会怎么判 */
+    const sk = klines ? klines[p.raw_start_idx] : null, ek = klines ? klines[p.raw_end_idx] : null;
+    if (sk && ek) {
+      const rt = up ? ek.high : sk.high, rb = up ? sk.high : ek.high;
+      if (!(rt > rb)) rawBad += 1;
+    }
+  }
+  annotatePenRule3.rawBarBad = rawBad;
+  return bad;
+}
+
+function penRuleAuditOf(pens, klines, pivots, pivotsSeg, rawBarBad) {
+  const ps = pens || [], ks = klines || [];
+  const out = { available: true, pens_n: ps.length, rule3_bad_n: 0, rule3_bad_pct: null,
+    bad_pivots_n: 0, bad_pivots_seg_n: 0, bad_last_box: null, bad_items: [],
+    source: "缠论助手 2.2.0 docs/笔识别算法文档.md 条件5 与 docs/缠论详解.md 反向笔允许重叠 的对照" };
+  for (let i = 0; i < ps.length; i++) {
+    if (!ps[i].rule3_bad) continue;
+    out.rule3_bad_n += 1;
+    if (out.bad_items.length < 6) {
+      out.bad_items.push({ i: i, dir: ps[i].dir, start_date: ps[i].start_date, end_date: ps[i].end_date,
+        top_high: ps[i].rule3_top_high, bot_high: ps[i].rule3_bot_high });
+    }
+  }
+  out.rule3_bad_pct = ps.length ? round4(out.rule3_bad_n / ps.length * 100) : null;
+  out.raw_bar_bad_n = (typeof rawBarBad === "number") ? rawBarBad : null;
+  out.raw_bar_bad_pct = (ps.length && typeof rawBarBad === "number") ? round4(rawBarBad / ps.length * 100) : null;
+  out.rule3_rule = "原文第三规范：顶分型最高那根合并K线的区间最高价 > 底分型最低那根合并K线的区间最高价（顶的区间至少有一部分高于底的区间）";
+  const hits = (z) => { for (let i = (z.pen_start | 0); i <= (z.pen_end | 0); i++) if (ps[i] && ps[i].rule3_bad) return true; return false; };
+  out.bad_pivots_n = (pivots || []).filter(hits).length;
+  out.bad_pivots_seg_n = (pivotsSeg || []).filter(hits).length;
+  const last = (pivots && pivots.length) ? pivots[pivots.length - 1] : null;
+  if (last && hits(last)) {
+    out.bad_last_box = { start_date: last.start_date, end_date: last.end_date,
+      ZD: round4(last.ZD), ZG: round4(last.ZG),
+      bad_pen_dates: ps.slice(last.pen_start | 0, (last.pen_end | 0) + 1).filter(p => p.rule3_bad).map(p => p.start_date + "~" + p.end_date) };
+  }
+  out.judge = out.rule3_bad_n === 0
+    ? "全部笔满足第三规范（顶高 > 底高）"
+    : ("有 " + out.rule3_bad_n + " 笔顶高不高于底高，按原文第三规范不能成立；其中 " + out.bad_pivots_n +
+       " 座笔中枢 / " + out.bad_pivots_seg_n + " 座段中枢用到它们");
+  out.rule = "第三规范：顶分型最高那根K线的区间至少有一部分高于底分型最低那根K线的区间，等价于顶K最高价 > 底K最高价";
+  return out;
+}
+
+/* 与「缠论助手 2.2.0」七项口径逐条对照：写明本引擎取哪一档、差异、是否影响结论。
+   对方默认档（js/app.js parser）：宽笔 loose / 缺口视为1根 1k / 分型包含 不处理 /
+   最小组件 段 / 特征序列 优化包含 / 中枢重合区域 前三段 3k / 中枢区间 实际高低点 high&low。 */
+function specMatrixOf() {
+  const rows = [
+    { key: "stroke_mode", item: "笔模式", theirs: "宽笔(loose) / 严笔(strict)", ours: "新笔：合并后索引差≥3 + 原始K线间隔≥3（两条件同时满足）",
+      same: "ours≈宽笔", affect: "本引擎按新笔（宽笔）划分，与对方默认一致；严笔只在旧笔对照里出现" },
+    { key: "gap", item: "缺口处理", theirs: "不处理(0k) / 视为1根K线(1k)", ours: "笔不做缺口合并；缺口只在特征序列线段终结时按原文两分法处理",
+      same: "diff", affect: "缺口笔两侧的笔数可能差 1 笔，属口径差，不是错" },
+    { key: "contain", item: "分型包含-排除无效分型", theirs: "不处理 / 分型顶底 / 分型区间", ours: "不处理（只做K线包含合并 + 同向分型取极值）",
+      same: "same", affect: "对方自己也标注『插针行情会导致笔异常，谨慎开启』，本引擎不启用" },
+    { key: "a0", item: "最小组件", theirs: "笔 / 段", ours: "笔（笔→段→段中枢→级别递进，与 3 倍级别递进一致）",
+      same: "diff", affect: "本引擎的段中枢等价于对方 a0=段 的走势中枢，层级命名不同" },
+    { key: "segment_mode", item: "特征序列-包含模式", theirs: "严格包含(strict) / 优化包含(optimize)", ours: "纯特征序列终结（noT6）+ 缺口两分法",
+      same: "diff", affect: "段终结点可能差 1 笔；本引擎已在 v1.60.182 按原文改写并回归" },
+    { key: "box_range", item: "中枢区间-重合区域", theirs: "前三段(3k) / 所有段(all)", ours: "前三笔定界，延伸只延长 end 与 GG/DD，不改 ZD/ZG",
+      same: "same", affect: "与对方默认一致；这也是原文第 20 课的一般公式" },
+    { key: "box_segment", item: "中枢区间-段标准化", theirs: "起终点(start&end) / 实际高低点(high&low)", ours: "实际高低点（笔的 low/high）",
+      same: "same", affect: "与对方默认一致" },
+    { key: "third_rule", item: "笔第三规范（顶高>底高）", theirs: "算法文档条件5：顶分型三根K最低 > 底分型三根K最高",
+      ours: "顶K最高价 > 底K最高价（原文第三规范字面读法）", same: "diff",
+      affect: "对方条件5 实测 37.70% 的笔不满足，且其 docs/缠论详解.md 明确写『反向笔允许重叠』，故不采纳；只按原文字面读法" }
+  ];
+  return { available: true, source: "缠论助手 2.2.0（Electron 客户端，算法在 taomiai.com 服务端）",
+    rows: rows, same_n: rows.filter(r => r.same === "same").length,
+    diff_n: rows.filter(r => r.same !== "same").length,
+    note: "该软件不含本地算法源码，可对照的只有口径枚举；本表的 ours 段为本引擎实际取值" };
+}
+
+/* 末笔突破（对方 checkPriceBreakthrough 的规则）：最后一笔结束后不足 5 根 K，
+   但价格突破前一笔的起点 → 前一笔应延伸、最后一笔应作废。原文依据是「没有顶分型，没有顶」。 */
+function lastPenBreakoutOf(pens, klines) {
+  const ps = pens || [], ks = klines || [];
+  if (ps.length < 2) return { available: false, reason: "pens<2" };
+  const last = ps[ps.length - 1];
+  const from = (last.raw_end_idx != null ? last.raw_end_idx : ks.length - 1) + 1;
+  const after = ks.slice(from);
+  const out = { available: true, bars_after: after.length, breakout: false,
+    last_pen: { dir: last.dir, start_date: last.start_date, end_date: last.end_date,
+      start_price: round4(last.start_price), end_price: round4(last.end_price) },
+    extreme: null, threshold: round4(last.start_price), note: "" };
+  if (!after.length) { out.note = "最后一笔后已无K线"; return out; }
+  const mx = Math.max.apply(null, after.map(x => (x.high != null ? x.high : x.close)));
+  const mn = Math.min.apply(null, after.map(x => (x.low != null ? x.low : x.close)));
+  out.extreme = last.dir === "down" ? round4(mx) : round4(mn);
+  out.breakout = last.dir === "down" ? (mx > last.start_price) : (mn < last.start_price);
+  out.bars_after_lt5 = after.length < 5;
+  out.note = out.breakout
+    ? ("最后一笔后 " + after.length + " 根K已" + (last.dir === "down" ? "突破前一笔起点 " + out.extreme + " > " + out.threshold : "跌破前一笔起点 " + out.extreme + " < " + out.threshold) +
+       "，按『没有顶分型没有顶』该笔应作废、前一笔延伸")
+    : ("最后一笔后 " + after.length + " 根K，极值 " + out.extreme + " 未越过前一笔起点 " + out.threshold + "，末笔维持观察态");
+  return out;
+}
+
+function positionVerdictOf(activeKey, leaveState, penBsp) {
+  const empty = { available: false, reason: null };
+  if (!leaveState || !leaveState.available) return Object.assign({}, empty, { reason: "no_leave_state" });
+  const boxStart = activeKey && activeKey.primary ? String(activeKey.primary.start_date).slice(0, 10) : null;
+  const boxEnd = activeKey && activeKey.primary ? String(activeKey.primary.end_date).slice(0, 10) : null;
+  const boxId = (boxStart && boxEnd) ? (boxStart + "~" + boxEnd) : null;
+  /* v1.60.399：同箱匹配不能拿「日期串」直接比。active_key 的 start_date/end_date 被 slice(0,10) 截成日期，
+     而 pen_bsp_scan 的 pivot 是完整时间（30/5/1 分钟数据带 " 10:00"），两边永远不相等 ——
+     这就是 v1.60.398 里 struct_only 8 份全部集中在分钟级别的真正原因：不是公式漏判，是串没对上。
+     改成「去时间 + 沿必须一致」双条件匹配，避免同一天两座箱串台。 */
+  function _pvNorm(x) { return String(x || "").replace(/\s+\d{1,2}:\d{2}(:\d{2})?/g, "").replace(/\s+/g, ""); }
+  const recent = (penBsp && penBsp.recent) || [];
+  const boxIdN = (boxStart && boxEnd) ? _pvNorm(boxStart + "~" + boxEnd) : null;
+  const boxZG = (activeKey && activeKey.primary && typeof activeKey.primary.ZG === "number") ? activeKey.primary.ZG : null;
+  const boxZD = (activeKey && activeKey.primary && typeof activeKey.primary.ZD === "number") ? activeKey.primary.ZD : null;
+  const sameBox = boxIdN ? recent.filter(function (it) {
+    if (_pvNorm(it.pivot) !== boxIdN) return false;
+    if (boxZG !== null && typeof it.ZG === "number" && Math.abs(it.ZG - boxZG) > Math.abs(boxZG) * 0.005) return false;
+    if (boxZD !== null && typeof it.ZD === "number" && Math.abs(it.ZD - boxZD) > Math.abs(boxZD) * 0.005) return false;
+    return true;
+  }) : [];
+  const buy = sameBox.filter(it => it.ok && it.side === "buy");
+  const sell = sameBox.filter(it => it.ok && it.side === "sell");
+  /* later_fail = 成立后 20 笔内跌回中枢。长周期（月/周）上 20 笔就是 20 个月，窗口还没走完，
+       所以「现价已经回到箱内、later_fail 却仍是 false」必须单独标出来，不能算信号有效 */
+  const buyLive = buy.filter(it => !it.later_fail), sellLive = sell.filter(it => !it.later_fail);
+  const buyFailed = buy.filter(it => it.later_fail), sellFailed = sell.filter(it => it.later_fail);
+  const structBuy = leaveState.verdict === "leave_up_no_retest";
+  const structSell = leaveState.verdict === "leave_down_no_retest";
+  const liveN = buyLive.length + sellLive.length;
+  const arrived = leaveState.verdict === "inside_box" && liveN > 0;
+  /* v1.60.402：主用箱「离开后回抽还没走完」时，结构前提不能算成立，单列一档，不冒充 aligned/struct_only */
+  const structPending = leaveState.verdict === "leave_up_pullback_forming" || leaveState.verdict === "leave_down_pullback_forming";
+  /* v1.60.403：原文「必须是第一次突破后的回抽」与「类三买/类三卖」两档——都属结构前提弱化，不能算标准成立 */
+  const structRepeat = leaveState.verdict === "leave_up_repeat" || leaveState.verdict === "leave_down_repeat";
+  const structWeak = leaveState.verdict === "leave_up_weak_retest" || leaveState.verdict === "leave_down_weak_retest";
+  let outcome = "none";
+  if (arrived) outcome = "formula_retreated";
+  else if ((structBuy || structSell) && liveN > 0) outcome = "aligned";
+  else if (structBuy || structSell) outcome = "struct_only";
+  else if ((structWeak || structRepeat) && liveN > 0) outcome = "aligned_weak";
+  else if (structWeak || structRepeat) outcome = "struct_weak";
+  else if (liveN > 0) outcome = "formula_only";
+  else if (structPending) outcome = "struct_pending";
+  const stage = {
+    inside_box: "中枢内震荡", leave_forming: "刚离开·不可判",
+    leave_up_pullback_forming: "上离开·回抽未走完", leave_down_pullback_forming: "下离开·回抽未走完",
+    leave_up_no_retest: "上离开·等回抽确认", leave_up_retest: "上离开·回抽已进中枢",
+    leave_down_no_retest: "下离开·等回抽确认", leave_down_retest: "下离开·回抽已进中枢",
+    leave_up_weak_retest: "上离开·类三买（弱）", leave_down_weak_retest: "下离开·类三卖（弱）",
+    leave_up_repeat: "上离开·非第一次穿出", leave_down_repeat: "下离开·非第一次穿出"
+  }[leaveState.verdict] || leaveState.verdict;
+  return { available: true, reason: null,
+    stage: leaveState.verdict, stage_label: stage,
+    box_id: boxId, box_ZD: leaveState.box_ZD, box_ZG: leaveState.box_ZG,
+    struct_side: leaveState.side, struct_buy: structBuy, struct_sell: structSell,
+    struct_pending: structPending, struct_weak: structWeak, struct_not_first: structRepeat,
+    breakout_n: leaveState.breakout_n, weak_pullback: leaveState.weak_pullback,
+    pullback_pens: leaveState.pullback_pens, pullback_complete: leaveState.pullback_complete,
+    formula_buy_n: buyLive.length, formula_sell_n: sellLive.length,
+    formula_buy_failed_n: buyFailed.length, formula_sell_failed_n: sellFailed.length,
+    formula_buy_date: buyLive.length ? String(buyLive[buyLive.length - 1].date).slice(0, 10) : null,
+    formula_sell_date: sellLive.length ? String(sellLive[sellLive.length - 1].date).slice(0, 10) : null,
+    same_box_signals_n: sameBox.length,
+    same_box_match: "去时间日期串 + ZG/ZD 差≤0.5% 双条件",
+    outcome: outcome,
+    outcome_label: { aligned: "结构前提与公式信号都有", struct_only: "只有结构前提，公式未命中",
+      formula_only: "公式命中，但结构前提不成立",
+      formula_retreated: "信号曾成立但现价已回到中枢内（later_fail 未标）",
+      struct_pending: "已离开中枢，但回抽还没走完（结构前提未成立）",
+      none: "两路都没有" }[outcome],
+    last_close: leaveState.last_close,
+    note: "结构前提=离开且回抽未进中枢；公式信号=同一座中枢的笔口径三买/三卖；两路不互相改判" };
+}
+
+function pivotSpanAuditOf(klines, pivotsSeg, pens) {
+  const out = { pivots_n: (pivotsSeg || []).length, aggregated_n: 0, extreme_n: 0,
+    grand_n: 0, multi_inner_n: 0, wide_n: 0,
+    max_pens: 0, max_inner: 0,
+    inner_buckets: { "1": 0, "2": 0, "3-5": 0, "6+": 0 },
+    items: [] };
+  const ks = klines || [], ps = pens || [];
+  for (let i = 0; i < (pivotsSeg || []).length; i++) {
+    const z = pivotsSeg[i];
+    const a = Math.max(0, z.pen_start | 0), b = Math.min(ps.length - 1, z.pen_end | 0);
+    let inner = 0;
+    if (b - a + 1 >= 3) { try { inner = buildPivots(ps.slice(a, b + 1)).length; } catch (e) { inner = 0; } }
+    let bars = 0;
+    for (let t = 0; t < ks.length; t++) { const d = String(ks[t].date).slice(0, 10); if (d >= z.start_date && d <= z.end_date) bars += 1; }
+    const mid = (z.ZD + z.ZG) / 2;
+    const widthPct = mid > 0 ? (z.ZG - z.ZD) / mid * 100 : 0;
+    const pensN = b - a + 1;
+    out.inner_buckets[inner <= 1 ? "1" : inner === 2 ? "2" : inner <= 5 ? "3-5" : "6+"] += 1;
+    /* 段中枢天然是「聚合箱」：一座箱里通常套着若干座笔中枢。
+       内嵌 ≥3 座笔中枢 = 聚合箱（用它定位三买三卖，等于用大箱的沿判小箱的突破，位置会前移）；
+       内嵌 ≥6 座或跨 ≥40 笔 = 极端聚合，定位参考价值最低。 */
+    const aggregated = inner >= 3;
+    const extreme = inner >= 6 || pensN >= 40;
+    out.items.push({ idx: i, start_date: z.start_date, end_date: z.end_date, pens: pensN, bars: bars,
+      inner_pen_pivots: inner, width_pct: round4(widthPct), ZD: z.ZD, ZG: z.ZG,
+      aggregated: aggregated, extreme: extreme, wide: widthPct >= 25 });
+    if (aggregated) out.aggregated_n += 1;
+    if (extreme) out.extreme_n += 1;
+    if (pensN >= 12 || inner >= 2) out.grand_n += 1;
+    if (inner >= 2) out.multi_inner_n += 1;
+    if (pensN > out.max_pens) out.max_pens = pensN;
+    if (inner > out.max_inner) out.max_inner = inner;
+    if (widthPct >= 25) out.wide_n += 1;
+  }
+  out.rule = "段中枢是聚合箱：内嵌≥3 座笔中枢=聚合箱，≥6 座或跨≥40 笔=极端聚合；定位三买三卖会前移";
+  return out;
+}
+
+/* v1.60.384：笔间隔「实测审计」。笔口径一直只把规则写在文案里（min_gap / idxGap），
+   没人核对过每一笔真的留出了那么多独立 K；5 分钟档 20%~24% 的笔其实是分型共用同一根合并 K。
+   这里按笔逐个复算，把实测分布随结果落盘，规则与实现不一致时页面/审计立刻能看见。 */
+function penGapAuditOf(pens, penCal) {
+  const out = {
+    declared_idx_gap: penCal.idxGap, declared_raw_gap: penCal.gap, mode: penCal.mode,
+    pens_n: pens.length || 0,
+    fractal_shared_n: 0,          // 顶底分型共用合并 K（索引差 <3）：任何口径都不允许
+    zero_independent_n: 0,        // 分型不共用，但两者之间没有独立合并 K（索引差 =3）
+    one_independent_n: 0,
+    raw_lt3_n: 0,                 // 原始 K 间隔不足 3 根
+    min_idx_diff: null, max_idx_diff: null,
+    violated: false
+  };
+  for (const p of pens || []) {
+    const d = p.end_idx - p.start_idx;
+    if (out.min_idx_diff === null || d < out.min_idx_diff) out.min_idx_diff = d;
+    if (out.max_idx_diff === null || d > out.max_idx_diff) out.max_idx_diff = d;
+    if (d < 3) out.fractal_shared_n += 1;
+    else if (d === 3) out.zero_independent_n += 1;
+    else if (d === 4) out.one_independent_n += 1;
+    if ((p.raw_end_idx - p.raw_start_idx - 1) < 3) out.raw_lt3_n += 1;
+  }
+  /* 违反判定只看「规则里写死了什么」，不替口径找台阶：
+     ① 任何口径都不许分型共用 K；② strict 声明至少 1 根独立 K（索引差≥4）；③ min_gap 声明原始间隔。 */
+  out.violated = out.fractal_shared_n > 0 ||
+    (penCal.mode === "strict" && out.zero_independent_n > 0) ||
+    (penCal.gap >= 3 && out.raw_lt3_n > 0);
+  return out;
+}
+
+/* v1.60.385：线段「破坏是否被吞掉」审计，口径修正。
+   v1.60.384 用的是「反向笔越过前一同向笔起点」当破坏线，实测 215/1504 段被标成
+   「破坏未终结」——但按 65 课，回撤越过前一同向笔起点只是特征序列分型的材料，
+   真正的线段破坏是「反向笔越过线段起点（段分解定理 T6），且至少三笔成立」。
+   这一版把两条线分开：① T6 破坏（越段起点）必须落在段的终点前一笔，否则就是段被吞掉；
+   ② 局部笔破坏（越前一同向笔起点但未越段起点）只做观察量，不当违规。
+   段上的 term_by 给出终结方式，任何一段都不再出现「无法解释」。 */
+function segBreakAuditOf(segments, pens) {
+  const out = { segments_n: (segments || []).length, t6_breach_n: 0, breach_before_end_n: 0,
+    t6_swallowed_n: 0, extension_override_n: 0, open_ext_n: 0, other_breach_n: 0,
+    penpull_break_n: 0, by_term: {}, no_term_label_n: 0, samples: [], unexplained_n: 0 };
+  for (const s of segments || []) {
+    const t0 = s.start_pen, e0 = s.end_pen, d0 = s.dir;
+    const base = pens[t0];
+    let t6At = -1, pullAt = -1, ref = d0 === "up" ? Infinity : -Infinity;
+    for (let j = t0; j <= e0; j++) {
+      const q = pens[j]; if (!q) continue;
+      if (q.dir === d0) { ref = d0 === "up" ? Math.min(ref, q.low) : Math.max(ref, q.high); continue; }
+      if (t6At < 0 && base && j - t0 >= 3 &&
+          (d0 === "up" ? q.low <= base.low + 1e-9 : q.high >= base.high - 1e-9)) t6At = j;
+      if (pullAt < 0 && (d0 === "up" ? q.low < ref - 1e-9 : q.high > ref + 1e-9)) pullAt = j;
+    }
+    if (t6At > 0) {
+      out.t6_breach_n += 1;
+      /* 段终点必须就是这次破坏的前一笔（T6 兜底就是这么切的）。晚于破坏点只有一种来源：
+         反向那段不足三笔、被 buildSegmentsFeatureNorm 以「同向并入」拉回本段，
+         于是破坏点落在段内。这是 T6（破坏即终结）与「至少三笔才成段」（延伸）打架，
+         不作无声吞掉，单列 t6_swallowed_n 计数并留样。 */
+      if (t6At < e0) {
+        out.breach_before_end_n += 1;
+        const tb = String(s.term_by || "");
+        if (tb === "t6_extended") out.extension_override_n += 1;
+        else if (tb === "open") out.open_ext_n += 1;          // 末段仍在走，破坏点落在已走部分，属未完成段
+        else if (tb === "t6_break") out.t6_swallowed_n += 1;
+        else out.other_breach_n += 1;
+        if (out.samples.length < 8) out.samples.push({ start_date: s.start_date, end_date: s.end_date, dir: d0, breach_pen: t6At, end_pen: e0, term_by: s.term_by || null, norm: s.norm || null });
+      }
+    }
+    if (pullAt > 0 && pullAt < e0) out.penpull_break_n += 1;
+    const t = String(s.term_by || "");
+    out.by_term[t || "none"] = (out.by_term[t || "none"] || 0) + 1;
+    if (!t) out.no_term_label_n += 1;
+  }
+  out.unexplained_n = out.other_breach_n + out.no_term_label_n;
+  return out;
+}
+
+/* v1.60.381：笔口径解析。auto = 1/5 分钟用严格旧笔，30 分钟及以上用新笔（讲义：严格笔用于 1/5 分钟，简化笔用于 30 分钟/日线）。
+   显式 penMode=strict|new 覆盖 auto；显式 minGap 仍优先，供旧脚本复现。 */
+function resolvePenCaliber(opts) {
+  const level = String((opts && opts.level) || "");
+  const mode0 = (opts && opts.penMode) || "auto";
+  const autoStrict = /^1分钟|^5分钟|^1m|^5m/.test(level);
+  const mode = mode0 === "strict" || mode0 === "new" ? mode0 : (autoStrict ? "strict" : "new");
+  if (mode === "strict") {
+    /* v1.60.384 修正：旧版 idxGap=2，等于只要求「顶底分型不重叠」，而分型各占 [c-1,c+1]，
+       索引差 2 时两者共用同一根合并 K（底占 b-1..b+1、顶占 b+1..b+3），
+       与这里声明的「至少 1 根独立 K」正好矛盾。真实数据实测 5 分钟/1 分钟档
+       2210 笔中 444 笔、5488 笔中 1298 笔属共用 K 的假笔（20%~24%）。
+       要真的留出 1 根独立合并 K，索引差必须 ≥4（中间才有 b+2 那一根）。 */
+    return { mode: "strict", gap: (opts && opts.minGap) || 1, idxGap: 4,
+      label: "严格旧笔", rule: "顶底分型之间至少 1 根独立 K（索引差≥4，第 62 课）" };
+  }
+  return { mode: "new", gap: (opts && opts.minGap) || 3, idxGap: 3,
+    label: "新笔", rule: "顶底不共用 K，且最高/最低之间至少 3 根 K" };
+}
+
 function analyze(klines, opts, extra) {
   /* v1.60.80：三种调用形式归一化。此前 analyze klines 的第二参只认对象：
        analyze(k, "日线")            → 字符串被当 opts，meta.level 静默变 ""
@@ -10572,14 +12847,21 @@ function analyze(klines, opts, extra) {
     }
     opts = Object.assign({}, opts, extra);
   }
-  const minGap = opts.minGap || 3;
+  const penCal = resolvePenCaliber(opts);
+  const minGap = penCal.gap;
   /* v1.60.201 原文口径补充②：原文没给的工程阈值集中到一处，可由页面/调用方覆盖，
      并随结果落盘，不再散落在函数体里。area 比决定背驰门；reenter_closes 决定
      「回抽重新回到中枢」要几根收盘；slow_ratio 只做力度诊断，不改 weakened。 */
   const pageCfg = (typeof window !== "undefined" && window && window.__CHAN_CFG) ? window.__CHAN_CFG : null;
   const cfg = Object.assign({ macd_area_ratio: 0.7, slow_ratio: 0.8, reenter_closes: 3 },
     (pageCfg || {}), (opts.cfg || {}));
+  /* v1.60.388 开关直连：opts.pivot_seg_ext_cap=false 关闭「延伸满 9 段即升级」的上限，回到无限延伸做对照 */
+  if (opts && opts.pivot_seg_ext_cap !== undefined) cfg.pivot_seg_ext_cap = opts.pivot_seg_ext_cap;
+  if (opts && opts.pivotSegExtCap !== undefined && cfg.pivot_seg_ext_cap === undefined) cfg.pivot_seg_ext_cap = opts.pivotSegExtCap;
   const macdRatio = opts.macdRatio || Number(cfg.macd_area_ratio) || 0.7;
+  /* v1.60.382：原文允许「跌破一买的最弱二买」，旧 M29 是工程加固。
+     默认按原文输出（m29Original !== false）；传 false 可回到旧拦截口径做 A/B 对照。 */
+  const m29Original = opts.m29Original !== false;
   const slowRatio = Number(cfg.slow_ratio) || 0.8;
   const extendSegments = opts.extendSegments || 9;
   /* v1.60.196：引擎 API 与页面统一默认原文特征序列。
@@ -10600,14 +12882,20 @@ function analyze(klines, opts, extra) {
   }
   /* v1.60.363：分型日期先对齐极值日，笔与分型才共用同一套日期 */
   alignFractalDatesToExtreme(fractals, klines);
-  const pens = buildPens(pro, fractals, minGap);
+  const pens = buildPens(pro, fractals, minGap, penCal.idxGap);
   /* v1.60.259：把 R1 笔破坏回退重划的收敛结果暴露出来，页面/审计才能说清「这一笔是重划过的」 */
   const pen_repair = buildPens.lastRepair || null;
   const pen_repaired = pens.filter(p => p.pen_fix === "break_repair").length;
   /* v1.60.363：端点日期对齐极值日（必须在段/中枢/买卖点之前，派生数据才用同一套日期） */
   const fracDateAligned = alignFractalDatesToExtreme(fractals, klines);
   const penDateAligned = attachPenDateDecl(pens, fractals) + alignPenDatesToExtreme(pens, klines);
+  const pen_rule3_fix = enforcePenRule3(pens, pro, groups, penCal.idxGap);
   annotatePenConflicts(pens, klines, pro, fractals);
+  /* v1.60.400 原文第三规范逐笔复核（顶高必须 > 底高） */
+  const pen_rule3_bad_n = annotatePenRule3(pens, klines, pro);
+  /* v1.60.465：只测不改——笔延续体检（见 penFollowScan465 注释） */
+  const pen_follow = penFollowScan465(pens, pro);
+  const pen_rule3_raw_bad_n = annotatePenRule3.rawBarBad || 0;
   // v357.0c：线段主输出回退到三笔重叠（chan_core.build_segments），与 Python 基准同源。
   // v357.0 曾改用并集判据，但 Python 侧的 build_segments_union 并不存在，analyze 一直用
   // 三笔重叠版；App 单方面换成并集后 daily/m5/dowtrend 的段数反而分叉（4vs6、6vs8、3vs2）。
@@ -10616,11 +12904,19 @@ function analyze(klines, opts, extra) {
   const segments_union = buildSegmentsUnionNorm(pens, { twoCase: opts.seg_two_case === true });
   const segments_union_raw = buildSegmentsUnion(pens);
   const segments_pen3 = buildSegments(pens);
-  const segmentsFeature = buildSegmentsFeatureTerminal(pens);
-  const segmentsFeatureNorm = buildSegmentsFeatureNorm(pens, {});
+  const segmentsFeature = buildSegmentsFeatureTerminal(pens, opts || {});
+  const segmentsFeatureNorm = buildSegmentsFeatureNorm(pens, opts || {});
   const segmentsOriginalOk = segmentsFeatureNorm.length >= 3;
-  const segments = (segOriginal && segmentsOriginalOk) ? segmentsFeatureNorm : segments_union;
-  const segments_mode = (segOriginal && segmentsOriginalOk) ? "feature_norm(原文)" :
+  /* v1.60.604 并集回退改为可关闭（默认保留，供「严格口径」用 opts.seg_union_fallback = false）。
+     回退判据依赖「当前总段数」，是个会随数据增长的全局量：同一段历史在前缀（滚到第 50 笔）拿到并集、
+     在拿到全量（87 笔）后换成特征序列，等于历史被未来改写。实测 111 份真实数据 × 3 个截断点：
+     333 个截断点里 18 个发生口径切换，v603 因此有 26 段被改写（本轮 T6 修正后降到 15 段），
+     而同口径下的改写为 0；把回退关掉，段改写即归零（4147 段 / 0 改写）。
+     所以「前视审计、回测」这类要求因果的场合一律走严格口径；页面展示保留回退，避免段数骤减。
+     段数不足 3 段时回退并集之外，段中枢 0 座 → 既有机制自动回退笔中枢并写明原因（pivotMode/pivotFallback）。 */
+  const segUnionFallback = !(opts && opts.seg_union_fallback === false);
+  const segments = (segOriginal && (segmentsOriginalOk || !segUnionFallback)) ? segmentsFeatureNorm : segments_union;
+  const segments_mode = (segOriginal && (segmentsOriginalOk || !segUnionFallback)) ? "feature_norm(原文)" :
     (segOriginal ? "union(原文口径段数不足3段，回退并集)" : "union(对照)");
   /* v1.60.367 笔中枢延伸口径「双口径并报 + 判定基准单一」：
      同一套引擎里笔中枢有两个延伸口径——
@@ -10671,6 +12967,9 @@ function analyze(klines, opts, extra) {
      无论是否切换，caliber 都会写清 basis / fallback / strict_audit，不再让“近似”
      藏在字段名里。 */
   const strictAudit = buildStrictPivotAudit((opts.lower || null), pens, pivotsSeg, closes);
+  /* v1.60.392：没有次级别时不再只说「不可用」，给一套明确降级的可用口径做对照。 */
+  const strictAuditFallback = (!strictAudit.available && !opts.lower)
+    ? buildSelfPivotFallbackAudit(pens, pivotsSeg) : null;
   const wantStrict = (opts.pivotStrict === true) ||
     (typeof window !== "undefined" && window && window.__CHAN_PIVOT_STRICT === true);
   let strictActive = false;
@@ -10683,6 +12982,12 @@ function analyze(klines, opts, extra) {
     pivotFallback = false;
     pivotNote = "已切严格中枢：单位=次级别走势类型（" + strictAudit.units_n + " 段），中枢 " + strictAudit.pivots_n + " 座";
   }
+  /* v1.60.435 原文「中枢升级」投影：把主口径中枢按「连续三座有重叠」往上合并一层。
+     本级别判不出趋势时（笔内背驰），用这一层做「升一级复核」，不再只能提示用户手工切周期。
+     只做投影，不改本级别中枢列表与任何既有结论。 */
+  const pivotsUpper = buildPivotsUpper(sysPivots, 1);
+  /* v1.60.436：再往上合并一层（+2 级）。日线几乎构不出，但分钟级长历史可以，做法与 +1 级完全同一口径。 */
+  const pivotsUpper2 = buildPivotsUpper(pivotsUpper, 2);
   const caliber = {
     segment_basis: segments_mode,
     segment_strict: segments_mode === "feature_norm(原文)",
@@ -10694,7 +12999,22 @@ function analyze(klines, opts, extra) {
     level_basis: pivotFallback ? "pen_fallback(次级别口径)" : (pivotMode === "seg" ? "seg(本级别)" : "pen(次级别)"),
     level_downgraded: !!pivotFallback,
     pivot_note: pivotNote,
+    pivots_upper_n: pivotsUpper.length,
+    pivots_upper2_n: pivotsUpper2.length,
     strict_audit: strictAudit,
+    strict_audit_fallback: strictAuditFallback,
+    /* v1.60.394：段中枢关键位时效（ZG/ZD 距现价多少、位置是否已翻转） */
+    seg_key_lag: segKeyLagAuditOf(klines, pivotsSeg),
+    /* v1.60.395：当下可用关键位（主用箱=最新笔中枢 + 附近箱 + 段箱对照） */
+    active_key: activeKeyLevelOf(klines, pivots, pivotsSeg, pens),
+    /* v1.60.397：离开段状态（箱后回抽有没有回到中枢里） */
+    leave_state: leaveStateOf(klines, pens, pivots.length ? pivots[pivots.length - 1] : null),
+    struct_setup: structSetupOf(pens, pivots, 12),
+    /* v1.60.400：笔三规范体检（照缠论助手口径清单复核本引擎）+ 七项口径对照 + 末笔突破 */
+    pen_rule_audit: Object.assign(penRuleAuditOf(pens, klines, pivots, pivotsSeg, pen_rule3_raw_bad_n),
+      { merged_by_rule3: pen_rule3_fix.merged_n, dropped_by_rule3: pen_rule3_fix.dropped_n }),
+    spec_matrix: specMatrixOf(),
+    last_pen_breakout: lastPenBreakoutOf(pens, klines),
     divergence_basis: "macd_area+zero_axis",
     thresholds: { macd_area_ratio: macdRatio, slow_ratio: slowRatio, reenter_closes: Number(cfg.reenter_closes) || 3 },
     gaps: []
@@ -10770,7 +13090,12 @@ function analyze(klines, opts, extra) {
   const lower2 = opts.lower2 || null;   // v356.0：第三层（5分钟）
   /* v1.60.69 被门拦下的候选（可审计，不进候选列表） */
   const blockedCands = [];
-  const cands = buySellCandidates(pens, sysPivots, div, lastClose, macd.dif[macd.dif.length - 1], lower, macd.hist, macdRatio, segments, closes, macd.dif, blockedCands);
+  const cands = buySellCandidates(pens, sysPivots, div, lastClose, macd.dif[macd.dif.length - 1], lower, macd.hist, macdRatio, segments, closes, macd.dif, blockedCands, m29Original, macd.dea[macd.dea.length - 1]);
+/* v1.60.414 原文第 7 条①②：盘整背驰 + 向下离开中枢 → 盘整背驰买点候选（镜像给卖侧） */
+try {
+  const _oscC = pivotLeaveDivCands(pens, sysPivots, divCands, cands);
+  _oscC.forEach(function (c) { cands.push(c); });
+} catch (e) { /* 震荡背驰候选失败不阻断主链路 */ }
  /* v1.60.60：pivot_idx 指的是「主口径中枢数组」的下标，而主口径随 pivot_mode 在段中枢/笔中枢之间切换。
     只留一个下标，外部无法判断它指 pivots 还是 pivots_seg——601398 日线 pivot_idx=0 指段中枢 [6.86,7.68]，
     而 pivots[0] 是笔中枢 [6.94,7.44]，取错数组就会把候选锚到另一座中枢上。故把口径一并落盘。 */
@@ -10823,7 +13148,7 @@ function analyze(klines, opts, extra) {
       c.triple_basis = dt ? (dedicatedConfirmOf(c).label + "_dedicated") : "generic_divergence";
     }
   }
-  const struct = currentStructure(pens, sysPivots, lastClose, macd.dif[macd.dif.length - 1], lower, closes);
+  const struct = currentStructure(pens, sysPivots, lastClose, macd.dif[macd.dif.length - 1], macd.dea[macd.dea.length - 1], lower, closes);
   /* v1.60.336 第 43 课表里关系：结构（里）与 MACD（表）并列给出，背离只作警告 */
   struct.surface_inner = surfaceInnerOf(pens, sysPivots, macd);
   /* v1.60.366 判据同源对账：走势结论 vs 背驰口径必须能并排核对 */
@@ -10843,6 +13168,45 @@ function analyze(klines, opts, extra) {
         : "本轮没有背驰配对，同源判定不适用（几何结构仍成立）"));
   struct.pivot_same_source = { main_kind: pivotMode, main_n: _divSrc.main_pivots_n,
     pen_n: _divSrc.pen_pivots_n, same_source: _divSrc.same_source };
+  /* v1.60.406 原文第 89 课：一、二类买点只在中阴阶段才有；走势类型一旦确认，只剩三类买卖点。
+     所以一/二类候选必须和「中阴状态」对得上：中阴=合法；非中阴=与原文冲突；中阴不可判定=原文前提未验证。
+     这里只做对账与降级标注，不改候选生成（改生成等于重塑全部信号基准，需用户裁定）。 */
+  struct.bsp_zhongyin_audit = (function () {
+    const first2 = { "一买候选": 1, "类一买候选": 1, "二买候选": 1, "类二买候选": 1,
+      "一卖候选": 1, "类一卖候选": 1, "二卖候选": 1, "类二卖候选": 1 };
+    const state = (struct && struct.mid_yin_state) || "undetermined";
+    const items = (cands || []).filter(function (c) { return c && first2[c.type] === 1; });
+    const conflicts = [], unverified = [];
+    items.forEach(function (c) {
+      if (state === "mid_yin") { c.zhongyin_ok = true; return; }
+      if (state === "none") {
+        c.zhongyin_conflict = true;
+        c.zhongyin_note = "原文第 89 课：走势类型已确认后只剩三类买卖点，本点与结构冲突，按观察处理，不作可交易点";
+        conflicts.push(c);
+      } else {
+        c.zhongyin_unverified = true;
+        c.zhongyin_note = "中阴状态不可判定（缺次级别走势类型数据），一/二类买点的原文前提未验证，不能当标准点";
+        unverified.push(c);
+      }
+    });
+    return { state: state, first2_n: items.length, conflict_n: conflicts.length, unverified_n: unverified.length,
+      legal_n: state === "mid_yin" ? items.length : 0,
+      types: items.map(function (c) { return c.type; }),
+      note: items.length === 0
+        ? ("本轮没有一/二类候选；中阴状态=" + state)
+        : ("一/二类候选 " + items.length + " 个：中阴合法 " + (state === "mid_yin" ? items.length : 0) +
+           "、与「走势已确认」冲突 " + conflicts.length + "、中阴不可判定 " + unverified.length + "（" + state + "）") };
+  })();
+  /* v1.60.406 caliber 在 struct 之前构造，这里回填 */
+  if (caliber) caliber.bsp_zhongyin_audit = struct.bsp_zhongyin_audit;
+  /* v1.60.407 原文中阴操作口径（《缠论实战技巧》§3）：中阴=少做/轻仓/等新中枢/不猜方向；非中阴只做三类。 */
+  struct.mid_yin_action = struct.mid_yin_state === "mid_yin"
+    ? "中阴：轻仓或减仓，等新中枢出来再动手，不猜方向（实战技巧 §3）"
+    : (struct.mid_yin_state === "none"
+      ? "非中阴：走势类型已确认，只做三类买卖点与中枢震荡买卖点（原文第 89 课）"
+      : "中阴不可判定：需补次级别走势类型数据，暂按不可交易处理");
+  if (caliber) caliber.mid_yin_action = struct.mid_yin_action;
+
   /* v1.60.316 中阴双重分析（《缠论实战技巧》§3.3）：中阴必须拿前一段走势作依托，这里只补可核对的指针 */
   struct.mid_yin_anchor = (function () {
     if (!sysPivots || !sysPivots.length) return { ok: false, note: "没有中枢可作依托" };
@@ -11099,7 +13463,8 @@ function analyze(klines, opts, extra) {
     hist: macd.hist, macdRatio: macdRatio, difArr: macd.dif, dea: macd.dea, lastClose: lastClose,
     difLast: macd.dif[macd.dif.length - 1], lower: lower, extendSegments: extendSegments }, [1, 2]);
   const altPointsRe = altPointDiff(cands, altRescanRe);
-  const lowerCover = lowerCoverage(cands, lower, altPoints);
+  /* v1.60.378：覆盖审计必须在候选三态补齐之后算，否则「窗口外」的候选还带着旧的
+     「低级别未确认 / 次级别背驰不成立」文案，审计会把它记成误标。见下方循环。 */
   /* v1.60.163：一买/一卖等候选的 date 在下方（4521/4529 附近）才补齐，故三态标注放在这里，
      不能放在 lower_confirm 那个循环里——否则拿空日期判成「无覆盖」。 */
   for (const c of cands) {
@@ -11107,6 +13472,24 @@ function analyze(klines, opts, extra) {
     c.lower_state = _lv.state;
     c.lower_coverage_state = _lv.coverage;
     c.lower_fail_kind = _lv.fail_kind || null;
+    /* v1.60.378：候选日期落在次级别窗口外时，引擎并没有「验过」它。
+       旧文案可能沿用「低级别未确认」甚至「次级别背驰不成立」，读起来像拿到了反证；
+       这里统一改成「未验证」并保留原话，覆盖审计才不会再记误标。 */
+    if (_lv.coverage === "before" || _lv.coverage === "after") {
+      if (c.lower_confirm !== undefined) c.lower_confirm_raw = c.lower_confirm;
+      c.lower_confirm = (_lv.coverage === "before")
+        ? "低级别未验证（候选早于次级别数据窗口）"
+        : "低级别未验证（候选晚于次级别数据窗口）";
+      if (c.lower_evidence && c.lower_evidence.passed === true) {
+        c.lower_evidence_passed_raw = true;
+        c.lower_evidence.passed = false;
+      }
+      if (c.lower_evidence && c.lower_evidence.reason
+          && String(c.lower_evidence.reason).indexOf("次级别背驰不成立") >= 0) {
+        c.lower_evidence_reason_raw = c.lower_evidence.reason;
+        c.lower_evidence.reason = "候选日期不在次级别数据窗口内，未验证（没有拿到反证）";
+      }
+    }
     /* v1.60.170：把三态翻成「能不能当独立入场依据」——三态只是证据状态，不落到动作上等于没判。
        confirmed      → tradeable（次级别同向背驰且时间落窗）
        failed(opposed)→ downgraded_opposed（次级别给了反证，最该压）
@@ -11132,6 +13515,8 @@ function analyze(klines, opts, extra) {
       c.actionability = _act;
     }
   }
+  /* v1.60.378：三态与窗口外文案已归一，再做覆盖审计，mislabeled 才反映真实误标而不是历史文案残留。 */
+  const lowerCover = lowerCoverage(cands, lower, altPoints);
   /* v1.60.164：可验证比例——主级别有多少根 K 线真的落在次级别窗口内。
      这一版查「零确认」到底是判据太严还是样本太短，先得把「能验的比例」摆出来。 */
   var _coverInfo = { total: klines.length, inWin: 0, has: false };
@@ -11155,7 +13540,7 @@ function analyze(klines, opts, extra) {
   const altGroup = altPivotGrouping(segments, pens, closes, (pivotMode === "seg") ? {
     on: true, pens: pens, div: div, lastClose: lastClose,
     difLast: macd.dif[macd.dif.length - 1], lower: lower, hist: macd.hist,
-    macdRatio: macdRatio, segments: segments, closes: closes, dif: macd.dif
+    macdRatio: macdRatio, segments: segments, closes: closes, dif: macd.dif, dea: macd.dea
   } : null);
   /* v1.60.167：类型变 / 消失到底是结构换了还是标签抖动 */
   const labelAudit = labelDiffAudit(cands, altRescan, "shift").concat(labelDiffAudit(cands, altRescanRe, "recompute"));
@@ -11282,11 +13667,19 @@ function analyze(klines, opts, extra) {
     };
   })();
 
+  const skillContract = buildSkillContract({
+    caliber: caliber, struct: struct, pens: pens, segments: segments, pivots: sysPivots,
+    cands: cands, lowers: lowers, divCands: divCands, level: opts.level,
+    fractals: fractals, pro: pro
+  });
+
   return {
     meta: { stock: opts.stock || "", code: opts.code || "", level: opts.level || "",
       range: [klines[0].date, klines[klines.length - 1].date],
       kline_count: klines.length, processed_count: pro.length,
-      min_gap: minGap, last_close: round4(lastClose) },
+      min_gap: minGap, pen_mode: penCal.mode, pen_mode_label: penCal.label,
+    m29_original: m29Original,
+      pen_rule: penCal.rule, last_close: round4(lastClose) },
     /* v1.60.337 数据体检：结论之前的「这份数据够不够」，只读不改判定。
        数据源/复权由页面按级别登记在 window.__LSRC[级别]（多级别联立时每级各自一份），
        取不到就如实写「未回传」，不拿主级别的来源去顶别的级别。 */
@@ -11309,7 +13702,7 @@ function analyze(klines, opts, extra) {
     /* v1.60.316 酒田 K 线形态（参考文档 43 式，辅助披露） */
     sakata: sakataOf(klines, sysPivots),
     precision_checklist: precisionChecklistOf({ pro: pro, fractals: fractals, pens: pens, segments: segments,
-      pivots: sysPivots, divCands: divCands, cands: cands }),
+      pivots: sysPivots, divCands: divCands, divPenCands: divPenCands, cands: cands }),
     /* v1.60.316 §六 背驰强度三档（文档口径，反转率不采用） */
     div_strength_scope: (function () {
       const arr = divPenCands || [];
@@ -11317,22 +13710,41 @@ function analyze(klines, opts, extra) {
       arr.forEach(function (c) { const r = divStrengthOf(c); c.strength_tier = r.tier; c.strength_n = r.indicator_n; c.strength_caliber = r.caliber; cnt[r.tier]++; });
       return { n: arr.length, strong: cnt["强"], mid: cnt["中"], weak: cnt["弱"], caliber: CALIBER_DIVSTR };
     })(),
-    position_plan: positionPlanOf(cands, (opts && opts.level) || "",
-      (macd && macd.dif && macd.dif.length) ? macd.dif[macd.dif.length - 1] : null),
+    position_plan: (function () {
+      const pl = positionPlanOf(cands, (opts && opts.level) || "",
+        (macd && macd.dif && macd.dif.length) ? macd.dif[macd.dif.length - 1] : null,
+        (macd && macd.dea && macd.dea.length) ? macd.dea[macd.dea.length - 1] : null);
+      pl.level_expectancy = levelExpectancy470((opts && opts.level) || "");
+      return pl;
+    })(),
+    /* v1.60.470：本级别历史期望（130 份真实样本口径），只披露、不改档位 */
+    level_expectancy: levelExpectancy470((opts && opts.level) || ""),
     pens: pens,
     pen_repair: pen_repair,
+    pen_follow: pen_follow,
+    /* v1.60.384：笔间隔实测审计（规则 vs 实现）与线段有效破坏归属审计，全部随结果落盘 */
+    pen_gap_audit: penGapAuditOf(pens, penCal),
     /* v1.60.260：教材补遗计算结果 + 知识库条数（知识库全文见 CANON_SUPPLEMENT） */
     canon_supp: canonSupp,
     canon_lib_n: CANON_SUPPLEMENT.length,
     pen_repaired: pen_repaired,
     segments: segments,
+    seg_break_audit: segBreakAuditOf(segments, pens),
+    pivot_span_audit: pivotSpanAuditOf(klines, pivotsSeg, pens),
+    /* v1.60.387 双口径定位对照（段中枢沿 vs 箱内最后一小座笔中枢沿），不改判据只并列 */
+    locate_dual: dualLocateOf(klines, pivotsSeg, pens, cands, cfg),
+    /* v1.60.388 原文单位复核：笔中枢口径的三买/三卖扫描（日期锚回抽极值日），与主口径并列 */
+    pen_bsp_scan: penBspScanOf(pens),
     /* v1.60.61：count 在中枢里一直有两义——笔中枢是「笔数」、段中枢是「段数」，同名字段、两种单位。
        报表类消费方拿 box.count 拼「N 段」时，若 box 是笔中枢就会写成「12 段」（实际 12 笔）。
        这里保留 count 兼容旧消费方，同时落明确单位：笔中枢 pen_count、段中枢 seg_count。 */
-    pivots: pivots.map(z => ({ pen_start: z.pen_start, pen_end: z.pen_end, kind: "pen", start_date: z.start_date === undefined ? null : z.start_date, end_date: z.end_date === undefined ? null : z.end_date, ZD: z.ZD, ZG: z.ZG, GG: z.GG, DD: z.DD, count: z.count, pen_count: z.count, upgraded: z.upgraded, level_offset: z.level_offset, extend_rule: z.extend_rule || null, extend_stop: z.extend_stop || null, nested: z.nested || null, seg_span: z.seg_span === undefined ? null : z.seg_span, level_offset_seg: z.level_offset_seg === undefined ? null : z.level_offset_seg })),
+    pivots: pivots.map(z => ({ pen_start: z.pen_start, pen_end: z.pen_end, kind: "pen", start_date: z.start_date === undefined ? null : z.start_date, end_date: z.end_date === undefined ? null : z.end_date, ZD: z.ZD, ZG: z.ZG, GG: z.GG, DD: z.DD, count: z.count, pen_count: z.count, upgraded: z.upgraded, level_offset: z.level_offset, extend_rule: z.extend_rule || null, extend_stop: z.extend_stop || null, nested: z.nested || null, seg_span: z.seg_span === undefined ? null : z.seg_span, level_offset_seg: z.level_offset_seg === undefined ? null : z.level_offset_seg, confirmed: z.confirmed === undefined ? true : !!z.confirmed, confirm_n: z.confirm_n === undefined ? null : z.confirm_n, tail_live: !!z.tail_live, unc_pen: z.unc_pen === undefined ? null : z.unc_pen, tail_only: !!z.tail_only })),
 
     /* v1.60.125 中枢类型标签（讲义三类）：只做可度量的标签，不改买卖点 */
-    pivot_profiles: pivots.map((z, k) => Object.assign({}, pivotProfileOf(z, pens), { idx: k })),    pivots_seg: pivotsSeg.map((z, k) => ({ seg_start: z.seg_start, seg_end: z.seg_end, pen_start: z.pen_start, pen_end: z.pen_end, kind: "seg", start_date: z.start_date, end_date: z.end_date, ZD: z.ZD, ZG: z.ZG, GG: z.GG, DD: z.DD, count: z.count, seg_count: z.count, upgraded: z.upgraded, level_offset: z.level_offset, level_recursion_off: lvStd.pivots[k] ? lvStd.pivots[k].level_recursion_off : 0, level_recursion_layer: lvStd.pivots[k] ? lvStd.pivots[k].level_recursion_layer : 1, nested: z.nested || null })),
+    pivot_profiles: pivots.map((z, k) => Object.assign({}, pivotProfileOf(z, pens), { idx: k })),    pivots_seg: pivotsSeg.map((z, k) => ({ seg_start: z.seg_start, seg_end: z.seg_end, pen_start: z.pen_start, pen_end: z.pen_end, kind: "seg", start_date: z.start_date, end_date: z.end_date, ZD: z.ZD, ZG: z.ZG, GG: z.GG, DD: z.DD, count: z.count, seg_count: z.count, upgraded: z.upgraded, level_offset: z.level_offset, level_recursion_off: lvStd.pivots[k] ? lvStd.pivots[k].level_recursion_off : 0, level_recursion_layer: lvStd.pivots[k] ? lvStd.pivots[k].level_recursion_layer : 1, nested: z.nested || null, ext_cap: !!z.ext_cap, level_label: (z.count >= 9 ? "+1级" : "本级别"), confirmed: z.confirmed === undefined ? true : !!z.confirmed, confirm_n: z.confirm_n === undefined ? null : z.confirm_n, tail_live: !!z.tail_live, confirm_seg_n: z.confirm_seg_n === undefined ? null : z.confirm_seg_n, unc_pen: z.unc_pen === undefined ? null : z.unc_pen, tail_only: !!z.tail_only, seg_confirmed: z.seg_confirmed === undefined ? null : !!z.seg_confirmed })),
+    /* v1.60.389 中枢级别标注（原文第 33 课：延伸满 9 段即升级为更大级别中枢）：
+       本级别中枢与「+1 级」中枢分开计数，页面不再一律写「本级别」。 */
+    pivot_level_label: (function () { let a = 0, b = 0; for (let i = 0; i < (pivotsSeg || []).length; i++) { if ((pivotsSeg[i].count || 0) >= 9) b += 1; else a += 1; } return { base_n: a, plus1_n: b, rule: "段中枢 3–8 段=本级别；≥9 段=+1 级（原文第 33 课 L2963-2967）" }; })(),
     /* v1.59.9 主口径：买卖点/背驰/结构按这一套算（默认段中枢 = 本级别；线段不足时回退笔中枢） */
     pivot_mode: pivotMode, pivot_fallback: pivotFallback, pivot_note: pivotNote,
     /* v1.60.317 结构证据等级 / 结构级别 / 走势完成徽标（只读表述） */
@@ -11369,9 +13781,15 @@ function analyze(klines, opts, extra) {
         + " 座）与判定口径 close_confirm（" + pivotsCCmp.length + " 座）差额 "
         + (pivotsCCmp.length - pivots.length) + " 座；判定一律按 close_confirm（笔内 ≥3 根收盘落 [ZD,ZG]）" },
     caliber: caliber,
+    skill_contract: skillContract,
+    definition_mode: skillContract.definition_mode,
+    structure_completeness: skillContract.structure_completeness,
+    approximation_loss: skillContract.approximation_loss,
     segments_mode: segments_mode,
     pivot_extend_rule: PIVOT_EXTEND_RULE,
-    pivots_main: sysPivots.map(z => { const _sc = (segments || []).filter(function (sg) { return sg.start_pen >= z.pen_start && sg.end_pen <= z.pen_end; }).length || null; const _dt = pivotDocTier(_sc); return { kind: z.kind || "pen", pen_start: z.pen_start, pen_end: z.pen_end, ZD: z.ZD, ZG: z.ZG, count: z.count, seg_count: _sc, level_offset: z.level_offset, doc_tier: _dt.tier, doc_tier_note: _dt.note }; }),
+    pivots_main: sysPivots.map(z => { const _sc = (segments || []).filter(function (sg) { return sg.start_pen >= z.pen_start && sg.end_pen <= z.pen_end; }).length || null; const _dt = pivotDocTier(_sc); return { kind: z.kind || "pen", pen_start: z.pen_start, pen_end: z.pen_end, ZD: z.ZD, ZG: z.ZG, count: z.count, seg_count: _sc, level_offset: z.level_offset, doc_tier: _dt.tier, doc_tier_note: _dt.note, start_date: z.start_date === undefined ? null : z.start_date, end_date: z.end_date === undefined ? null : z.end_date, confirmed: z.confirmed === undefined ? true : !!z.confirmed, confirm_n: z.confirm_n === undefined ? null : z.confirm_n, tail_live: !!z.tail_live, confirm_seg_n: z.confirm_seg_n === undefined ? null : z.confirm_seg_n, unc_pen: z.unc_pen === undefined ? null : z.unc_pen, tail_only: !!z.tail_only }; }),
+    pivots_upper: pivotsUpper.map(z => ({ kind: "upper", level_offset: 1, ZD: z.ZD, ZG: z.ZG, GG: z.GG, DD: z.DD, src_from: z.src_from, src_to: z.src_to, src_n: z.src_n, src_levels: z.src_levels, pen_start: z.pen_start, pen_end: z.pen_end, start_date: z.start_date, end_date: z.end_date, confirmed: z.confirmed, tail_live: z.tail_live, tail_only: !!z.tail_only })),
+    pivots_upper2: pivotsUpper2.map(z => ({ kind: "upper2", level_offset: 2, ZD: z.ZD, ZG: z.ZG, GG: z.GG, DD: z.DD, src_from: z.src_from, src_to: z.src_to, src_n: z.src_n, src_levels: z.src_levels, pen_start: z.pen_start, pen_end: z.pen_end, start_date: z.start_date, end_date: z.end_date, confirmed: z.confirmed, tail_live: z.tail_live })),
     macd: { dif: round4(macd.dif[macd.dif.length - 1]), dea: round4(macd.dea[macd.dea.length - 1]), hist: round4(macd.hist[macd.hist.length - 1]) },
     macd_series: { dif: macd.dif.map(x => round4(x)), dea: macd.dea.map(x => round4(x)), hist: macd.hist.map(x => round4(x)) },
     volume_series: klines.map(k => round3(k.volume || 0)),
@@ -11411,6 +13829,11 @@ function analyze(klines, opts, extra) {
     oversold: oversold,
     lower_window: lowerWin,
     data_basis: dataBasis(klines),
+    /* v1.60.398：当下结论两路并排（结构前提 vs 公式信号，同一座中枢对齐） */
+    position_verdict: positionVerdictOf(
+      activeKeyLevelOf(klines, pivots, pivotsSeg, pens),
+      leaveStateOf(klines, pens, pivots.length ? pivots[pivots.length - 1] : null),
+      penBspScanOf(pens)),
     /* v1.60.171 数据自洽体检（四价不自洽时先说数据，后说信号） */
     data_integrity: dataIntegrity(klines),
     divergence_candidates: divCands,
@@ -11506,6 +13929,8 @@ function analyze(klines, opts, extra) {
       out.pairs = ps.slice(0, PAIR_CAP);
       out.pairs_total = ps.length;
       out.pairs_truncated = true;
+      /* v1.60.453：窗口内的断链数单独留一份，避免把窗口数当全量（lf_n 仍是全量口径） */
+      out.lf_win_n = out.pairs.filter(function (x) { return x.level_filtered; }).length;
       out.pairs_note = "原文背驰对共 " + ps.length + " 对，结果只保留最近 " + PAIR_CAP + " 对（按 c 笔从新到旧），"
         + "其余不参与页面与导出，避免 5 分钟长历史把结果撑成几十 MB";
       return out;
@@ -11600,7 +14025,7 @@ var CANON_SUPPLEMENT = [
     r: "顶分型与底分型经包含处理后不得共用K线；且顶分型最高K线与底分型最低K线必须满足间隔。",
     s: "图解 p.20；阿娇版 p.572", f: "canon.pen_caliber" },
   { id: "S07", cat: "结构", t: "新笔与旧笔", o: "108课正文未收新笔定义",
-    r: "旧笔：顶底之间至少一根独立K线（合计5根K线口径）；新笔：顶底不共用K线，且之间至少3根K线（含包含关系，合计4根）——新笔定义出自博客《忽闻台风可休市》，用于杠杆市场与快速画笔。本引擎默认旧笔（minGap=3），并同时给出新笔口径的笔数对照。",
+    r: "严格旧笔：顶底之间至少 1 根独立 K（第 62 课）；新笔：顶底不共用 K，且最高/最低之间至少 3 根 K（博客《忽闻台风可休市》，杠杆/快速画笔）。v1.60.381 起按级别自动选：1/5 分钟用严格旧笔，30 分钟及以上用新笔；两条口径各自独立成笔，不再共用同一套结果。",
     s: "图解 p.38；阿娇版 p.572（第62课附）；chanluns.com 第4课", f: "canon.pen_caliber" },
   { id: "S08", cat: "结构", t: "笔的延伸与结束", o: "原文有提法",
     r: "同向出现更极端分型则延伸该笔终点；反向分型满足间隔即结束本笔、开下一笔。",
@@ -12129,27 +14554,27 @@ function canonLibStats() {
   return { n: CANON_SUPPLEMENT.length, calc_n: calc, by_cat: byCat };
 }
 
-/* S06/S07/S11：新笔 / 旧笔双口径。旧笔 = 现行 minGap；新笔 = minGap-1（4 根口径）。
-   只做对照计数，不替换主口径的笔序列，避免连锁改动线段/中枢基线。 */
+/* S06/S07/S11：严格旧笔 / 新笔双口径。
+   v1.60.381 修正：旧版把 minGap=3 叫「旧笔」、minGap=2 叫「新笔」，还把索引差写死 >=3，
+   两条口径实际画出同一套笔（实测差值恒为 0/极少）。现在按原文各画各的：
+   旧笔 = 至少 1 根独立 K（raw gap 1、合并索引差 2）；新笔 = 至少 3 根（raw gap 3、索引差 3）。 */
 function penCaliberOf(pro, fractals, pens, minGap) {
   const out = {
-    old_n: pens.length, new_n: null, diff: null, looser_ok: null, err: null,
-    old_gap: minGap, new_gap: 2,
-    old_rule: "旧笔：顶底之间至少 1 根独立K线（合计 5 根口径）",
-    new_rule: "新笔：顶底不共用K线且之间至少 3 根（含包含关系，合计 4 根口径）",
-    src: "图解 p.38；阿娇版 p.572；chanluns.com 第4课"
+    old_n: null, new_n: null, diff: null, looser_ok: null, err: null,
+    old_gap: 1, new_gap: 3, old_idx_gap: 2, new_idx_gap: 3,
+    old_rule: "严格旧笔：顶底分型之间至少 1 根独立 K（第 62 课）",
+    new_rule: "新笔：顶底不共用 K，且最高/最低之间至少 3 根 K",
+    current_rule: (minGap === 1 ? "严格旧笔" : "新笔"),
+    src: "第 62 课；图解 p.38；chanluns.com 第4课"
   };
   try {
     const saveRepair = buildPens.lastRepair;
-    const p2 = buildPens(pro, fractals, 2);
+    out.old_n = buildPens(pro, fractals, 1, 2).length;
+    out.new_n = buildPens(pro, fractals, 3, 3).length;
     buildPens.lastRepair = saveRepair;
-    out.new_n = p2.length;
     out.diff = out.new_n - out.old_n;
-    out.looser_ok = out.new_n >= out.old_n;
-    /* 新笔口径更宽松，笔数理应 >= 旧笔；但 repairPenStartExtremes 会按区间极值合并/删笔，
-       两套 minGap 触发不同的合并路径，实测 4593 只里有 29 只反而变少。这里如实记录，
-       不把它当断言（口径对照不是不变量）。 */
-    out.monotonic_note = out.looser_ok ? null : "新笔口径笔数少于旧笔（笔破坏合并路径不同），属口径对照例外，不构成不变量违例";
+    out.looser_ok = out.new_n <= out.old_n;
+    out.monotonic_note = out.looser_ok ? null : "新笔笔数多于严格旧笔（笔破坏合并路径不同），属口径对照例外，不构成不变量违例";
   } catch (e) {
     out.err = String((e && e.message) || e);
   }
@@ -14616,6 +17041,37 @@ function surfaceInnerOf(pens, piv, macd) {
    实测（64 只日线、198 对相邻中枢）：按 DD/GG 严格口径 0 对不重叠，184 对是扩张、
    14 对区间相交。说明日线笔中枢这个尺度上严格口径几乎不给趋势（DD/GG 含延伸段极值，
    极易相触）。故本函数只做「严格口径披露」，与既有 ZD/ZG 口径并列给出，不改任何既有判定。 */
+/* v1.60.526（原文走势力统一）：中枢合并的唯一实现。
+   原文两句：走势级别延续定理二「相邻同级别中枢波动区间重叠 ⇒ 更大级别中枢产生」；
+   中心定理二「后 ZG<前 ZD 但后 GG≥前 DD ⇒ 形成高级别中枢」。
+   合起来只有一条：两座相邻中枢的【波动极值区间 [DD,GG] 相交】就合并成一座高级别中枢。
+   合并后：区间取交集（ZD=max(DD)、ZG=min(GG)），极值取并集（DD=min、GG=max），段数与级别随 count 递推。
+   旧版只按 [ZD,ZG] 核心区间合并，丢掉「扩张」这一类，且在判趋势时拿高级别中枢与后一级别中枢作比较（级别混用），
+   实测 601 份里有 7 份结论与原文口径不一致；收敛到本函数后主口径与 strict 口径同源。 */
+function mergePivotsByExtremes(seq) {
+  var out = [];
+  var ddOf = function (x) { return (x.DD === null || x.DD === undefined) ? x.ZD : x.DD; };
+  var ggOf = function (x) { return (x.GG === null || x.GG === undefined) ? x.ZG : x.GG; };
+  for (var i = 0; i < (seq || []).length; i++) {
+    var p = seq[i], q = out.length ? out[out.length - 1] : null;
+    if (q) {
+      var pdd = ddOf(p), pgg = ggOf(p), qdd = ddOf(q), qgg = ggOf(q);
+      if (pdd <= qgg && pgg >= qdd) {
+        var cnt = (q.count || 0) + (p.count || 0);
+        out[out.length - 1] = {
+          pen_start: q.pen_start, pen_end: p.pen_end,
+          ZD: round4(Math.max(qdd, pdd)), ZG: round4(Math.min(qgg, pgg)),
+          DD: round4(Math.min(qdd, pdd)), GG: round4(Math.max(qgg, pgg)),
+          count: cnt, upgraded: true, level_offset: levelOffsetOf(cnt, 9)
+        };
+        continue;
+      }
+    }
+    out.push(Object.assign({}, p));
+  }
+  return out;
+}
+
 function strictPivotStepOf(a, b) {
   const dd = function (x) { return (x.DD === undefined || x.DD === null) ? x.ZD : x.DD; };
   const gg = function (x) { return (x.GG === undefined || x.GG === null) ? x.ZG : x.GG; };
@@ -14628,47 +17084,47 @@ function strictPivotStepOf(a, b) {
 const STRICT_STEP_ZH = { up: "依次抬升", down: "依次降低", expand_up: "向上扩张",
   expand_down: "向下扩张", overlap: "区间相交" };
 function strictTrendOf(piv) {
-  const arr = (piv || []).filter(function (z) { return z && z.ZD != null && z.ZG != null; });
-  const stats = { pairs: 0, up: 0, down: 0, expand_up: 0, expand_down: 0, overlap: 0 };
-  if (arr.length < 2) {
-    return { seq: [], last_kind: arr.length ? "盘整（单中枢）" : "无中枢", stats: stats,
-      cut: "单中枢或不足两座中枢，第 20 课只谈「相邻两个同级别中枢」，不给严格走势类型",
-      note: "严格口径不适用（中枢不足 2 座）",
-      rule: "原文第 20 课 走势级别延续定理二：更大级别中枢产生，当且仅当相邻同级别中枢波动区间重叠" };
+  /* v1.60.526：与主口径共用 mergePivotsByExtremes，再按 DD/GG 两态切段。
+     旧版自己按 ZD/ZG + expand_up/down 另写一套（把扩张并进方向段），与主口径在
+     「上涨-扩张-上涨」这类序列上结论不同（实测 601 份里 5 份不一致，T1a 0.83%）。
+     合并后相邻中枢按定义不再相交，趋势只剩「极值不重叠且同向」一种成立方式。 */
+  var arr = (piv || []).filter(function (z) { return z && z.ZD != null && z.ZG != null; });
+  var stats = { input: arr.length, pairs: 0, up: 0, down: 0, overlap: 0, merged: 0 };
+  var merged = mergePivotsByExtremes(arr);
+  stats.merged = arr.length - merged.length;
+  if (merged.length < 2) {
+    return { seq: [], last_kind: merged.length ? "盘整（单中枢）" : "无中枢", stats: stats,
+      merged_pivots: merged.length,
+      cut: "合并后不足两座同级别中枢，第 20 课只谈「相邻两个同级别中枢」，不给严格走势类型",
+      note: "严格口径不适用（合并后中枢不足 2 座）",
+      rule: "原文第 20 课 走势级别延续定理二 + 中心定理二：极值区间相交即合成高级别中枢" };
   }
-  const runs = [];
-  let cur = { step: null, items: [arr[0]] };
-  for (let i = 1; i < arr.length; i++) {
-    const st = strictPivotStepOf(arr[i - 1], arr[i]);
-    stats.pairs++; stats[st]++;
-    const nd = (st === "up" || st === "expand_up") ? "up" : (st === "down" || st === "expand_down") ? "down" : "overlap";
-    if (cur.step === null) { cur.step = nd; cur.items.push(arr[i]); }
-    else if (nd === cur.step) cur.items.push(arr[i]);
-    else { runs.push(cur); cur = { step: nd, items: [arr[i]] }; }
+  var runs = [], cur = { dir: null, items: [merged[0]] };
+  for (var i = 1; i < merged.length; i++) {
+    var a2 = merged[i - 1], b2 = merged[i];
+    var st = (b2.DD > a2.GG) ? "up" : ((b2.GG < a2.DD) ? "down" : "overlap");
+    stats.pairs++;
+    stats[st]++;
+    if (cur.dir === null) { cur.dir = st; cur.items.push(b2); }
+    else if (st === cur.dir) cur.items.push(b2);
+    else { runs.push(cur); cur = { dir: st, items: [b2] }; }
   }
   runs.push(cur);
-  const seq = runs.map(function (r) {
-    const first = r.items[0], last = r.items[r.items.length - 1];
-    const expand = r.items.length >= 2 && r.items.slice(1).some(function (z, k) {
-      const st = strictPivotStepOf(r.items[k], z);
-      return st === "expand_up" || st === "expand_down";
-    });
-    let kind;
-    if (expand) kind = "盘整（" + (r.step === "up" ? "向上" : r.step === "down" ? "向下" : "") + "扩张）";
-    else if (r.step === "overlap") kind = "盘整（中枢区间相交）";
-    else if (r.items.length >= 2) kind = (r.step === "up" ? "上涨" : "下跌");
-    else kind = "盘整（单中枢）";
-    return { kind: kind, dir: r.step, pivots: r.items.length,
+  var seq = runs.map(function (r) {
+    var first = r.items[0], last = r.items[r.items.length - 1];
+    var kind = (r.dir === "overlap")
+      ? "盘整（区间相交）"
+      : (r.items.length >= 2 ? (r.dir === "up" ? "上涨" : "下跌") : "盘整（单中枢）");
+    return { kind: kind, dir: r.dir, pivots: r.items.length,
       start_pen: first.pen_start, end_pen: last.pen_end,
-      ZD: first.ZD, ZG: last.ZG, expand: !!expand };
+      ZD: first.ZD, ZG: last.ZG, DD: first.DD, GG: last.GG };
   });
-  const last = seq[seq.length - 1];
-  return { seq: seq, last_kind: last.kind, stats: stats,
-    cut: "按 [DD,GG] 波动区间判：不重叠且同向 = 趋势；重叠 = 扩张（更大级别中枢）",
-    note: "严格口径当前段：" + last.kind + "（" + last.pivots + " 座中枢，"
-      + stats.pairs + " 对相邻中枢里扩张 " + (stats.expand_up + stats.expand_down)
-      + " 对、区间相交 " + stats.overlap + " 对）",
-    rule: "原文第 20 课 走势级别延续定理二；本条只披露，不改既有 ZD/ZG 口径的趋势结论" };
+  var last = seq[seq.length - 1];
+  return { seq: seq, last_kind: last.kind, stats: stats, merged_pivots: merged.length,
+    cut: "先按极值区间 [DD,GG] 相交合并成高级别中枢，再按 DD/GG 不重叠判上涨/下跌，其余为盘整",
+    note: "严格口径当前段：" + last.kind + "（" + last.pivots + " 座同级别中枢，"
+      + stats.pairs + " 对相邻中枢，其中 " + stats.merged + " 座被合并升级）",
+    rule: "原文第 20 课 走势级别延续定理二；中心定理二（DD/GG 判据）" };
 }
 
 /* S75 反转式陷阱：走势类型末三段 = 趋势 + 盘整 + 反向趋势；
@@ -14858,8 +17314,419 @@ function structureSelfCheck(klines, d) {
       : ("结构自检 " + passed + "/" + total + " 通过（笔/中枢/线段/买卖点/仓位互相不打架）") };
 }
 
+/* ============ v1.60.458 背驰性质的前瞻检验（不改任何判据，只回答「趋势背驰要不要提一档仓位」）
+   问题：一直挂着「趋势背驰 vs 盘整背驰 谁更值得加仓」的待办，却始终没有回测证据，只能反复写
+   「无证据不动」。这里补上证据：对每个原文背驰对，按**反转方向**做一次真实成交口径的模拟——
+   c 笔结束的下一根 bar 开盘入场（不是用背驰极值价，否则等于在最高点做空、最低点买入，胜率必然虚高），
+   止损 5% / 目标 2R / 最多持 maxHold 根 / T+1 同日不卖 / 跳空穿止损按开盘价成交 /
+   双边手续费 + 双边滑点；同文件内 minGap 根 bar 去重（近似持仓锁定，避免重叠样本虚增胜率）。
+   输出按性质（趋势/盘整）、按严判（strict/loose）、按力度（clear/mild/slight）分桶，
+   每桶给笔数、净收益均值、胜率、止盈率、止损率。结果只披露，不参与仓位与信号判定。 */
+const DIV_FWD_DEF = { fee: 0.0003, slip: 0.001, stopPct: 0.05, rr: 2.0, maxHold: 20, minGap: 5 };
+function divergenceForwardTest(klines, level, opts) {
+  const cfg = Object.assign({}, DIV_FWD_DEF, opts || {});
+  const out = { ok: false, cfg: cfg, buckets: {}, used: 0, window_pairs: 0, note: null };
+  if (!klines || klines.length < 30) { out.note = "K 线不足 30 根，不做前瞻检验"; return out; }
+  let anF = (opts && opts.analysis) ? opts.analysis : null;
+  try { if (!anF) anF = analyze(klines, { code: (opts && opts.code) || "sh000001", level: level || "日线", pivotMode: (opts && opts.pivotMode) || "seg" }); }
+  catch (e) { out.note = "分析失败：" + (e && e.message ? e.message : String(e)); return out; }
+  const dv = (anF && anF.divergence_original) || {};
+  const ps = dv.pairs || [];
+  const pens = (anF && anF.pens) || [];
+  const n = klines.length;
+  const keys = ["trend", "plan", "strict", "loose", "strong", "mild", "slight"];
+  const bk = {}; keys.forEach(function (k) { bk[k] = []; });
+  const dateOf = function (k) { return String((k && k.date) || "").slice(0, 10); };
+  out.window_pairs = ps.length;
+  let lastIdx = -1e9;
+  ps.slice().sort(function (x, y) { return (x.c_pen || 0) - (y.c_pen || 0); }).forEach(function (x) {
+    const pe = pens[x.c_pen];
+    if (!pe) return;
+    const ei = (pe.raw_end_idx === undefined ? -1 : pe.raw_end_idx) + 1;
+    if (!(ei >= 0 && ei < n - 1)) return;
+    if (ei - lastIdx < cfg.minGap) return;
+    const rev = (x.dir === "up") ? -1 : 1;   /* 顶背驰做反转（跌），底背驰做反转（涨） */
+    const bar = klines[ei];
+    const raw = Number(bar.open);
+    if (!isFinite(raw) || raw <= 0) return;
+    const ent = raw * (1 + rev * cfg.slip);
+    const stopP = ent * (1 - rev * cfg.stopPct);
+    const tgtP = ent * (1 + rev * cfg.stopPct * cfg.rr);
+    const d0 = dateOf(bar);
+    let exitP = null, by = null;
+    const maxJ = Math.min(n - 1, ei + Math.max(2, cfg.maxHold));
+    for (let j = ei + 1; j <= maxJ; j++) {
+      const k2 = klines[j]; if (!k2) break;
+      if (dateOf(k2) === d0) continue;   /* T+1：入场当日不卖 */
+      const op = Number(k2.open), hi = Number(k2.high), lo = Number(k2.low), cl = Number(k2.close);
+      if (rev === 1) {
+        if (isFinite(op) && op <= stopP) { exitP = op; by = "gap_stop"; break; }
+        if (isFinite(lo) && lo <= stopP) { exitP = stopP; by = "stop"; break; }
+        if (isFinite(hi) && hi >= tgtP) { exitP = tgtP; by = "target"; break; }
+      } else {
+        if (isFinite(op) && op >= stopP) { exitP = op; by = "gap_stop"; break; }
+        if (isFinite(hi) && hi >= stopP) { exitP = stopP; by = "stop"; break; }
+        if (isFinite(lo) && lo <= tgtP) { exitP = tgtP; by = "target"; break; }
+      }
+      if (j === maxJ) { exitP = isFinite(cl) ? cl : null; by = "time"; break; }
+    }
+    if (exitP === null) return;
+    lastIdx = ei; out.used += 1;
+    const px = exitP * (1 - rev * cfg.slip);
+    const net = rev * (px - ent) / ent - 2 * cfg.fee;
+    const rec = { net: net, by: by };
+    if (cfg.withTrades) { (out.trades = out.trades || []).push({ d: d0, net: round4(net), by: by, scope: x.scope, strict: x.scope_strict }); }
+    bk[x.scope === "趋势背驰" ? "trend" : "plan"].push(rec);
+    if (x.scope_strict === "趋势背驰") bk.strict.push(rec);
+    if (x.scope === "趋势背驰" && x.scope_strict !== "趋势背驰") bk.loose.push(rec);
+    if (x.strength === "clear") bk.strong.push(rec);
+    else if (x.strength === "mild") bk.mild.push(rec);
+    else if (x.strength === "slight") bk.slight.push(rec);
+  });
+  keys.forEach(function (k) {
+    const v = bk[k];
+    if (!v.length) { out.buckets[k] = { n: 0 }; return; }
+    const sum = v.reduce(function (s, x) { return s + x.net; }, 0);
+    const win = v.filter(function (x) { return x.net > 0; }).length;
+    const sorted = v.map(function (x) { return x.net; }).sort(function (a2, b2) { return a2 - b2; });
+    const tgt = v.filter(function (x) { return x.by === "target"; }).length;
+    const stp = v.filter(function (x) { return x.by === "stop" || x.by === "gap_stop"; }).length;
+    out.buckets[k] = { n: v.length, mean: round4(sum / v.length), win: round4(win / v.length),
+      med: round4(sorted[Math.floor(sorted.length / 2)]), target: round4(tgt / v.length), stop: round4(stp / v.length) };
+  });
+  out.ok = true;
+  out.note = "反转方向真实成交口径（下一根开盘入场、止损 5%、目标 2R、最多持 " + cfg.maxHold
+    + " 根、T+1、跳空按开盘、双边手续费 " + (cfg.fee * 100) + "% + 双边滑点 " + (cfg.slip * 100)
+    + "%、同文件 " + cfg.minGap + " 根去重）；只披露，不改判据、不改仓位";
+  return out;
+}
+
+/* ---------------- v1.60.470 级别历史期望（护栏，不改判据）----------------
+   v468/v469 用 130 份真实 CSV 量出一个反直觉的读数：趋势背驰的可交易性随级别急剧下降——
+   日线零成本 4.73%、双倍滑点 4.15%；30 分钟 0.87% → 0.41%；5 分钟 0.50% → 0.04%。
+   买卖点卡此前对任何级别都同一套说法，用户看 5 分钟图会以为和日线一样有意义。
+   这里把「本级别历史上同一口径的期望」挂到仓位建议上：只披露，不改档位、不改判据。
+   样本：130 份 CSV（2021-12 ~ 2026-09），成交口径与 v458 前瞻检验完全一致。 */
+const LEVEL_EXPECT470 = {
+  day: { key: "day", label: "日线", n: 364, mean: 0.0431, win: 0.75, mean_c0: 0.0473, mean_c3: 0.0415 },
+  m30: { key: "m30", label: "30 分钟", n: 158, mean: 0.0061, win: 0.5823, mean_c0: 0.0087, mean_c3: 0.0041 },
+  m5: { key: "m5", label: "5 分钟", n: 147, mean: 0.0024, win: 0.5578, mean_c0: 0.005, mean_c3: 0.0004 }
+};
+const CALIBER_LVEXP470 = "自定护栏：样本 130 份 CSV（2021-12~2026-09），成交口径＝下一根开盘入场、止损 5%、目标 2R、最多持 10 根、T+1、跳空按开盘、双边手续费 0.03%+滑点 0.1%；只作级别可交易性披露，不参与任何买卖点成立与否";
+function levelExpectancy470(levelName) {
+  const nm = String(levelName || "");
+  /* 只认日线与分钟级；周线/月线/60 分钟这些样本里没有足够对数，如实写未覆盖 */
+  let m = null;
+  if (/日线|日|day/i.test(nm) && !/分钟|min/i.test(nm)) m = LEVEL_EXPECT470.day;
+  else if (/30\s*分钟|30m|M30/i.test(nm)) m = LEVEL_EXPECT470.m30;
+  else if (/5\s*分钟|5m|M5/i.test(nm)) m = LEVEL_EXPECT470.m5;
+  if (!m) {
+    return { key: "na", label: nm || "未知级别", n: null, mean: null, win: null,
+      verdict: "该级别样本不足，不做期望披露（不拿日线的数字去顶别的级别）", caliber: CALIBER_LVEXP470 };
+  }
+  let verdict = null;
+  if (m.key === "day") verdict = "日线档是唯一在成本后仍明显为正的级别（" + (m.mean * 100).toFixed(2) + "%），可作为主要级别";
+  else if (m.mean < 0.005) verdict = "该级别历史上扣成本后接近 0（" + (m.mean * 100).toFixed(2)
+    + "%），零成本也只有 " + (m.mean_c0 * 100).toFixed(2) + "%——边际被滑点吃掉，只当结构练习、不当盈利来源";
+  else verdict = "该级别历史上扣成本后偏薄（" + (m.mean * 100).toFixed(2) + "%），需低滑点才有意义";
+  return { key: m.key, label: m.label, n: m.n, mean: m.mean, win: m.win,
+    mean_c0: m.mean_c0, mean_c3: m.mean_c3, verdict: verdict, caliber: CALIBER_LVEXP470,
+    caution: (m.key === "m5" || m.key === "m30") };
+}
+/* ---------------- v1.60.468 四档背驰口径的前瞻对照（只比较不改判据）----------------
+   v461/v466 的三档实验口径（已走完 / 已确认 / 段口径）都只报了「趋势对多了几对、少了几对」，
+   那是「判据放宽或收紧」的计数，不是「放宽或收紧之后，那些对到底赚不赚」。
+   本节把同一个前瞻检验（下一根开盘入场、止损 5%、目标 2R、最多持 10 根、T+1、跳空按开盘、
+   双边手续费+滑点）分别喂给四档口径各自识别出的趋势背驰集合，给出 n / 均值 / 胜率对照。
+   口径 ≠ 判据：本函数不写全局开关、不改任何结果，跑完把 window 上的四个开关原样还原。 */
+const CALIBER_FWD468 = [
+  { key: "default", label: "出厂（不勾）", sw: [false, false, false] },
+  { key: "conf", label: "链剔未走完枢", sw: [false, true, false] },
+  { key: "segconf", label: "段口径确认", sw: [false, false, true] },
+  { key: "both", label: "已走完+已确认", sw: [true, true, false] }
+];
+function divergenceForwardByCaliber468(klines, level, opts) {
+  const o = opts || {};
+  const w = (typeof window === "undefined") ? null : window;
+  const out = { ok: false, rows: [], note: null,
+    caliber: "四档口径各自独立跑一次 analyze + 前瞻检验，成交规则完全相同（下一根开盘入场、止损 5%、目标 2R、最多持 10 根、T+1、跳空按开盘、双边手续费 " + (DIV_FWD_DEF.fee * 100).toFixed(2) + "% + 滑点 " + (DIV_FWD_DEF.slip * 100).toFixed(2) + "%）；只披露，不改判据、不改默认" };
+  if (!klines || klines.length < 30) { out.note = "K 线不足 30 根，不做前瞻对照"; return out; }
+  const keep = w ? { d: w.__chainDone, c: w.__chainConf, s: w.__chainSegConf } : null;
+  try {
+    CALIBER_FWD468.forEach(function (cfg) {
+      if (w) { w.__chainDone = cfg.sw[0]; w.__chainConf = cfg.sw[1]; w.__chainSegConf = cfg.sw[2]; }
+      let an = null;
+      try { an = analyze(klines, { code: o.code || "sh000001", level: level || "日线", pivotMode: "seg" }); }
+      catch (e) { out.rows.push({ key: cfg.key, label: cfg.label, err: String(e && e.message || e) }); return; }
+      const fwd = divergenceForwardTest(klines, level || "日线", { analysis: an, code: o.code || "sh000001", pivotMode: "seg" });
+      const t = (fwd.buckets && fwd.buckets.trend) || { n: 0 };
+      /* 口径档下「趋势背驰」的判定对数，与前瞻检验可用对数要分开报：前者是判据口径，后者是样本量 */
+      const dv = (an.divergence_original || {});
+      out.rows.push({
+        key: cfg.key, label: cfg.label,
+        pairs_trend: (typeof dv.trend_pairs === "number") ? dv.trend_pairs : null,
+        pairs_max: (typeof dv.pairs === "object" && dv.pairs.push) ? dv.pairs.length : null,
+        n: t.n || 0,
+        mean: (t.mean === undefined ? null : t.mean),
+        win: (t.win === undefined ? null : t.win),
+        med: (t.med === undefined ? null : t.med),
+        target: (t.target === undefined ? null : t.target),
+        stop: (t.stop === undefined ? null : t.stop)
+      });
+    });
+    out.ok = true;
+  } finally {
+    if (w) { w.__chainDone = keep.d; w.__chainConf = keep.c; w.__chainSegConf = keep.s; }
+  }
+  const base = out.rows.filter(function (r) { return r.key === "default" && !r.err; })[0] || null;
+  out.rows.forEach(function (r) {
+    if (r.err || !base || r.key === "default") return;
+    r.d_mean = (r.mean === null || base.mean === null) ? null : round4(r.mean - base.mean);
+    r.d_win = (r.win === null || base.win === null) ? null : round4(r.win - base.win);
+  });
+  out.verdict = (function () {
+    const seg = out.rows.filter(function (r) { return r.key === "segconf" && !r.err; })[0];
+    if (!base || !seg || seg.mean === null || base.mean === null) return "样本不足，无法判断段口径是否值得转默认";
+    if (seg.n === 0) return "段口径下本样本没有可检验的趋势背驰，不建议据单一样本改默认";
+    const better = (seg.mean > base.mean && seg.win >= base.win);
+    return better ? "段口径更严且前瞻更好，但仍需多标的全量验证才谈转默认"
+                  : "段口径更严但前瞻不更好（更严 ≠ 更赚），不支持转默认";
+  })();
+  out.note = out.note || "四档口径的前瞻对照已给出；穿刺结论看 verdict，本函数不改任何默认";
+  return out;
+}
+
+/* ---------------- v1.60.469 段口径的时间外检验 + 分钟级成本敏感性（只测不改）----------------
+   v468 得出「段口径胜率 +1.7 个点、z=0.64 不显著」，但那是一条把全样本混在一起的读数：
+   如果优势只出现在某一段行情里，换个时间段就没了——那不是判据更好，是那段时间更适合。
+   本节把每份样本的成交按时间中线切成前后两段，分别看出厂档与段口径的均值/胜率，
+   优势若只在其中一段出现，就不支持转默认。
+   另把「5 分钟档 +0.24%」拆成四档成本（零成本 / 只计手续费 / 手续费+滑点 / 手续费+双倍滑点），
+   区分「结构没边际」与「结构有边际但被成本吃掉」。 */
+const COST_PROFILES_469 = [
+  { key: "c0", label: "零成本", fee: 0, slip: 0 },
+  { key: "c1", label: "仅手续费 0.03%", fee: 0.0003, slip: 0 },
+  { key: "c2", label: "手续费+滑点 0.1%", fee: 0.0003, slip: 0.001 },
+  { key: "c3", label: "手续费+双倍滑点 0.2%", fee: 0.0003, slip: 0.002 }
+];
+function _sumBook469(list) {
+  if (!list || !list.length) return { n: 0, mean: null, win: null };
+  const sum = list.reduce(function (s, x) { return s + x.net; }, 0);
+  const win = list.filter(function (x) { return x.net > 0; }).length;
+  return { n: list.length, mean: round4(sum / list.length), win: round4(win / list.length) };
+}
+function caliberOutOfSample469(klines, level, opts) {
+  const o = opts || {};
+  const out = { ok: false, split: null, rows: [], note: null };
+  if (!klines || klines.length < 60) { out.note = "K 线不足 60 根，不分前后段"; return out; }
+  const n = klines.length;
+  const mid = klines[Math.floor(n / 2)];
+  out.split = String((mid && mid.date) || "").slice(0, 10);
+  const w = (typeof window === "undefined") ? null : window;
+  const keep = w ? { d: w.__chainDone, c: w.__chainConf, s: w.__chainSegConf } : null;
+  try {
+    [["default", "出厂（不勾）", [false, false, false]], ["segconf", "段口径确认", [false, false, true]]].forEach(function (cf) {
+      if (w) { w.__chainDone = cf[2][0]; w.__chainConf = cf[2][1]; w.__chainSegConf = cf[2][2]; }
+      let an = null;
+      try { an = analyze(klines, { code: o.code || "sh000001", level: level || "日线", pivotMode: "seg" }); }
+      catch (e) { out.rows.push({ key: cf[0], label: cf[1], err: String(e && e.message || e) }); return; }
+      const fwd = divergenceForwardTest(klines, level || "日线",
+        { analysis: an, code: o.code || "sh000001", pivotMode: "seg", withTrades: true });
+      const tr = (fwd.trades || []).filter(function (x) { return x.by !== null && x.scope === "趋势背驰"; });
+      /* 只取趋势背驰那一桶的成交：用「对」的日期去分两段会漏掉同一天的多笔，直接用数据中线切 */
+      const first = tr.filter(function (x) { return x.d <= out.split; });
+      const second = tr.filter(function (x) { return x.d > out.split; });
+      const a1 = _sumBook469(first), a2 = _sumBook469(second);
+      out.rows.push({ key: cf[0], label: cf[1], first: a1, second: a2, all: _sumBook469(tr) });
+    });
+    out.ok = true;
+  } finally {
+    if (w) { w.__chainDone = keep.d; w.__chainConf = keep.c; w.__chainSegConf = keep.s; }
+  }
+  const b = out.rows.filter(function (r) { return r.key === "default"; })[0];
+  const s = out.rows.filter(function (r) { return r.key === "segconf"; })[0];
+  out.verdict = (function () {
+    if (!b || !s || !b.first || !s.first) return "样本不足";
+    if (!b.first.n || !s.first.n || !b.second.n || !s.second.n) return "前后段至少一段无可检验成交，不作结论";
+    const d1 = (s.first.mean === null || b.first.mean === null) ? null : s.first.mean - b.first.mean;
+    const d2 = (s.second.mean === null || b.second.mean === null) ? null : s.second.mean - b.second.mean;
+    if (d1 === null || d2 === null) return "均值缺失，不作结论";
+    if (d1 > 0 && d2 > 0) return "段口径在前后两段都更好，优势不只是某一段的行情";
+    if (d1 <= 0 && d2 <= 0) return "段口径在前后两段都不更好，不支持转默认";
+    return "段口径只在其中一段更好（前段 " + (d1 > 0 ? "+" : "") + (Math.round(d1 * 10000) / 100)
+      + " 个点、后段 " + (d2 > 0 ? "+" : "") + (Math.round(d2 * 10000) / 100) + " 个点）→ 更像行情差异，不是判据更好";
+  })();
+  out.note = "按数据中线切前后两段，各段独立统计；成交口径与 v468 相同，只披露";
+  return out;
+}
+function costSensitivity469(klines, level, opts) {
+  const o = opts || {};
+  const out = { ok: false, rows: [], note: "同一分析结果、同一批趋势背驰，只换成本四档；只披露" };
+  if (!klines || klines.length < 30) { out.note = "K 线不足 30 根"; return out; }
+  let an = o.analysis || null;
+  try { if (!an) an = analyze(klines, { code: o.code || "sh000001", level: level || "日线", pivotMode: "seg" }); }
+  catch (e) { out.note = "分析失败：" + (e && e.message ? e.message : String(e)); return out; }
+  COST_PROFILES_469.forEach(function (cf) {
+    let fwd = null;
+    try { fwd = divergenceForwardTest(klines, level || "日线", { analysis: an, code: o.code || "sh000001",
+      pivotMode: "seg", fee: cf.fee, slip: cf.slip }); }
+    catch (e) { out.rows.push({ key: cf.key, label: cf.label, err: String(e && e.message || e) }); return; }
+    const t = (fwd.buckets && fwd.buckets.trend) || { n: 0 };
+    out.rows.push({ key: cf.key, label: cf.label, n: t.n || 0,
+      mean: (t.mean === undefined ? null : t.mean), win: (t.win === undefined ? null : t.win) });
+  });
+  out.ok = true;
+  return out;
+}
+
+
+/* ---------------- v1.60.619 笔级轨道（吸收自 chanlun-engine / guidao.rs）----------------
+   出处：https://github.com/chanlunym666/chanlun-engine  chanlun/src/guidao.rs
+   calc_upper_band_case1 / case2、calc_lower_band_case1 / case2。
+   口径（逐条照搬，不改判据）：
+     上轨 case1「三被一破」：连续三笔向上笔的高点，第 3、第 2 都不高于第 1 → 上轨锚在第 1 笔高点；
+                            若第 3 笔就是最后一笔且当前仍向上 → 未确认，不出锚点。
+     上轨 case2「1.618」：相邻两笔向下笔，第 2 笔振幅 ≥ 1.618×第 1 笔且第 2 笔高点更低 → 锚在第 2 笔高点；
+                          否则若第 2 笔高低点都更低 → 锚在第 1 笔高点。
+     下轨为镜像（向下笔「三不破一」+ 向上笔 1.618）。
+   只做笔级；线段/大段轨道需要大段结构，本引擎没有，不假装有。 */
+function bandsOf(pens) {
+  const out = { up: [], down: [], lastUp: null, lastDown: null,
+    rule: "笔级：三被一破 / 三不破一 / 1.618（chanlun-engine guidao.rs）" };
+  if (!pens || pens.length < 4) return out;
+  const ups = [], downs = [];
+  pens.forEach(function (p) {
+    const hi = Math.max(p.start_price, p.end_price), lo = Math.min(p.start_price, p.end_price);
+    if (p.dir === "up") {
+      /* 向上笔：高点在终点（顶分型），低点在起点；锚点 bar 用终点 */
+      ups.push({ high: p.end_price, low: p.start_price, bar: p.end_idx, pen: p });
+    } else if (p.dir === "down") {
+      /* 向下笔：高点在起点（顶分型），低点在终点；锚点 bar 用起点/终点 */
+      downs.push({ high: p.start_price, low: p.end_price, bar: p.start_idx, endBar: p.end_idx, pen: p });
+    }
+  });
+
+  /* 上轨 case1 */
+  if (ups.length >= 3) {
+    const lastUp = pens[pens.length - 1] && pens[pens.length - 1].dir === "up";
+    for (let i = 2; i < ups.length; i++) {
+      if (i === ups.length - 1 && lastUp) continue; /* 未确认：最后一笔还在向上 */
+      const f = ups[i - 2].high, sd = ups[i - 1].high, t = ups[i].high;
+      if (t < f && sd < f) out.up.push({ value: f, bar: ups[i - 2].bar, kind: "case1·三冲不过", pen: ups[i - 2].pen.end_idx });
+    }
+  }
+  /* 上轨 case2 */
+  if (downs.length >= 2) {
+    for (let i = 1; i < downs.length; i++) {
+      const a = downs[i - 1], b = downs[i];
+      const fa = a.high - a.low, fb = b.high - b.low;
+      if (fb >= fa * 1.618 && a.high > b.high) {
+        out.up.push({ value: b.high, bar: b.bar, kind: "1.618", pen: b.pen.start_idx });
+      } else if (b.high < a.high && b.low < a.low) {
+        out.up.push({ value: a.high, bar: a.bar, kind: "case2·高点下移", pen: a.pen.start_idx });
+      }
+    }
+  }
+  /* 下轨 case1 */
+  if (downs.length >= 3) {
+    const lastDown = pens[pens.length - 1] && pens[pens.length - 1].dir === "down";
+    for (let i = 2; i < downs.length; i++) {
+      if (i === downs.length - 1 && lastDown) continue;
+      const f = downs[i - 2].low, sd = downs[i - 1].low, t = downs[i].low;
+      if (t > f && sd > f) out.down.push({ value: f, bar: downs[i - 2].endBar, kind: "case1·三探不破", pen: downs[i - 2].pen.end_idx });
+    }
+  }
+  /* 下轨 case2 */
+  if (ups.length >= 2) {
+    for (let i = 1; i < ups.length; i++) {
+      const a = ups[i - 1], b = ups[i];
+      const fa = a.high - a.low, fb = b.high - b.low;
+      if (fb >= fa * 1.618 && a.low < b.low) {
+        out.down.push({ value: b.low, bar: b.bar, kind: "1.618", pen: b.pen.end_idx });
+      } else if (b.high > a.high && b.low > a.low) {
+        out.down.push({ value: a.low, bar: a.bar, kind: "case2·低点上移", pen: a.pen.end_idx });
+      }
+    }
+  }
+  out.up.sort(function (x, y) { return x.bar - y.bar; });
+  out.down.sort(function (x, y) { return x.bar - y.bar; });
+  /* 同 bar 同价的两条（case1 与 case2 撞在同一个锚点）只留一条，否则阶梯线重复 */
+  ["up", "down"].forEach(function (k) {
+    out[k] = out[k].filter(function (x, i, arr) {
+      return i === 0 || !(arr[i - 1].bar === x.bar && Math.abs(arr[i - 1].value - x.value) < 1e-9);
+    });
+  });
+  out.lastUp = out.up.length ? out.up[out.up.length - 1] : null;
+  out.lastDown = out.down.length ? out.down[out.down.length - 1] : null;
+  return out;
+}
+/* 轨道是阶梯线：某根 K 线上的轨道值 = 该根之前（含）最后一个锚点 */
+function bandAt(bands, dir, bar) {
+  const arr = (bands && bands[dir]) || [];
+  let v = null;
+  for (let i = 0; i < arr.length; i++) { if (arr[i].bar <= bar) v = arr[i]; else break; }
+  return v;
+}
+/* 锚点失效标记：锚点形成之后，收盘价第一次穿越它 → brokenBar，之后该价位不再算「有效支撑/压力」。
+   只标事实（哪根 K 穿越、收盘多少），不改 value、不重算、不追价；上层自己决定怎么用。 */
+function markBands(bands, klines) {
+  if (!bands || !bands.up && !bands.down) return bands;
+  if (!klines || !klines.length) return bands;
+  ["up", "down"].forEach(function (k) {
+    (bands[k] || []).forEach(function (a) {
+      a.brokenBar = null; a.brokenClose = null;
+      if (typeof a.value !== "number" || !isFinite(a.value)) return;
+      const isUp = k === "up";
+      for (let t = a.bar + 1; t < klines.length; t++) {
+        const c = klines[t].close;
+        if (!isFinite(c)) continue;
+        if (isUp ? c > a.value : c < a.value) { a.brokenBar = t; a.brokenClose = c; break; }
+      }
+    });
+  });
+  return bands;
+}
+/* 有效阶梯线：该 bar 之前最后一个「到该 bar 为止还没被穿越」的锚点；全被穿越则 null */
+function bandLive(bands, dir, bar) {
+  const arr = (bands && bands[dir]) || [];
+  let v = null;
+  for (let i = 0; i < arr.length; i++) {
+    const a = arr[i];
+    if (a.bar > bar) break;
+    if (a.brokenBar !== null && a.brokenBar !== undefined && a.brokenBar <= bar) continue;
+    v = a;
+  }
+  return v;
+}
+
+(function () {
+  const _ba = analyze;
+  analyze = function (klines, opts, extra) {
+    const r = _ba(klines, opts, extra);
+    try {
+      if (r && !r.bands) r.bands = bandsOf(r.pens || []);
+      if (r && r.bands && !r.bands.error) markBands(r.bands, klines);
+    } catch (e) { r.bands = { error: String((e && e.message) || e) }; }
+    return r;
+  };
+})();
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
+  repairOrder: repairOrder,
+  bandsOf: bandsOf,
+  bandAt: bandAt,
+  bandLive: bandLive,
+  markBands: markBands,
+  loadKlinesRaw: function (t) { return loadKlines(t); },
+  mergePivotsByExtremes: mergePivotsByExtremes,
+  divergenceForwardTest: divergenceForwardTest,
+  divergenceForwardByCaliber468: divergenceForwardByCaliber468,
+  CALIBER_FWD468: CALIBER_FWD468,
+  caliberOutOfSample469: caliberOutOfSample469,
+  costSensitivity469: costSensitivity469,
+  COST_PROFILES_469: COST_PROFILES_469,
+  enforcePenRule3: enforcePenRule3,
   rvRecChain: rvRecChain,
   pointStandardResolve, pointStandardView, lowestLevelOf, reverseBreakOfLastPivot,
   sliceKlinesBySpan, intervalNestingSliced, trendStartDateOf,
@@ -14891,12 +17758,14 @@ if (typeof module !== "undefined" && module.exports) {
   lowerCoverage: lowerCoverage,
   altBuySellRescan: altBuySellRescan, altPointDiff: altPointDiff,
   pivotKeyOf: pivotKeyOf, dedupeByPivot: dedupeByPivot, depthPercentiles: depthPercentiles, statCaliber: statCaliber,
-  forwardMetrics: forwardMetrics, depthForwardTest: depthForwardTest,
+  forwardMetrics: forwardMetrics, depthForwardTest: depthForwardTest, costBacktest: costBacktest,
+  wolfGateOf: wolfGateOf,
   levelRecursion: levelRecursion, intervalNesting: intervalNesting, divergenceOriginal: divergenceOriginal,
   rawBuySellPoints: rawBuySellPoints, finishGrade: finishGrade,
   levelStandardResolve, levelStandardView, recursionOffOf,
   tripleLevelConfirm, multiLevelVerdict, analyze: analyze, loadKlines: loadKlines, mergeInclusionWithMap: mergeInclusionWithMap,
     findFractals: findFractals, buildPens: buildPens, buildSegments: buildSegments,
+    penGapAuditOf: penGapAuditOf, segBreakAuditOf: segBreakAuditOf, resolvePenCaliber: resolvePenCaliber,
     buildPivots: buildPivots, nestedPivots: nestedPivots, levelOffsetOf: levelOffsetOf,
     levelOffsetOfSeg: levelOffsetOfSeg, annotateLevelBySeg: annotateLevelBySeg, computeMacd: computeMacd,
     buildPivotsSeg: buildPivotsSeg, resolvePivotMode: resolvePivotMode, buildSegmentsUnion: buildSegmentsUnion, buildSegmentsUnionNorm: buildSegmentsUnionNorm,
@@ -14971,8 +17840,107 @@ if (typeof module !== "undefined" && module.exports) {
   divTypeRebound: divTypeRebound, buy3DepthQuant: buy3DepthQuant, leaveShapeStats: leaveShapeStats,
   segPivotSpanStats: segPivotSpanStats, limitBoardStats: limitBoardStats };}
 
-
-
-
-
-
+/* v1.60.414 原文第 7 条「围绕中枢的操作原则」①② 落地。
+   ①「每次向下离开中枢，只要出现底背驰就可以介入」：盘整背驰（前方同向中枢 < 2）在向下离开中枢时，
+     旧版一个候选都不输出（60 份真实 CSV 实测：21 条这种底背驰只有 2 条有候选、25 条顶背驰只有 1 条有候选），
+     这里补成「盘整背驰买点候选」，并在卡上标明强度弱于第一类买点（第 24 课：盘整背驰不构成第一类买卖点）。
+   ②「回拉出现顶背驰的位置若不能超越前面向上离开的顶背驰高点 → 必须走（超越也可以走）」：
+     向上离开中枢出现顶背驰时输出「盘整背驰卖点候选」，把「有没有超前一次向上离开的顶背驰高点」
+     作为硬判据写进候选（no_new_high = 必须走；new_high = 走也行）。
+   镜像给买侧：向下离开的底背驰没有跌破前一次向下离开的底背驰低点 = 不创新低，按①可介入。 */
+function pivotLeaveDivCands(pens, pivots, divPairs, existCands) {
+  const out = [];
+  if (!pens || !pens.length || !pivots || !pivots.length || !divPairs || !divPairs.length) return out;
+  const f4 = function (x) { return Number(x.toFixed(4)); };
+  const pivotOfPen = function (ci) {
+    let hit = null;
+    for (let i = 0; i < pivots.length; i++) {
+      const p = pivots[i];
+      if (p.pen_end === undefined || p.pen_end === null) continue;
+      if (p.pen_end <= ci) hit = { idx: i, pv: p }; else break;
+    }
+    return hit;
+  };
+  const dd = function (x) { return (x.DD === undefined || x.DD === null) ? x.ZD : x.DD; };
+  const gg = function (x) { return (x.GG === undefined || x.GG === null) ? x.ZG : x.GG; };
+  const live = divPairs.filter(function (q) { return q && q.weakened === true && /盘整背驰/.test(String(q.scope == null ? "" : q.scope)); });
+  /* v1.60.415 原文第 7 条② 比的是「前面向上离开的顶背驰高点」——「第一次」离开也在「前面」里，
+     旧实现只在「本轮 weakened 的盘整背驰」集合里找 prev，真实数据里 compare 全是 none。
+     比较基准改为「此前任何离开该中枢的背驰极值」（含趋势背驰、含力度未衰减的配对）。 */
+  const pairsAllForCompare = divPairs.filter(function (q) { return q && /背驰/.test(String(q.scope == null ? "" : q.scope)); });
+  if (!live.length) return out;
+  const takenPen = {};
+  (existCands || []).forEach(function (c) {
+    if (!c) return;
+    if (c.pen_idx === undefined || c.pen_idx === null) return;
+    if (/观察/.test(String(c.type || ""))) return;
+    takenPen[c.pen_idx] = 1;
+  });
+  const prevLeave = function (ci, dir) {
+    let best = null;
+    pairsAllForCompare.forEach(function (q) {
+      if (q.dir !== dir || q.c_pen >= ci) return;
+      const c = pens[q.c_pen]; if (!c) return;
+      const a = pivotOfPen(q.c_pen); if (!a) return;
+      if (dir === "up" && !(c.high > a.pv.ZG)) return;
+      if (dir === "down" && !(c.low < a.pv.ZD)) return;
+      const px = dir === "up" ? c.high : c.low;
+      if (best === null || (dir === "up" ? px > best : px < best)) best = px;
+    });
+    return best;
+  };
+  live.forEach(function (q) {
+    if (takenPen[q.c_pen]) return;
+    const c = pens[q.c_pen];
+    if (!c) return;
+    const a = pivotOfPen(q.c_pen);
+    if (!a) return;
+    const pv = a.pv;
+    const isBuy = (q.dir === "down");
+    if (isBuy && !(c.low < pv.ZD)) return;
+    if (!isBuy && !(c.high > pv.ZG)) return;
+    const px = isBuy ? c.low : c.high;
+    const prev = prevLeave(q.c_pen, q.dir);
+    let cmp = "none", cmpText = "此前没有同向离开中枢的背驰可比";
+    if (prev !== null) {
+      if (isBuy) {
+        cmp = (px < prev) ? "new_extreme" : "no_new_low";
+        cmpText = (cmp === "no_new_low")
+          ? ("回跌底背驰没跌破前一次向下离开的底背驰低点 " + f4(prev) + "（原文①的镜像：不创新低即可介入）")
+          : ("已跌破前一次向下离开的底背驰低点 " + f4(prev) + "，创了新低、力度更弱");
+      } else {
+        cmp = (px > prev) ? "new_extreme" : "no_new_high";
+        cmpText = (cmp === "no_new_high")
+          ? ("回拉顶背驰没超越前一次向上离开的顶背驰高点 " + f4(prev) + "（原文第 7 条②：必须走）")
+          : ("已超越前一次向上离开的顶背驰高点 " + f4(prev) + "（原文第 7 条②：超越也可以走）");
+      }
+    }
+    const holdEdge = isBuy ? (px > dd(pv)) : (px < gg(pv));
+    out.push({
+      type: isBuy ? "盘整背驰买点候选" : "盘整背驰卖点候选",
+      dir: isBuy ? "多" : "空",
+      price: f4(px),
+      pen_idx: q.c_pen, from_pen: q.c_pen,
+      date: c.end_date || null,
+      anchor_pivot_idx: a.idx,
+      anchor_zg: f4(pv.ZG), anchor_zd: f4(pv.ZD),
+      anchor_dd: f4(dd(pv)), anchor_gg: f4(gg(pv)),
+      is_current: q.c_pen >= pens.length - 2,
+      pan_leave: true,
+      leave_side: isBuy ? "向下离开中枢" : "向上离开中枢",
+      prev_leave_px: (prev === null ? null : f4(prev)),
+      compare: cmp, compare_text: cmpText,
+      hold_pivot_edge: holdEdge,
+      scope: "盘整背驰（前方同向中枢 " + (q.n_pivots_prior === undefined ? "?" : q.n_pivots_prior) + " 个）",
+      strength: "弱于第一类买卖点",
+      note: (isBuy
+        ? "原文第 7 条①：每次向下离开中枢，只要出现底背驰就可以介入；这里是盘整背驰（第 24 课：盘整背驰只保证其后必有回升，不构成第一类买点），按反弹做、不当反转"
+        : "原文第 7 条②：回拉出现顶背驰的位置不能超越前面向上离开的顶背驰高点就必须走；这里是盘整背驰，卖点强度弱于第一类卖点")
+        + "；" + cmpText
+        + (holdEdge ? ("；背驰极值仍在中枢极值之内（未破 " + (isBuy ? "DD" : "GG") + "），中枢结构未坏") : ("；背驰极值已越过中枢 " + (isBuy ? "DD" : "GG") + "，中枢已被破坏")),
+      basis: "chan-buy-sell-points.md §3.5 原文第 7 条①②",
+      rule: "L107-110"
+    });
+  });
+  return out;
+}

@@ -271,18 +271,18 @@ window.__GUIDE_HTML = `
         应用里背驰比较用的是同向两段之间的 <b>MACD 柱面积</b>，落后段面积 / 前段面积 &lt; <b>0.70</b> 判为力度减弱（macdRatio=0.7）。</div>
 
       <div class="rule"><b>防狼术（仓位保护）</b><br>
-        <b>DIF 在 0 轴以下时不做多</b>，只观望或做空。这是最简单也最有效的大方向过滤器，比任何复杂判据都先执行。</div>
+        <b>DIF 与 DEA 同时在 0 轴以下时不做多</b>，只观望或做空。这是最简单也最有效的大方向过滤器，比任何复杂判据都先执行；只有 DIF 在轴下、DEA 仍在轴上属零轴分歧，不按防狼术封杀。</div>
 
       <div style="text-align:center;margin:10px 0">
         <svg viewBox="0 0 320 132" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
           <line x1="18" y1="34" x2="302" y2="34" stroke="#bbb"/>
-          <text x="314" y="26" font-size="10" fill="#888" text-anchor="end">DIF &gt; 0 可做多</text>
+          <text x="314" y="26" font-size="10" fill="#888" text-anchor="end">DIF/DEA 双线上轴可做多</text>
           <polyline points="20,20 60,46 100,92 140,70 180,42 220,20 260,14 300,26" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linejoin="round"/>
           <circle cx="100" cy="92" r="4" fill="#c62828"/>
-          <text x="60" y="112" font-size="10" fill="#c62828">0轴下方不追</text>
-          <text x="18" y="128" font-size="10" fill="#888">DIF &lt; 0：防狼术不做多</text>
+          <text x="60" y="112" font-size="10" fill="#c62828">双线在轴下不追</text>
+          <text x="18" y="128" font-size="10" fill="#888">DIF 与 DEA 同时 &lt; 0：防狼术不做多</text>
         </svg>
-        <div class="cap">图5 防狼术：DIF 破 0 轴之后不参与做多</div>
+        <div class="cap">图5 防狼术：黄白线双线跌破 0 轴之后不参与做多</div>
       </div>
     </div>
   </div>
@@ -603,7 +603,7 @@ window.__GUIDE_HTML = `
         <tr style="border-top:1px solid #eee"><td style="padding:5px">止损（中枢上方做多）</td><td>中枢下沿 ZD − 区间振幅 × 0.15</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px">仓位分档</td><td>中枢上方 3~5 成 / 中枢内 2~3 成 / 下方 0~1 成</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px">持股周期</td><td>中枢上方 3~8 周 / 中枢内 3~8 交易日 / 失效 2~5 交易日</td></tr>
-        <tr style="border-top:1px solid #eee"><td style="padding:5px">防狼术</td><td>DIF &lt; 0 不做多</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px">防狼术</td><td>DIF 与 DEA 同时在 0 轴下不做多；跨轴混合只标注</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px">T+0 · T 仓上限</td><td>≤ 总仓 50%；收盘前必须把持股数量还原（做T ≠ 加仓/减仓）</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px">T+0 · 单次差价</td><td>1%~3%，下限须覆盖手续费 0.1%~0.15%；一天 ≤ 1~2 次，失败 2 次停手</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px">T+0 · 禁做条件</td><td>中阴阶段 / 中枢失效（只做反T）/ 涨跌停 / 单边趋势 / 重大事件前</td></tr>

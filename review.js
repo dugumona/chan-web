@@ -191,7 +191,7 @@ function rvRender(){
     h += '<div class="prob"><div class="pt"><b>' + esc(x.name) + '</b><span>' + x.pct + '%</span></div>';
     h += '<div class="pbar ' + x.cls + '"><i style="width:' + x.pct + '%"></i></div>';
     h += '<div style="font-size:11px;color:#666;line-height:1.6;margin-top:3px">' + esc(x.desc) + '</div>';
-    h += '<div style="font-size:10px;color:#999;line-height:1.5">触发：' + esc(x.trig) + '</div></div>';
+    h += '<div style="font-size:10px;color:#6b7078;line-height:1.5">触发：' + esc(x.trig) + '</div></div>';
   });
   h += '<div class="trend-box"><div class="t">基准：' + esc(best.name) + '（' + best.pct + '%）</div>';
   h += '<div class="d">建议仓位：<b>' + esc(pos) + '</b><br>风控线：上证 <b>' + inp.low.toFixed(2) + '</b>（昨日最低），失守转情景B<br>';
@@ -410,7 +410,7 @@ function rvNetSelfChk(){
     rows.forEach(function(r, k){ if (r.indexOf("✗") === 0 && CASES[k]) failNames.push(CASES[k][0]); });
     out.innerHTML = head +
       (failNames.length ? '<span style="color:#b26a00">· 失败：' + esc(failNames.join("、")) + '</span>' : "") +
-      '<span style="color:#999">（' + rvStamp(Date.now()) + '）</span>';
+      '<span style="color:#6b7078">（' + rvStamp(Date.now()) + '）</span>';
   }
   step();
 }
@@ -659,8 +659,12 @@ function rvRenderSigs(){
   list.slice().reverse().forEach(function(s){
     var cls = s.status === "win" ? "win" : (s.status === "lose" ? "lose" : "");
     var txt = s.status === "win" ? "命中" : (s.status === "lose" ? "未命中" : "待验证");
-    h += '<div class="sig-row"><div class="nm"><b>' + esc(s.name) + '</b> <span style="color:#999">' + esc(s.dir) +
-      ' @' + s.entry + '</span><br><span style="font-size:10px;color:#aaa">止损' + s.stop + ' / 目标' + s.target + '</span></div>';
+    h += '<div class="sig-row"><div class="nm"><b>' + esc(s.name) + '</b> <span style="color:#6b7078">' + esc(s.dir) +
+      ' @' + s.entry + '</span><br><span style="font-size:10px;color:#aaa">止损' + s.stop + ' / 目标' + s.target +
+      ' ｜ ' + esc(String(s.level || "")) + ' · ' +
+      ((s.calc_mode && s.calc_mode !== "default")
+        ? '<b style="color:#8e0000">口径 ' + esc(String(s.calc_mode)) + '（实验档）</b>'
+        : '<span style="color:#aaa">口径 ' + esc(String(s.calc_mode || "未记")) + '</span>') + '</span></div>';
     h += '<span class="st ' + cls + '">' + txt + '</span>';
     if (s.status !== "pending" && s.exit != null) {
       h += '<div style="font-size:10px;color:#777;width:100%">' + esc(String(s.verified || "")) +
@@ -842,6 +846,42 @@ function rvAdviseCore(plan, ctx){
     pct = pct || 0.012;
     return [r2(center * (1 - pct)), r2(center * (1 + pct))];
   };
+  /* v1.60.410：买区改成原文区间，不再用「入场价 ±1.2%」这种拍脑袋对称带。
+     原文口径（chan-buy-sell-points.md L51-60）：三买是「次级别回抽最低点始终不跌破 ZG」，
+     所以可执行买区的下沿就是上沿本身（破了就不成立，不是买区）；上沿取半个箱高，
+     超过半个中枢高度已不是回抽而是追高。中枢内则按「下沿买、上沿卖」只给下沿上方一小段。 */
+  var ZD0 = isFinite(plan.boxZD) ? plan.boxZD : null;
+  var h0 = (ZD0 !== null && ZG !== null && ZG > ZD0) ? (ZG - ZD0) : null;
+  var band3 = function(){                       // 三买 / 回抽不破上沿
+    var hi = (h0 ? ZG + h0 * 0.5 : ZG * 1.015);
+    /* v1.60.411：上沿再用「离开段前高」封顶。原文只约束「回抽不跌破 ZG」，
+       没给上沿系数；半个箱高是工程值，但买在离开段前高之上属于追新高，不是回抽买点。 */
+    var ph = null;
+    if (ctx && ctx.pens && ctx.pens.length) {
+      var n = ctx.pens.length;
+      for (var i = Math.max(0, n - 3); i < n; i++) {
+        var pd = ctx.pens[i];
+        if (pd && isFinite(pd.high)) ph = (ph === null || pd.high > ph) ? pd.high : ph;
+      }
+    }
+    if (ph !== null && ph > ZG && ph < hi) hi = ph;
+    if (!(hi > ZG)) hi = ZG * 1.015;
+    return [r2(ZG), r2(hi)];
+  };
+  var bandIn = function(){                      // 中枢内：下沿上方 1/4 箱高
+    if (ZD0 === null) return band(plan.entry, 0.01);
+    var hi = (h0 ? ZD0 + h0 * 0.25 : ZD0 * 1.01);
+    if (!(hi > ZD0)) hi = ZD0 * 1.01;
+    return [r2(ZD0), r2(hi)];
+  };
+  var bandWhy = function(b, kind){
+    if (!b) return "";
+    if (kind === "three") return "下沿=" + (ZG !== null ? ZG.toFixed(2) : b[0].toFixed(2)) +
+      "（中枢上沿，跌破即三买不成立）；上沿=上沿+半个箱高，且不越过离开段前高，再往上属于追高";
+    if (kind === "inside") return "下沿=" + (ZD0 !== null ? ZD0.toFixed(2) : b[0].toFixed(2)) +
+      "（中枢下沿）；上沿取下沿上方 1/4 箱高，中枢中部不买";
+    return "";
+  };
   var tp2If = function(tp1, tp2){
     if (!tp2 || !isFinite(tp2) || !isFinite(tp1) || tp1 <= 0) return null;
     return (Math.abs(tp2 - tp1) / tp1 >= 0.01) ? r2(tp2) : null;
@@ -859,7 +899,7 @@ function rvAdviseCore(plan, ctx){
      「只做反弹、波段仓位归零」，与同一张卡上的「盘整向上突破」正面冲突。
      向上远离仍是多头离开，只是现价离买区太远；结论应是等回抽，不是做反弹。 */
   if (stale && pos === "above") {
-    var bAway = band(plan.entry);
+    var bAway = (ZG !== null) ? band3() : band(plan.entry);
     var awayPct = (ctx && isFinite(ctx.price) && plan.entry) ? ((ctx.price - plan.entry) / plan.entry * 100) : null;
     return {
       style: "中线（回踩确认，不追高）",
@@ -868,6 +908,7 @@ function rvAdviseCore(plan, ctx){
       act: "等回抽到上沿 " + plan.entry.toFixed(2) + " 附近不破再进；不回抽就放弃，不追高。" +
            "跌破 " + plan.stop.toFixed(2) + " 说明离开段转弱",
       buy: buyTxt(bAway, "等回抽到上沿再进，不追高"),
+      bandLo: bAway[0], bandHi: bAway[1], bandWhy: bandWhy(bAway, "three"), bandKind: "three",
       stop: r2(plan.stop),
       tp1: r2(plan.target),
       tp2: tp2If(r2(plan.target), plan.target + (plan.target - plan.entry) * 0.5),
@@ -897,6 +938,7 @@ function rvAdviseCore(plan, ctx){
       act: "只看近 20 " + lu + "区间 " + lo.toFixed(2) + "–" + hi.toFixed(2) +
            "，跌破 " + lo.toFixed(2) + " 就停手；反弹到区间中位即走，不恋战",
       buy: buyTxt(b1, inBand(b1) ? "现价已在区间内，可小仓试" : "等回到下沿再试"),
+      bandLo: b1[0], bandHi: b1[1], bandWhy: "反弹买区=近20" + lu + "最低点上方 2%，只做超短", bandKind: "bounce",
       stop: r2(lo * 0.97),
       tp1: r2(mid),
       tp2: tp2If(r2(mid), hi),
@@ -909,7 +951,7 @@ function rvAdviseCore(plan, ctx){
 
   /* ---------- 中枢上方：三买候选，中线 ---------- */
   if (!stale && pos === "above") {
-    var bA = band(plan.entry);
+    var bA = (ZG !== null) ? band3() : band(plan.entry);
     var inA = inBand(bA);
     return {
       style: inA ? "中线（波段做多）" : "中线（回踩确认，不追高）",
@@ -918,6 +960,7 @@ function rvAdviseCore(plan, ctx){
       act: "等回抽到上沿 " + plan.entry.toFixed(2) + " 附近不破再进；直接追高容易买在假突破，" +
            "跌破 " + plan.stop.toFixed(2) + " 说明三买失败",
       buy: buyTxt(bA, inA ? "现价已在区间内，可分批进" : "等回抽到上沿再进，不追高"),
+      bandLo: bA[0], bandHi: bA[1], bandWhy: bandWhy(bA, "three"), bandKind: "three",
       stop: r2(plan.stop),
       tp1: r2(plan.target),
       tp2: tp2If(r2(plan.target), plan.target + (plan.target - plan.entry) * 0.5),
@@ -929,7 +972,7 @@ function rvAdviseCore(plan, ctx){
 
   /* ---------- 中枢内部：区间震荡，短线高抛低吸 ---------- */
   if (!stale && pos === "inside") {
-    var bI = band(plan.entry, 0.01);
+    var bI = bandIn();
     return {
       style: "短线（中枢内高抛低吸）",
       cycle: "3–8 个交易日",
@@ -937,6 +980,7 @@ function rvAdviseCore(plan, ctx){
       act: "下沿 " + plan.entry.toFixed(2) + " 附近买、上沿 " + plan.target.toFixed(2) +
            " 附近卖，中间位置不动手；跌破 " + plan.stop.toFixed(2) + " 中枢破位，止损离场",
       buy: buyTxt(bI, inBand(bI) ? "现价已到下沿，可分批进" : "等回落到下沿再进"),
+      bandLo: bI[0], bandHi: bI[1], bandWhy: bandWhy(bI, "inside"), bandKind: "inside",
       stop: r2(plan.stop),
       tp1: r2(plan.target),
       tp2: tp2If(r2(plan.target), plan.boxGG),
@@ -955,6 +999,9 @@ function rvAdviseCore(plan, ctx){
     act: "先不买。等站上 " + plan.target.toFixed(2) + " 并回抽不破，才符合三买条件；" +
          "在那之前任何反弹都只是中枢下方的弱势反抽",
     buy: "不建仓（等站上 " + plan.target.toFixed(2) + "）",
+    /* v1.60.410：中枢下方没有买区——旧版记录会把这个 entry 当成「买入价」写进去，看着像可以买。 */
+    bandLo: null, bandHi: null, bandKind: "none", noBuy: true,
+    bandWhy: "现价在中枢下方，结构不支持做多；等站上 " + plan.target.toFixed(2) + " 并回抽不破才谈三买",
     stop: r2(plan.stop),
     tp1: r2(plan.target),
     tp2: null,
@@ -1421,6 +1468,8 @@ function rvCtxFromAnalysis(d, kl, lvName){
   plan.levelWarn = mo.warn || null;
   var last = function(a){ return (a && a.length) ? a[a.length - 1] : null; };
   return { plan: plan, price: price, priceSrc: ps.src, kl: kl, cands: (d.buy_sell_candidates || []),
+           /* v1.60.411：把本级别笔也带进来——买区上沿要用「离开段前高」封顶，不能只按箱高拍系数 */
+           pens: (d.pens || []),
            pivots: (d.pivots || []), pivotsMain: (d.pivots_main || []), pivotSrc: pivotSrc,
            struct: (d.structure || {}), ma5: last(d.ma && d.ma.ma5), ma20: last(d.ma && d.ma.ma20),
            level: lvName || "", recChain: (d.rec_chain || null), code: ((d.meta && d.meta.code) || "") };
@@ -1702,7 +1751,7 @@ function rvStructOf(code){
     return { plan: plan, price: price, kl: kl, box: box,
              pivots: pv, pens: (a.pens || []),
              cands: (a.buy_sell_candidates || []),
-             niuniu: niuniuCore(kl, a.pens || []),
+             niuniu: niuniuCore(kl, a.pens || [], { pivots: chanPivotsForKind(a), upper: chanUpperOf(a) }),
              caliber: (a.caliber || null), recChain: (a.rec_chain || null),
              struct: (a.structure || {}), ma5: (a.ma && a.ma.ma5) ? a.ma.ma5[kl.length - 1] : null,
              level: "日线", chart: null };
@@ -1887,13 +1936,14 @@ function rvScanViaSina(withStocks, pool, t0){
             /* v1.60.4：建议里的价与页面上显示的现价必须同源，否则「现价 8.36」配「按 8.10 算的 +12%」自相矛盾 */
             var rr = r ? rvRebaseStruct(r, rvPriceOf(st), rvSrcOf(st)) : null;
             st.adv = rr ? rvAdviseFromStruct(rr.plan, rr) : null;
+            st.rr = rr;   /* v1.60.413：把结构结果留一份，选股要把类一买/类三买候选也写进记录 */
             st.t0 = rr ? rvT0FromPlan(rr, rvPriceOf(st), rr.niuniu) : null;
             st.nn = rr ? (rr.niuniu || null) : null;
             if (r) {
               st.chart = rvMiniChart(r, rvPriceOf(st));
               if (isFinite(r.price) && r.price > 0) st.chartClose = r.price;   // 收盘价只做兜底，不冒充实时
             }
-          }).catch(function(){ st.adv = null; });
+          }).catch(function(){ st.adv = null; st.rr = null; });
         })).then(function(){ return runBatch(idx + 4); });
       };
 
@@ -1902,11 +1952,21 @@ function rvScanViaSina(withStocks, pool, t0){
       return rvFillMissingPrices(advTargets).then(function(){
         return runBatch(0);
       }).then(function(){
-        rvRenderHot(shown, picksBy, true, sect.slice(0, 5));
-        rvHotSave(shown, picksBy, true);
-        rvScanPushPick(advTargets, "热门板块扫描（新浪行业口径）");
+        /* v1.60.413：先落库、再渲染。
+           v409 的落库调用排在 rvHotSave 之后，rvHotSave 一旦抛错（本地存储满 / 结构图太大），
+           后面的落库就被静默跳过——页面照样显示一屏票，记录列表却是空的，这就是「筛出来的票没进记录」的直接原因。 */
+        /* v1.60.417：买点筛选在建库之前生效，记录列表与筛选条件保持一致 */
+        var _kf = rvPickKindApply(advTargets);
+        advTargets = _kf.keep;
+        var _added = 0, _n0 = advTargets.length;
+        try { _added = rvScanPushPick(advTargets, "热门板块扫描（新浪行业口径）"); } catch (e) { _added = 0; }
+        try { rvRenderHot(shown, picksBy, true, sect.slice(0, 5)); } catch (e) {}
+        try { rvHotSave(shown, picksBy, true); } catch (e) {}
         var cnt = advTargets.length, advN = advTargets.filter(function(x){ return !!x.adv; }).length;
         rvHotFinish(cnt, advN, sect.length, shown.length, t0);
+        hint.innerHTML += '<br><b style="color:' + (_added ? '#137333' : '#d93025') + '">已写入「选股筛选记录」' +
+          _added + ' 条</b>（本次候选 ' + _n0 + ' 只；含类一买/类三买/盘整背驰买点补录）' +
+          (_kf.kinds.length ? ('<br>买点筛选：<b>「' + _kf.kinds.join('、') + '」</b>，剔除 ' + _kf.drop + ' 只（无该类买点或无结构位）') : '');
         hint.style.color = "#137333";
         hint.innerHTML = '数据源：<b>新浪行业板块</b>（东财板块接口本次不可达，已自动切换）。' + hint.innerHTML;
         return true;
@@ -1915,15 +1975,70 @@ function rvScanViaSina(withStocks, pool, t0){
   }).catch(function(){ return null; });
 }
 
+/* v1.60.409：选股命中一律落库，不再只记「算出结构建议」的票。
+   v408 及以前这里 filter(function(st){ return !!st.adv; })，结构没算出来的票（取数失败 / 无中枢 /
+   次级别缺失）会被静默丢掉，用户看到的是「扫了一屏票，记录列表一条没有」。 */
 function rvScanPushPick(advTargets, srcTag){
   try {
-    rvScanPush("选股", (advTargets || []).filter(function(st){ return !!st.adv; }).map(function(st){
+    var src0 = srcTag || "热门板块扫描";
+    var added = rvScanPush("选股", (advTargets || []).filter(function(st){ return st && st.code; }).map(function(st){
       var a = st.adv, px = rvPriceOf(st);
+      if (!a) {
+        /* 没算出结构建议：价格与入选理由照留，买区/止损/止盈留空，标观察态 */
+        return { code: st.code, name: st.name, price: px, priceSrc: rvSrcOf(st),
+                 watch: true, basis: "结构未算出（取数/中枢/次级别其一失败）· 仅板块条件入选",
+                 src: src0 };
+      }
+      /* v1.60.410：记录里改成区间——adv.bandLo/bandHi 是原文买区（三买=上沿~上沿+半箱高），
+         不再把入场价单点写进记录，单点既成交不了也没有容错。
+         中枢下方（noBuy）没有买区，记录只能标观察，不能写一个「可以买」的价。 */
+      if (a.noBuy) {
+        return { code: st.code, name: st.name, price: px, priceSrc: rvSrcOf(st), watch: true,
+                 basis: "结构计划 · " + a.style + " · " + a.box + " · " + (a.bandWhy || "中枢下方不建仓"),
+                 src: src0 };
+      }
+      var bLo = isFinite(a.bandLo) ? a.bandLo : null, bHi = isFinite(a.bandHi) ? a.bandHi : null;
       return { code: st.code, name: st.name, price: px, priceSrc: rvSrcOf(st),
-               buy: (isFinite(a.entry) ? a.entry : px), stop: a.stop, tp: a.tp1,
-               basis: "结构计划 · " + a.style + " · " + a.box, src: srcTag || "热门板块扫描" };
+               buy: (bLo !== null ? bLo : (isFinite(a.entry) ? a.entry : px)),
+               buyLo: bLo, buyHi: bHi,
+               buyText: (bLo !== null && bHi !== null) ? (bLo.toFixed(2) + "~" + bHi.toFixed(2)) : "",
+               buyWhy: a.bandWhy || "",
+               stop: a.stop, tp: a.tp1,
+               basis: "结构计划 · " + a.style + " · " + a.box + (a.bandWhy ? " · " + a.bandWhy : ""), src: src0 };
     }));
-  } catch(e){}
+    /* v1.60.413：选股补「类一买 / 类三买」。
+       这两类在原文里是「买点弱化但仍合法」的点（类一买=盘整背驰的一类买点，类三买=回抽进了中枢但没破 DD），
+       以前只出现在分析页的候选卡上，选股筛出来的票在记录池里没有它们，等于扫完看不到这类机会。
+       每只票各取最近一条，不刷屏；区间直接用 ctCandBand，与候选卡同一口径。 */
+    var extra = [];
+    (advTargets || []).forEach(function(st){
+      var rr = st && st.rr;
+      if (!rr || !rr.cands || !rr.cands.length) return;
+      ["类一买", "类三买", "盘整背驰买点"].forEach(function(kind){
+        var list = rr.cands.filter(function(c){
+          return c && c.price !== null && c.price !== undefined && String(c.type || "").indexOf(kind) >= 0;
+        });
+        if (!list.length) return;
+        /* v1.60.415：优先取「当下还在」的那一条（is_current），没有才退回最近一条——
+           否则记录池里永远是历史位置，扫完看不到当下。 */
+        var curFirst = list.filter(function (x) { return x.is_current === true; });
+        var c = (curFirst.length ? curFirst[curFirst.length - 1] : list[list.length - 1]);
+        var bd = (typeof ctCandBand === "function") ? ctCandBand(c) : null;
+        extra.push({
+          code: st.code, name: st.name, price: rvPriceOf(st), priceSrc: rvSrcOf(st),
+          buyLo: bd ? bd.lo : null, buyHi: bd ? bd.hi : null,
+          buyText: bd ? (bd.lo.toFixed(2) + "~" + bd.hi.toFixed(2)) : "",
+          buy: bd ? Number(((bd.lo + bd.hi) / 2).toFixed(3)) : c.price,
+          watch: /观察/.test(String(c.type || "")),
+          stop: null, tp: null,
+          basis: "选股 · " + c.type + " · " + (bd ? bd.why : (c.note || "")),
+          src: src0 + " · " + c.type + (c.date ? (" " + c.date) : "")
+        });
+      });
+    });
+    if (extra.length) added += rvScanPush("选股", extra);
+    return added;
+  } catch(e){ return 0; }
 }
 
 function rvBoardUrl(bk, n){
@@ -1974,6 +2089,92 @@ function rvParseBoardStocks(diff, sector){
       sector: sector.name
     };
   }).filter(function(x){ return x.code && isFinite(x.chg) && x.price > 0; });
+}
+
+/* v1.60.417：选股「买点筛选」。
+   老口径的选股只按「涨幅 + 资金 + 换手」筛票，缠论的买点类型根本不参与筛选，
+   所以类一买 / 类三买这两类（原文里买点弱化但仍合法）在选股页筛不出来，只能事后从记录补录。
+   这里把 6 个买点类型做成筛选开关：勾了就只留含该类买点候选的票，不勾保持老口径。
+   类型判定按原文口径：一买/二买/三买是标准买点，类一买=盘整背驰的一买，类三买=回抽进中枢未破 DD。 */
+var RV_PICK_KINDS_KEY = "chan_rv_pick_kinds_v1";
+var RV_PICK_KIND_LIST = ["一买", "二买", "三买", "类一买", "类三买", "盘整背驰买点"];
+
+function rvPickKinds(){
+  try {
+    var raw = localStorage.getItem(RV_PICK_KINDS_KEY);
+    /* v1.60.418：从未设过 → 默认六类全勾（选股默认按缠论买点筛）；
+       用户手动点「不限」存的是空数组 []，那是明确选择，必须尊重。 */
+    if (raw === null) return RV_PICK_KIND_LIST.slice();
+    var a = JSON.parse(raw);
+    a = Array.isArray(a) ? a : [];
+    return a.filter(function(k){ return RV_PICK_KIND_LIST.indexOf(k) >= 0; });
+  } catch (e) { return RV_PICK_KIND_LIST.slice(); }
+}
+function rvPickKindsSet(list){
+  try { localStorage.setItem(RV_PICK_KINDS_KEY, JSON.stringify(list || [])); } catch (e) {}
+  rvPickKindBar();
+}
+function rvPickKindHit(c, kind){
+  var t = String((c && c.type) || ""), dir = String((c && c.dir) || "");
+  if (!t || t.indexOf("观察") >= 0) return false;
+  if (dir && dir !== "多") return false;
+  if (kind === "类一买") return t.indexOf("类一买") >= 0;
+  if (kind === "一买") return t.indexOf("一买") >= 0 && t.indexOf("类一买") < 0;
+  if (kind === "类三买") return t.indexOf("类三买") >= 0;
+  if (kind === "三买") return t.indexOf("三买") >= 0 && t.indexOf("类三买") < 0;
+  if (kind === "二买") return t.indexOf("二买") >= 0;
+  return t.indexOf(kind) >= 0;
+}
+function rvPickKindMatch(st, kinds){
+  if (!kinds || !kinds.length) return true;
+  var cands = (st && st.rr && st.rr.cands) ? st.rr.cands : null;
+  if (!cands || !cands.length) return false;
+  for (var i = 0; i < cands.length; i++)
+    for (var j = 0; j < kinds.length; j++)
+      if (rvPickKindHit(cands[i], kinds[j])) return true;
+  return false;
+}
+function rvPickKindBar(){
+  var box = $("rvPickKinds");
+  if (!box) return;
+  var on = rvPickKinds();
+  var h = '<span style="font-size:10.5px;color:#5f6368;margin-right:4px">买点筛选：</span>';
+  RV_PICK_KIND_LIST.forEach(function(k){
+    var act = on.indexOf(k) >= 0;
+    h += '<span class="chip" data-pickkind="' + k + '" style="cursor:pointer;margin:2px 3px 0 0;font-size:10px;' +
+      (act ? 'background:#e8f0fe;color:#1a4d8f;font-weight:600' : 'background:#f1f3f4;color:#5f6368') + '">' + k + '</span>';
+  });
+  h += '<span class="chip" data-pickkind="none" style="cursor:pointer;margin:2px 0 0 0;font-size:10px;background:#fff3e0;color:#e65100">不限</span>';
+  h += '<div style="font-size:10px;color:#8a8a8a;margin:3px 0 0">' +
+    (on.length
+      ? ('只留含「' + on.join('、') + '」买点候选的票；结构没算出来的票会被剔除（这是筛选条件，不是接口坏了）。' +
+         (on.length === RV_PICK_KIND_LIST.length && !(localStorage.getItem(RV_PICK_KINDS_KEY) === "[]")
+            ? '默认就是这一类口径，点「不限」恢复只看涨幅/资金的老口径。' : ''))
+      : '当前不限买点类型：按涨幅/资金/换手选票（老口径）。点上面的类型即改为按缠论买点筛。') +
+    '</div>';
+  box.innerHTML = h;
+  var els = box.querySelectorAll("[data-pickkind]");
+  for (var i = 0; i < els.length; i++) els[i].onclick = function(){
+    var k = this.getAttribute("data-pickkind");
+    if (k === "none") { rvPickKindsSet([]); return; }
+    var cur = rvPickKinds(), idx = cur.indexOf(k);
+    if (idx >= 0) cur.splice(idx, 1); else cur.push(k);
+    rvPickKindsSet(cur);
+  };
+}
+/* 应用买点筛选：返回被剔除的只数，并把筛选结果写进 st.kindHit 供推荐文案引用 */
+function rvPickKindApply(list){
+  var kinds = rvPickKinds(), drop = 0;
+  if (!kinds.length) return { keep: list, drop: 0, kinds: kinds };
+  var keep = [];
+  (list || []).forEach(function(st){
+    var hit = rvPickKindMatch(st, kinds);
+    st.kindHit = hit ? kinds.filter(function(k){
+      return ((st.rr && st.rr.cands) || []).some(function(c){ return rvPickKindHit(c, k); });
+    }) : [];
+    if (hit) keep.push(st); else drop++;
+  });
+  return { keep: keep, drop: drop, kinds: kinds };
 }
 
 function rvPickStocks(list, src){
@@ -2177,7 +2378,7 @@ function rvTdAudit(){
   var out = [], i = 0;
   function done(){
     var rows = out.map(function(r){
-      if (r.err) return '<div style="color:#999">' + esc(r.code) + '：' + esc(r.err) + '</div>';
+      if (r.err) return '<div style="color:#6b7078">' + esc(r.code) + '：' + esc(r.err) + '</div>';
       var a = rvHoldAct(r.hc);
       return '<div style="margin-top:5px;padding-top:4px;border-top:1px dashed #eee">' +
         '<b>' + esc(r.code) + '</b>　成本 ' + (r.hc.cost === null ? '—' : r.hc.cost.toFixed(2)) +
@@ -2190,7 +2391,7 @@ function rvTdAudit(){
     var ok = out.filter(function(r){ return !r.err; }).length;
     box.innerHTML = '<div style="font-weight:700;color:#8e0000;margin-bottom:3px">持仓结构体检 · 日线递归链 + 持仓纪律</div>' +
       '<div style="color:#666;font-size:10.5px;margin-bottom:2px">' + ok + ' 只有效，' + zero + ' 只动态上限为 0（只减不加 / 不加仓）。口径：结构上限来自段级/笔级联立，动态上限再叠浮亏、卖点、破位三条纪律。</div>' + rows +
-      '<div style="color:#999;font-size:10px;margin-top:4px">这是复核，不是下单建议；结构变了再点一次。</div>';
+      '<div style="color:#6b7078;font-size:10px;margin-top:4px">这是复核，不是下单建议；结构变了再点一次。</div>';
   }
   function next(){
     if (i >= codes.length) return done();
@@ -2280,6 +2481,22 @@ function rvScanBandOf(r){
   return rvScanBand(r.buy);
 }
 
+/* v1.60.372：记录列表的「买入价」= 扫描那一刻的行情价（r.price）。
+   买区/止损/止盈是当时结构给出的建议，不再拿买区中值冒充买入价。
+   「加入持仓」仍用买区中值（rvScanBuyMid），保证成本与止损止盈同一口径。 */
+function rvScanBuyPrice(r){
+  if (!r) return null;
+  return rvScanNum(r.price) || null;
+}
+
+/* 建议买区中值：只用于「加入持仓」的登记成本，不用于记录列表的买入价列。 */
+function rvScanBuyMid(r){
+  if (!r) return null;
+  var bd = rvScanBandOf(r);
+  if (bd) return Number(((bd.lo + bd.hi) / 2).toFixed(3));
+  return rvScanNum(r.buy) || null;
+}
+
 function rvScanBatch(){ return "B" + Date.now() + String(Math.floor(Math.random() * 900 + 100)); }
 
 function rvScanPush(mod, rows){
@@ -2293,7 +2510,7 @@ function rvScanPush(mod, rows){
     l.push({
       id: "S" + now + String(Math.floor(Math.random() * 9000 + 1000)), batch: bid,
       at: now, day: day, hm: rvScanHM(now), mod: mod,
-      code: code, name: String(r.name || "").trim() || ctNameKnown(code) || code, src: String(r.src || ""),
+      code: code, name: ctNameShow(code, r.name) || code, src: String(r.src || ""),
       price: rvScanNum(r.price), priceSrc: r.priceSrc || "",
       buy: (function(){ var bd0 = rvScanBandOf(r); return bd0 ? Number(((bd0.lo + bd0.hi) / 2).toFixed(3)) : rvScanNum(r.buy); })(),
       buyLo: (function(){ var bd1 = rvScanBandOf(r); return bd1 ? bd1.lo : null; })(),
@@ -2306,7 +2523,8 @@ function rvScanPush(mod, rows){
     });
     added++;
   });
-  if (l.length > 600) l = l.slice(l.length - 600);
+  /* v1.60.409：上限 600→900 —— 选股改为「逐只全落库」后单次就可能 40 条，600 两天就滚掉旧记录 */
+  if (l.length > 900) l = l.slice(l.length - 900);
   rvScanStore(l);
   ["复盘", "选股", "战法", "股评", "分析"].forEach(function(m){ rvScanRender(m); });
   return added;
@@ -2322,7 +2540,7 @@ function rvScanPushGpReport(rep){
       if (!pl) return;
       var lo = rvScanNum(pl.buyLo), hi = rvScanNum(pl.buyHi);
       items.push({
-        code: sk.code, name: sk.name || sk.code, price: sk.price, priceSrc: "实时",
+        code: sk.code, name: ctNameShow(sk.code, sk.name) || String(sk.code), price: sk.price, priceSrc: "实时",
         buyLo: lo, buyHi: hi,
         buyText: (lo && hi) ? (lo.toFixed(2) + "~" + hi.toFixed(2)) : "",
         buy: (lo && hi) ? Number(((lo + hi) / 2).toFixed(3)) : (lo || hi),
@@ -2445,27 +2663,609 @@ function rvScanBoxId(mod){
   return mod === "选股" ? "rvLogPick" : mod === "战法" ? "rvLogWf" : mod === "股评" ? "rvLogGp" : mod === "分析" ? "rvLogAna" : "rvLogReview";
 }
 
+/* v1.60.409：记录列表加「全部」模式——选股/复盘/战法/股评/分析的命中票写在同一条列表里，
+   不再各看各的。数据仍是同一份本地记录（chan_rv_scan_v1），只是过滤条件放开。 */
+function rvScanAllMode(mod){ return !!RV_LOG_UI.all[mod]; }
+
+/* ===== v1.60.539 记录列表分批渲染 =====
+   原来是「20 条 / 一次展开 200 条」：展开那一下要把 200 张卡一次塞进 DOM，账本上千条时是一次长卡顿。
+   现在按 20 条一批往后追加：只新增后面的卡，不重建已经看到的卡，滚动位置不动。 */
+/* ===== v1.60.542 记录列表时间窗三档 =====
+   原来只有「只看今天 / 全部」两档，中间那档没有：想回看这两天做的筛选，要么只剩今天，要么翻到几个月前。
+   现在一枚胶囊循环 今天 → 近 7 天 → 不限时间（默认不限，与旧行为一致）。存 chan_rv_logwin542。 */
+var RV_LOG_WIN542 = (function(){
+  try { var v = localStorage.getItem("chan_rv_logwin542"); return (v === "today" || v === "d7") ? v : "all"; } catch (e) { return "all"; }
+})();
+var RV_LOG_WINTX542 = { today: "今天", d7: "近 7 天", all: "不限时间" };
+function rvLogWinCyc542(){
+  RV_LOG_WIN542 = RV_LOG_WIN542 === "all" ? "today" : RV_LOG_WIN542 === "today" ? "d7" : "all";
+  try { localStorage.setItem("chan_rv_logwin542", RV_LOG_WIN542); } catch (e) {}
+  return RV_LOG_WIN542;
+}
+var RV_LOG_BATCH539 = 20;
+var RV_LOG_LIM539 = {};      // mod -> 已显示条数
+var RV_LOG_LIST539 = {};     // mod -> 本次筛选后的顺序（追加时复用，不重算筛选）
+function rvLogLimReset539(mod){ RV_LOG_LIM539[mod] = RV_LOG_BATCH539; try { rvLogWinReset540(mod); } catch (e) {} }
+function rvLogShown539(mod, total){
+  var n = total == null ? (RV_LOG_LIST539[mod] || []).length : total;
+  var lim = Number(RV_LOG_LIM539[mod]);
+  if (!(lim > 0)) lim = RV_LOG_BATCH539;
+  return Math.max(0, Math.min(lim, n));
+}
+function rvScanRowsHtml539(list, from, to, mod){
+  var h = "";
+  for (var i = from; i < to && i < list.length; i++) h += rvScanRow(list[i], mod);
+  return h;
+}
+function rvScanBindRows539(rows){
+  var i;
+  for (i = 0; i < rows.length; i++) rows[i].onclick = function(ev){
+    var t = ev.target;
+    if (t && t.closest && (t.closest("[data-loghold]") || t.closest("[data-logana]"))) return;
+    var gg = this.querySelector(".rvlg-go[data-logana]");
+    if (gg) rvScanToAna(gg);
+  };
+  var hs = [];
+  for (i = 0; i < rows.length; i++) hs = hs.concat([].slice.call(rows[i].querySelectorAll("[data-loghold]")));
+  for (i = 0; i < hs.length; i++) hs[i].onclick = function(){ rvScanToHold(this); };
+  var gs = [];
+  for (i = 0; i < rows.length; i++) gs = gs.concat([].slice.call(rows[i].querySelectorAll("[data-logana]")));
+  for (i = 0; i < gs.length; i++) gs[i].onclick = function(){ rvScanToAna(this); };
+}
+/* 追加下一批：只 insertAdjacentHTML 新增的卡，旧卡一行都不动 */
+function rvScanAppend539(mod){
+  var box = $(rvScanBoxId(mod));
+  if (!box) return 0;
+  var tb = box.querySelector("tbody[data-logbody]");
+  if (!tb) return 0;
+  var list = RV_LOG_LIST539[mod] || [];
+  var from = rvLogShown539(mod, list.length), to = Math.min(list.length, from + RV_LOG_BATCH539);
+  if (to <= from) return 0;
+  var t0 = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+  RV_LOG_LIM539[mod] = to;
+  tb.insertAdjacentHTML("beforeend", rvScanRowsHtml539(list, from, to, mod));
+  var allTr = tb.querySelectorAll("tr[data-st]");
+  /* v1.60.540：窗口起点可能已不在 0，索引得按 DOM 尾部算，不能再拿绝对下标切片 */
+  if (allTr.length) rvScanBindRows539([].slice.call(allTr, Math.max(0, allTr.length - (to - from))));
+  try { rvScanFixNames(mod); } catch (e) { __diag(e, "silent"); }
+  try { rvScanEstSoon541(mod); } catch (e) { __diag(e, "silent"); }   // v1.60.541：未加载部分的占位高度随加载收掉
+  try { window.__rvAppend539 = { from: from, to: to, ms: ((window.performance && window.performance.now) ? window.performance.now() : Date.now()) - t0 }; } catch (e) {}
+  return to - from;
+}
+/* 底部「再看 N 条 / 收起」按钮文案与行为 */
+function rvScanMore539(mod){
+  var box = $(rvScanBoxId(mod));
+  if (!box) return;
+  var more = box.querySelector("[data-logmore]");
+  if (!more) return;
+  var list = RV_LOG_LIST539[mod] || [];
+  var shown = rvLogShown539(mod, list.length);
+  if (list.length <= RV_LOG_BATCH539) { more.innerHTML = ""; return; }
+  if (shown < list.length) {
+    var step = Math.min(RV_LOG_BATCH539, list.length - shown);
+    more.innerHTML = '<span class="rvlg-mbtn rvlg-mbtn539" data-logmore-btn="1">再看 <b>' + step + '</b> 条 · 已显示 ' + shown + '/' + list.length + '</span>';
+    var mb = more.querySelector("[data-logmore-btn]");
+    if (mb) mb.onclick = function(ev){
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      var n = rvScanAppend539(mod);
+      if (n) {
+        rvScanMore539(mod);
+        try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+      }
+    };
+  } else {
+    more.innerHTML = '<span class="rvlg-mbtn rvlg-mbtn539 on" data-logmore-btn="1" data-logfold="1">收起 · 只留 ' + RV_LOG_BATCH539 + ' 条（共 ' + list.length + '）</span>';
+    var fb = more.querySelector("[data-logmore-btn]");
+    if (fb) fb.onclick = function(ev){
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      rvLogLimReset539(mod);
+      rvScanBody(mod);
+      try {
+        var tb = box.querySelector("tbody[data-logbody]");
+        if (tb) window.scrollTo(0, tb.getBoundingClientRect().top + window.scrollY - 90);
+      } catch (e) {}
+      try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+    };
+  }
+}
+
+/* ===== v1.60.540 记录列表窗口化（真·有限 DOM） =====
+   v539 虽然分批铺，但一路看下去 DOM 里迟早会有几百张卡，滚动越来越重。
+   这里把窗口做成「最多 80 张卡」：往下滚时把顶部整组（20 条）收进一条 spacer 里（高度用实测值，
+   所以下面内容一像素都不跳），往上滚回去时再把那组原样还回来；组高都记账，回填才敢做。 */
+var RV_LOG_VW540 = 80;      // DOM 内最多保留的卡数
+var RV_LOG_F540 = {};       // mod -> 窗口起点（顶部已回收到的行下标）
+var RV_LOG_H540 = {};       // mod -> 顶部 spacer 高度（已回收行的精确总高）
+var RV_LOG_G540 = {};       // mod -> {组起点: 组高}
+var RV_VSCROLL540 = false;
+function rvLogWinReset540(mod){ RV_LOG_F540[mod] = 0; RV_LOG_H540[mod] = 0; RV_LOG_G540[mod] = {}; }
+function rvLogFrom540(mod){ return Math.max(0, Number(RV_LOG_F540[mod]) || 0); }
+function rvScanSpacer540(mod){
+  var h = Math.round(RV_LOG_H540[mod] || 0);
+  return h > 0 ? h : 0;
+}
+/* spacer 放在表格外面（表格上方一块空白）：改它高度不会让整张表重排，
+   实测放在 tbody 里改高度会把整页布局带出来（一次 70–100ms），在外面只动一个 div。 */
+function rvScanSpacerSync540(mod){
+  var box = $(rvScanBoxId(mod));
+  if (!box) return;
+  var sp = box.querySelector("[data-vsp]");
+  if (!sp) return;
+  var h = rvScanSpacer540(mod);
+  if (h > 0) { sp.removeAttribute("hidden"); sp.style.height = h + "px"; }
+  else { sp.setAttribute("hidden", ""); sp.style.height = "0px"; }
+}
+/* ===== v1.60.541 未加载的那部分也占住滚动条长度 =====
+   v540 的占位块只管「已经折叠到上面去」的行，没加载的行在滚动条上等于不存在，拖到底只到已加载处。
+   这里按已渲染行的平均高，把 (总条数 - 已加载) 也撑出来；滚进这块空白就自动续批，撑出来的高度随之收掉。 */
+function rvRowAvg541(mod){
+  var box = $(rvScanBoxId(mod));
+  if (!box) return 0;
+  var tb = box.querySelector("tbody[data-logbody]");
+  if (!tb) return 0;
+  var rows = tb.querySelectorAll("tr[data-st]");
+  if (!rows.length) return 0;
+  var span = rows[rows.length - 1].getBoundingClientRect().bottom - rows[0].getBoundingClientRect().top;
+  var h = span / rows.length;
+  return h > 1 ? h + 7 : 0;          // +7：卡片上下 margin 各 7px 里的平均值
+}
+function rvScanEstSync541(mod){
+  var box = $(rvScanBoxId(mod));
+  if (!box) return;
+  var est = box.querySelector("[data-est]");
+  if (!est) return;
+  var list = RV_LOG_LIST539[mod] || [], lim = rvLogShown539(mod, list.length);
+  var left = Math.max(0, list.length - lim), avg = rvRowAvg541(mod);
+  var h = Math.round(left * avg);
+  if (list.length <= RV_LOG_BATCH539 || !left || !avg) { est.setAttribute("hidden", ""); est.style.height = "0px"; return; }
+  est.removeAttribute("hidden");
+  est.style.height = h + "px";
+  try { window.__rvEst541 = { mod: mod, left: left, avg: Math.round(avg * 10) / 10, h: h }; } catch (e) {}
+}
+
+function rvScanEstSoon541(mod){
+  /* 刚写进 DOM 那一帧卡片还是塌的（实测 74px，排版完 161px）：推太早量出来只有一半。
+     这里不靠 rAF（无头/WebView 里 rAF 不一定跑），用定时器补两次，并在 fitUi528 之后兜一次。 */
+  try { rvScanEstSync541(mod); } catch (e) { __diag(e, "silent"); }
+  try { setTimeout(function(){ try { rvScanEstSync541(mod); } catch (e) { __diag(e, "silent"); } }, 340); } catch (e) {}
+  try { setTimeout(function(){ try { rvScanEstSync541(mod); } catch (e) { __diag(e, "silent"); } }, 720); } catch (e) {}
+}
+function rvScanEstAll541(){
+  ["分析", "选股", "复盘", "战法", "股评"].forEach(function(m){ try { rvScanEstSync541(m); } catch (e) { __diag(e, "silent"); } });
+}
+function rvFitWrap541(){
+  /* app.js 的 fitUi528 会在卡片写完 180ms 后（MutationObserver）把行改成堆叠，行高翻倍。
+     包一层：它一跑完就重算占位高度，否则滚动条长度会一直停在旧值。 */
+  try {
+    if (window.__rvFitWrap541 || !window.fitUi528) return;
+    window.__rvFitWrap541 = 1;
+    var of = window.fitUi528;
+    window.fitUi528 = function(){ of.apply(this, arguments); try { rvScanEstAll541(); } catch (e) { __diag(e, "silent"); } };
+  } catch (e) { __diag(e, "silent"); }
+}
+
+/* 顶部回收：删一组卡，然后把「留在版面上的那一行」钉回原处——spacer 差多少就补多少，
+   连量两轮（spacing 之外还有表格折叠边框这类零头），钉住之后下面内容一像素都不动。 */
+function rvScanPin540(mod, ref, wantDoc){
+  for (var k = 0; k < 3; k++) {
+    var now = window.scrollY + ref.getBoundingClientRect().top, d = wantDoc - now;
+    if (Math.abs(d) <= 1) break;
+    RV_LOG_H540[mod] = Math.max(0, (RV_LOG_H540[mod] || 0) + d);
+    rvScanSpacerSync540(mod);
+  }
+}
+function rvScanTrim540(mod, maxGroups){
+  var box = $(rvScanBoxId(mod));
+  if (!box) return 0;
+  var tb = box.querySelector("tbody[data-logbody]");
+  if (!tb) return 0;
+  var total = 0, guard;
+  var t0 = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+  var cap = maxGroups || 40;
+  RV_LOG_G540[mod] = RV_LOG_G540[mod] || {};
+  for (guard = 0; guard < cap; guard++) {
+    var rows = [].slice.call(tb.querySelectorAll("tr[data-st]"));
+    if (rows.length <= RV_LOG_VW540 - RV_LOG_BATCH539) break;
+    var cut = Math.min(RV_LOG_BATCH539, rows.length - (RV_LOG_VW540 - RV_LOG_BATCH539)), i;
+    var ref = rows[cut];                       // 裁完仍留在版面上的第一行
+    if (!ref) break;
+    var from = rvLogFrom540(mod), hBefore = RV_LOG_H540[mod] || 0;
+    var want = window.scrollY + ref.getBoundingClientRect().top;
+    for (i = 0; i < cut; i++) rows[i].parentNode.removeChild(rows[i]);
+    var gone = want - (window.scrollY + ref.getBoundingClientRect().top);
+    if (!(gone > 0)) break;
+    RV_LOG_H540[mod] = hBefore + gone;
+    rvScanSpacerSync540(mod);
+    rvScanPin540(mod, ref, want);              // 把残差补平
+    RV_LOG_G540[mod][from] = Math.max(0, (RV_LOG_H540[mod] || 0) - hBefore);
+    RV_LOG_F540[mod] = from + cut;
+    total += cut;
+  }
+  if (!total) return 0;
+  rvScanSpacerSync540(mod);
+  try {
+    window.__rvTrim540 = { mod: mod, cut: total, spacer: Math.round(RV_LOG_H540[mod] || 0),
+      ms: ((window.performance && window.performance.now) ? window.performance.now() : Date.now()) - t0 };
+  } catch (e) {}
+  return total;
+}
+/* 往上滚回 spacer：把那一组原样还回来，spacer 减掉当时记下的组高 */
+function rvScanRegrow540(mod){
+  var box = $(rvScanBoxId(mod));
+  if (!box) return 0;
+  var tb = box.querySelector("tbody[data-logbody]");
+  if (!tb) return 0;
+  var from = rvLogFrom540(mod);
+  if (from <= 0) return 0;
+  var take = Math.min(RV_LOG_BATCH539, from), start = from - take;
+  var gh = (RV_LOG_G540[mod] || {})[start];
+  if (!(gh > 0)) return 0;
+  var list = RV_LOG_LIST539[mod] || [];
+  var ref0 = tb.querySelector("tr[data-st]");
+  var want = ref0 ? (window.scrollY + ref0.getBoundingClientRect().top) : 0;
+  var tmp = document.createElement("tbody");
+  tmp.innerHTML = rvScanRowsHtml539(list, start, from, mod);
+  var frag = document.createDocumentFragment();
+  while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+  tb.insertBefore(frag, tb.firstChild);
+  RV_LOG_F540[mod] = start;
+  /* 回填到顶就没有「上面折叠的部分」了，spacer 必须归零：钉位剩下的零头不能留在这里 */
+  RV_LOG_H540[mod] = start <= 0 ? 0 : Math.max(0, (RV_LOG_H540[mod] || 0) - gh);
+  rvScanSpacerSync540(mod);
+  if (ref0 && start > 0) rvScanPin540(mod, ref0, want);
+  /* DOM 超限：把底部整组退回去（只减显示数，不删数据） */
+  var rows2 = tb.querySelectorAll("tr[data-st]");
+  if (rows2.length > RV_LOG_VW540) {
+    var over = Math.min(RV_LOG_BATCH539, rows2.length - RV_LOG_VW540);
+    var tail = [].slice.call(rows2, rows2.length - over), i;
+    for (i = 0; i < tail.length; i++) tail[i].parentNode.removeChild(tail[i]);
+    RV_LOG_LIM539[mod] = Math.max(start + RV_LOG_BATCH539, rvLogShown539(mod, list.length) - over);
+    rvScanMore539(mod);
+  }
+  var fresh = [].slice.call(tb.querySelectorAll("tr[data-st]"), 0, take);
+  rvScanBindRows539(fresh);
+  try { rvScanFixNames(mod); } catch (e) { __diag(e, "silent"); }
+  return take;
+}
+/* 一次滚动里的三件事：快到已加载底部就续批、spacer 露头就回填、顶部跑出视野就回收 */
+function rvScanWin540(mod){
+  var box = $(rvScanBoxId(mod));
+  if (!box) return;
+  var tb = box.querySelector("tbody[data-logbody]");
+  if (!tb) return;
+  var list = RV_LOG_LIST539[mod] || [];
+  if (list.length <= RV_LOG_BATCH539) return;
+  var rows = tb.querySelectorAll("tr[data-st]");
+  if (!rows.length) return;
+  var lim = rvLogShown539(mod, list.length);
+  var last = rows[rows.length - 1].getBoundingClientRect();
+  var est = box.querySelector("[data-est]");
+  var estShown = est && !est.hasAttribute("hidden");
+  /* v1.60.541：未加载那段被撑出来了，滚到它上面就续批；没有撑（条数少 / 已加载完）就看最后一行 */
+  var near = estShown ? (est.getBoundingClientRect().top < window.innerHeight + 200)
+                      : (last.bottom < window.innerHeight + 400);
+  if (lim < list.length && near) {
+    rvScanAppend539(mod);
+    rvScanMore539(mod);
+  }
+  var sp = box.querySelector("[data-vsp]");
+  if (sp && !sp.hasAttribute("hidden") && rvLogFrom540(mod) > 0) {
+    var r = sp.getBoundingClientRect();
+    /* 只有 spacer 真的露进视口（往上滚回来了）才回填，往下滚时不去碰它，免得裁了又填、填了又裁 */
+    if (r.bottom > 0 && r.top < window.innerHeight * 0.6) rvScanRegrow540(mod);
+  }
+  var n = tb.querySelectorAll("tr[data-st]").length;
+  if (n > RV_LOG_VW540) rvScanTrim540(mod, 2);
+}
+/* 停手后分帧裁：每帧最多裁 2 组（40 条），一帧约 15ms，比一次裁 300 多条（实测 120ms 一卡）顺得多 */
+function rvScanTrimIdle540(){
+  var more = false;
+  try {
+    Object.keys(RV_LOG_LIST539).forEach(function(m){ try { if (rvScanTrim540(m, 2) > 0) more = true; } catch (e) {} });
+    if (window.__qnavSync) window.__qnavSync();
+  } catch (e) { __diag(e, "silent"); }
+  if (more) {
+    if (window.requestAnimationFrame) window.__rvTrimRaf540 = window.requestAnimationFrame(rvScanTrimIdle540);
+    else window.__rvTrimT540 = setTimeout(rvScanTrimIdle540, 16);
+  }
+}
+function rvVScroll540(){
+  if (RV_VSCROLL540) return;
+  RV_VSCROLL540 = true;
+  var run = function(){
+    RV_VSCROLL540 = false;
+    try {
+      Object.keys(RV_LOG_LIST539).forEach(function(m){ try { rvScanWin540(m); } catch (e) {} });
+      if (window.__qnavSync) window.__qnavSync();
+    } catch (e) { __diag(e, "silent"); }
+  };
+  if (window.requestAnimationFrame) window.requestAnimationFrame(run);
+  else setTimeout(run, 16);
+}
+function rvVScrollInit540(){
+  if (window.__rvVScroll540) return;
+  window.__rvVScroll540 = true;
+  window.addEventListener("scroll", rvVScroll540, { passive: true });
+}
+
+/* v1.60.533：状态筛选（""=全部 / in / low / stop）。点「✓ 进买区 3」这类计数 chip 切换，
+   存本地 chan_rv_logst533，刷新后保留；切换不改变记录本身，只改列表显示。 */
+var RV_LOG_ST533 = (function(){
+  try { var v = localStorage.getItem("chan_rv_logst533") || ""; return /^(in|low|stop)$/.test(v) ? v : ""; } catch (e) { return ""; }
+})();
+function rvLogSt533(v){
+  if (arguments.length) {
+    RV_LOG_ST533 = /^(in|low|stop)$/.test(v) ? v : "";
+    try { localStorage.setItem("chan_rv_logst533", RV_LOG_ST533); } catch (e) {}
+      return RV_LOG_ST533;
+  }
+  return RV_LOG_ST533;
+}
+function rvLogStToggle533(v){ return rvLogSt533(RV_LOG_ST533 === v ? "" : v); }
+
+/* v1.60.533：口径说明默认收起，点「说明」展开；存 chan_rv_loghint533 */
+var RV_LOG_HINT533 = (function(){
+  try { return localStorage.getItem("chan_rv_loghint533") === "1"; } catch (e) { return false; }
+})();
+function rvLogHint533(v){
+  if (arguments.length) {
+    RV_LOG_HINT533 = !!v;
+    try { localStorage.setItem("chan_rv_loghint533", RV_LOG_HINT533 ? "1" : "0"); } catch (e) {}
+  }
+  return RV_LOG_HINT533;
+}
+
+/* v1.60.535：记录列表排序——默认「最新在前」，可切「风险在前」（破止损置顶）；存 chan_rv_sort535
+   v1.60.537：扩成四档循环 time → risk → chg → gap（涨幅在前 / 贴近买区），存储键沿用旧键 */
+var RV_LOG_SORT535 = (function(){
+  try {
+    var v = localStorage.getItem("chan_rv_sort535");
+    return (v === "risk" || v === "chg" || v === "gap") ? v : "time";
+  } catch (e) { return "time"; }
+})();
+function rvLogSort535(v){
+  if (arguments.length) {
+    RV_LOG_SORT535 = (v === "risk" || v === "chg" || v === "gap") ? v : "time";
+    try { localStorage.setItem("chan_rv_sort535", RV_LOG_SORT535); } catch (e) {}
+  }
+  return RV_LOG_SORT535;
+}
+var RV_LOG_SORTTX537 = { time:"⇅ 最新在前", risk:"⇅ 风险在前", chg:"⇅ 涨幅在前", gap:"⇅ 贴近买区" };
+function rvLogSortNext537(){ return RV_LOG_SORT535 === "time" ? "risk" : RV_LOG_SORT535 === "risk" ? "chg" : RV_LOG_SORT535 === "chg" ? "gap" : "time"; }
+
+/* ===== v1.60.538 排序档位面板：长按胶囊直接选档 =====
+   四档循环点错要连点三下才回默认，所以加一个长按 0.5s 的面板。
+   短按仍是循环（v537 的手感不变）；面板插在说明行下方，走文档流，不浮层遮挡卡片。 */
+var RV_LOG_SEL538 = [["time","⇅","最新在前"],["risk","⚠","风险在前"],["chg","↗","涨幅在前"],["gap","◎","贴近买区"]];
+var RV_LOG_SHEET538 = null;
+var RV_LOG_SHEETT538 = 0;
+function rvLogSheetClose538(){
+  if (RV_LOG_SHEET538 && RV_LOG_SHEET538.parentNode) RV_LOG_SHEET538.parentNode.removeChild(RV_LOG_SHEET538);
+  RV_LOG_SHEET538 = null;
+  try { document.removeEventListener("click", rvLogSheetDoc538, true); } catch (e) {}
+}
+function rvLogSheetDoc538(e){
+  if (!RV_LOG_SHEET538) return;
+  var chip = document.querySelector("#rvLogAna [data-logsort]");
+  if (chip && chip.contains(e.target)) return;          // 长按抬手那一瞬间落在胶囊上的 click，不算「点外面」
+  if (Date.now() - RV_LOG_SHEETT538 < 260) return;     // 极快连点防误关
+  if (RV_LOG_SHEET538.contains(e.target)) return;
+  rvLogSheetClose538();
+}
+function rvLogSheet538(mod){
+  if (RV_LOG_SHEET538) { rvLogSheetClose538(); return; }
+  var box = document.getElementById("rvLogAna");
+  if (!box) return;
+  var sub = box.querySelector(".rvlg-sub533");
+  if (!sub) return;
+  var html = '<div class="rvlg-sheet538" data-logsheet="1">';
+  RV_LOG_SEL538.forEach(function(o){
+    html += '<span class="sk' + (RV_LOG_SORT535 === o[0] ? " on" : "") + '" data-logsortset="' + o[0] + '">' +
+      '<b>' + o[1] + '</b><i>' + o[2] + '</i></span>';
+  });
+  html += '</div>';
+  var host = document.createElement("div");
+  host.innerHTML = html;
+  var sheet = host.firstChild;
+  sub.parentNode.insertBefore(sheet, sub.nextSibling);
+  RV_LOG_SHEET538 = sheet;
+  RV_LOG_SHEETT538 = Date.now();
+  Array.prototype.forEach.call(sheet.querySelectorAll("[data-logsortset]"), function(el){
+    el.onclick = function(ev){
+      if (ev) { try { ev.stopPropagation(); ev.preventDefault(); } catch (e) {} }
+      var v = el.getAttribute("data-logsortset") || "time";
+      rvLogSheetClose538();
+      rvLogSort535(v);
+      rvLogLimReset539(mod);
+      rvScanRender(mod);
+      try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+    };
+  });
+  setTimeout(function(){ document.addEventListener("click", rvLogSheetDoc538, true); }, 0);
+}
+/* 涨幅：只用刷新价带回来的当日涨跌；没刷新过的记录没有这个数，沉到底（不拿扫描价现编一个） */
+function rvScanPct537(r){
+  if (rvLive534(r) === null) return null;
+  /* v1.60.542：12h 内也可能是「昨天收盘」的快照，那一天的涨跌幅跟今天不是同一天，不能拿来排今天的队 */
+  if (rvLiveDay542(r) !== rvScanDay(Date.now())) return null;
+  return isFinite(r.livePct) ? r.livePct : null;
+}
+function rvLiveDay542(r){
+  if (!r || !isFinite(r.liveAt) || !(r.liveAt > 0)) return "";
+  try { return rvScanDay(r.liveAt); } catch (e) { return ""; }
+}
+function rvLiveStale542(r){ return rvLive534(r) !== null && rvLiveDay542(r) !== rvScanDay(Date.now()); }
+/* 距买区的相对偏离：买区内=0，区外按「到买区中值的百分比」的绝对值算——分母与状态标签
+   「距买区 +x%」同一个 mid，界面上看到的数和排序依据必须是一回事，否则用户没法核对。 */
+function rvScanGap537(r){
+  var p = rvPx534(r);
+  if (!isFinite(p) || !(p > 0)) return null;
+  var hi = Number(r.buyHi || r.buy) || 0, lo = Number(r.buyLo || r.buy) || 0;
+  if (!(hi > 0) || !(lo > 0)) return null;
+  if (lo > hi) { var t = lo; lo = hi; hi = t; }
+  var mid = (lo + hi) / 2;
+  if (!(mid > 0)) return null;
+  if (p >= lo && p <= hi) return 0;
+  return Math.abs(p - mid) / mid;
+}
+
+/* ===== v1.60.534 记录列表：一键刷新现价 =====
+   点「↻ 刷新现价」把记录里所有股票（跨模块去重，一次最多 20 个代码）的当前价拉一遍，
+   写回每条记录的 live / livePct / liveAt；卡片「现价」列改显示刷新后的价，
+   「买入价」仍是扫描那一刻的价，两者不能混。
+   状态判据（进买区 / 低于买区 / 破止损）也跟着用刷新价，否则 chip 上的档数会跟现价对不上。 */
+var RV_LIVE_TTL534 = 12 * 3600 * 1000;   // 超过 12 小时的刷新价不再当「现价」用，退回扫描价
+var RV_LOG_RF534 = null;                 // 单飞标记：{total, done, hit, miss, at, q}
+var RV_LOG_RFTXT534 = "";                // 上一次刷新的结果文案（本次会话内保留）
+
+function rvLive534(r){
+  if (!r || !isFinite(r.live) || !(r.live > 0)) return null;
+  if (!isFinite(r.liveAt) || !(r.liveAt > 0)) return null;
+  if ((Date.now() - r.liveAt) > RV_LIVE_TTL534) return null;
+  return r.live;
+}
+function rvPx534(r){ var v = rvLive534(r); return v !== null ? v : r.price; }
+function rvLiveTag534(r){
+  var v = rvLive534(r);
+  if (v === null) return { cap: "", txt: "" };
+  var t = "", md = "";
+  try { t = rvScanHM(r.liveAt); } catch (e) { t = ""; }
+  /* v1.60.542：跨了自然日的快照，把日期写出来，并说明涨跌幅是那一天的、不是今天的 */
+  var stale = rvLiveStale542(r);
+  if (stale) {
+    try { md = rvScanDay(r.liveAt).slice(5); } catch (e) { md = ""; }
+    return { cap: "隔日 " + md + " " + t, txt: "当日涨跌不适用", stale: true };
+  }
+  var pct = isFinite(r.livePct) ? r.livePct : null;
+  return { cap: "刷新 " + t, txt: pct === null ? "" : ((pct > 0 ? "+" : "") + pct.toFixed(2) + "%"), stale: false };
+}
+function rvLogCodes534(list){
+  var out = [], seen = {};
+  (list || []).forEach(function(r){
+    var c = ctNameClean(r.code);
+    if (!c || seen[c]) return;
+    seen[c] = 1; out.push(c);
+  });
+  return out;
+}
+/* 全部记录的现价一次拉完：跨模块去重，20 个代码一批，批间 380ms，避免打爆接口。
+   失败批次只记 miss，不影响已成功的批次；一条都没拿到就明确说「刷新失败」，不假装成功。 */
+function rvLogRefresh534(mod, cb){
+  if (RV_LOG_RF534) return;                       // 刷新中，忽略重复点击
+  var codes = rvLogCodes534(rvScanLoad());
+  if (!codes.length) { RV_LOG_RFTXT534 = "没有记录可刷新"; rvScanRender(mod); return; }
+  var job = RV_LOG_RF534 = { total: codes.length, done: 0, hit: 0, miss: 0, at: 0, q: {} };
+  function paint(){
+    var el = document.querySelector("[data-logref]");
+    if (el && RV_LOG_RF534) {
+      el.className = "rvlg-rf534 busy";
+      el.innerHTML = "↻ 刷新中 " + job.done + "/" + job.total;
+    }
+  }
+  paint();
+  var CH = 20, i = 0;
+  function next(){
+    if (i >= codes.length) {
+      var n = 0, now = job.at || Date.now(), l2 = rvScanLoad();
+      l2.forEach(function(r){
+        var q = job.q[ctNameClean(r.code)];
+        if (q && isFinite(q.price) && q.price > 0) {
+          r.live = Number(q.price.toFixed(3));
+          r.livePct = isFinite(q.pct) ? Number(q.pct.toFixed(2)) : null;
+          r.liveAt = now; n++;
+        }
+      });
+      if (n) rvScanStore(l2);
+      RV_LOG_RF534 = null;
+      RV_LOG_RFTXT534 = n ? ("已刷新 " + n + " 条 · " + rvScanHM(now)) : "刷新失败（报价没有返回）";
+      ["复盘", "选股", "战法", "股评", "分析"].forEach(function(m){ rvScanRender(m); });
+      if (cb) cb(job);
+      return;
+    }
+    var chunk = codes.slice(i, i + CH);
+    i += CH;
+    job.at = Date.now();
+    rvGet("https://qt.gtimg.cn/q=" + chunk.map(rvTencentSym).join(","), "腾讯快照").then(function(t){
+      var q = rvParseTencent(t) || {};
+      chunk.forEach(function(c){
+        var rec = q[normalizeSymbol(c)] || q[rvTencentSym(c)] || q[c] || q[String(c).toUpperCase()];
+        if (rec && isFinite(rec.price) && rec.price > 0) { job.q[ctNameClean(c)] = rec; job.hit++; }
+        else job.miss++;
+      });
+    }).catch(function(){ job.miss += chunk.length; })
+      .then(function(){
+        job.done = Math.min(i, codes.length);
+        if (RV_LOG_RF534) paint();
+        setTimeout(next, 380);
+      });
+  }
+  next();
+}
+
 function rvScanFiltered(mod){
+  var any = rvScanAllMode(mod);
   var kw = String(RV_LOG_UI.kw[mod] || "").trim().toLowerCase();
   var day = String(rvScanDay(Date.now()) || "");
-  var all = rvScanLoad().filter(function(r){ return r.mod === mod; }).sort(function(a, b){ return b.at - a.at; });
+  var all = rvScanLoad().filter(function(r){ return any || r.mod === mod; }).sort(function(a, b){ return b.at - a.at; });
   var list = all.filter(function(r){
-    if (RV_LOG_UI.today[mod] && String(r.day || "") !== day) return false;
+    /* v1.60.542：时间窗三档——今天 / 近 7 天（含今天，按自然日算）/ 不限 */
+    if (RV_LOG_WIN542 !== "all") {
+      var rd = String(r.day || "");
+      if (RV_LOG_WIN542 === "today") { if (rd !== day) return false; }
+      else {
+        var cut = rvScanDay(Date.now() - 6 * 86400000);
+        if (!(rd >= cut)) return false;
+      }
+    }
     if (!kw) return true;
     return (String(r.code || "") + " " + String(r.name || "")).toLowerCase().indexOf(kw) >= 0;
   });
-  return { all:all, list:list };
+  /* v1.60.533：状态筛选叠在「今天 / 关键词」之后，base 留给计数与 chip 用 */
+  var base = list;
+  if (RV_LOG_ST533) list = list.filter(function(r){ return rvScanStat(r).k === RV_LOG_ST533; });
+  /* v1.60.535：风险在前 —— 破止损 → 低于买区 → 进买区 → 其它，同档再按时间倒序。
+     默认仍是「最新在前」；这个开关只改排序，不改任何筛选结果。
+     v1.60.537：再扩两档——涨幅在前（当日涨幅大的先看，没刷新过的沉底）、
+     贴近买区（离买区远近的百分比，买区内为 0，越远越后；没买区的沉底）。 */
+  if (RV_LOG_SORT535 === "risk") {
+    list = list.slice().sort(function(a, b){
+      var ra = rvScanRank535(rvScanStat(a).k), rb = rvScanRank535(rvScanStat(b).k);
+      return ra - rb || (b.at - a.at);
+    });
+  } else if (RV_LOG_SORT535 === "chg") {
+    list = list.slice().sort(function(a, b){
+      var pa = rvScanPct537(a), pb = rvScanPct537(b);
+      if (pa === null && pb === null) return b.at - a.at;
+      if (pa === null) return 1;                 // 没涨跌幅的沉底，不假装是 0
+      if (pb === null) return -1;
+      return (pb - pa) || (b.at - a.at);
+    });
+  } else if (RV_LOG_SORT535 === "gap") {
+    list = list.slice().sort(function(a, b){
+      var ga = rvScanGap537(a), gb = rvScanGap537(b);
+      if (ga === null && gb === null) return b.at - a.at;
+      if (ga === null) return 1;
+      if (gb === null) return -1;
+      return (ga - gb) || (b.at - a.at);
+    });
+  }
+  return { all:all, base:base, list:list };
 }
 
+function rvScanRank535(k){ return k === "stop" ? 0 : k === "low" ? 1 : k === "in" ? 2 : k === "far" ? 3 : 4; }
+
 function rvScanStat(r){
-  var p = r.price, hi = r.buyHi || r.buy, lo = r.buyLo || r.buy;
+  /* v1.60.534：判据用「刷新后的现价」优先——点过刷新以后还拿扫描价判档位，chip 和现价就对不上 */
+  var p = rvPx534(r), hi = r.buyHi || r.buy, lo = r.buyLo || r.buy;
   var mid = (lo && hi) ? (lo + hi) / 2 : (r.buy || null);
   if (!p || !mid) return { k:"", t:"", c:"#9aa0a6" };
   if (r.stop && p <= r.stop) return { k:"stop", t:"✕ 破止损", c:"#d93025" };
   if (lo && p < lo) return { k:"low", t:"低于买区", c:"#1a4d8f" };
   if (hi && p <= hi) return { k:"in", t:"✓ 进买区", c:"#137333" };
   var d = (p - mid) / mid * 100;
-  return { k:"far", t:(d > 0 ? "+" : "") + d.toFixed(1) + "%", c:"#9aa0a6" };
+  /* v1.60.534：现价旁已经有「刷新时刻 · 当日涨跌」，这里再给一个裸百分数会看混，
+     明确标成「距买区」而不是又一个涨跌幅 */
+  return { k:"far", t:"距买区" + (d > 0 ? "+" : "") + d.toFixed(1) + "%", c:"#9aa0a6" };
 }
 
 function rvScanToAna(el){
@@ -2484,15 +3284,27 @@ function rvScanToAna(el){
   }, 220);
 }
 
-function rvScanRow(r){
+function rvScanRow(r, mod){
   function num(v){ return v ? v.toFixed(2) : "—"; }
   var tag = r.priceSrc ? String(r.priceSrc).replace(/最新收盘/g, "收盘") : "";
+  /* v1.60.534：现价列显示刷新后的价（有点「↻ 刷新现价」时），没刷新过就退回扫描价 */
+  var lv = rvLive534(r), lvt = rvLiveTag534(r);
+  var pxShow = (lv !== null) ? lv : r.price;
+  var pxTag = (lv !== null) ? (lvt.cap + (lvt.txt ? ' · ' + lvt.txt : '')) : tag;
+  /* v1.60.542：隔日快照拆成两行——「隔日 12-13 21:30」不折行，说明另起一行小字，不再把「不适用」拆开 */
+  var pxTagH = (lv !== null && lvt.stale)
+    ? ('<i class="rvst542">' + esc(lvt.cap) + '</i><i class="rvst542n">' + esc(lvt.txt) + '</i>')
+    : esc(pxTag);
   var key = String(r.code) + "@" + String(r.at);
   var held = rvHoldHas(key);
   var st = rvScanStat(r);
+  var bp = rvScanBuyPrice(r);
+  var bmid = rvScanBuyMid(r);
   /* v1.60.370：老记录 name 可能等于 code（扫描时只给了代码），显示与「加入持仓/复核」
-     一律用实时解析出的名称；解析不到才退回代码。 */
-  var nm = (r.name && ctNameClean(r.name) !== ctNameClean(r.code)) ? r.name : (ctNameKnown(r.code) || r.name || "");
+     一律用实时解析出的名称；解析不到才退回代码。
+     v1.60.417：改走 ctNameShow——代码→名的可信映射优先，记录里的名字只当兜底；
+     兜底名若已被别的代码占用（错名的特征），一律不用，宁可显示代码也不错名。 */
+  var nm = ctNameShow(r.code, r.name);
   var nmShow = (nm && ctNameClean(nm) !== ctNameClean(r.code)) ? nm : "";
   /* v1.60.339：记录自带当时的体检档与阈值，换阈值后老记录仍可解释 */
   var dhH = "";
@@ -2501,14 +3313,22 @@ function rvScanRow(r){
     dhH = '<i class="rvlg-dh" style="color:' + dc + ';border-color:' + dc + '" title="' +
       esc((r.dh.th || "阈值未记录") + (r.dh.c ? "（当时已自定义）" : "（当时默认）")) + '">体检' + esc(r.dh.g) + '</i>';
   }
-  return '<tr>' +
+  /* v1.60.409：全部模式下每行标来源模块，一眼看出这条是选股筛的还是复盘筛的 */
+  var modH = (mod && rvScanAllMode(mod) && r.mod)
+    ? '<i style="font-style:normal;font-size:9px;color:#5f6368;border:1px solid #dadce0;border-radius:999px;padding:0 5px;margin-left:4px;white-space:nowrap;display:inline-block">' + esc(r.mod) + '</i>' : '';
+  /* v1.60.409：结构没算出来的票也留记录，但要标明白「没有结构位」，不能看着像买点 */
+  var noStructH = (r.watch && !r.buyLo && !r.buyHi)
+    ? '<i style="font-style:normal;font-size:9px;color:#8a5a00;border:1px solid #e8d3a3;background:#fff8e1;border-radius:999px;padding:0 5px;margin-left:4px;white-space:nowrap;display:inline-block">无结构位</i>' : '';
+  return '<tr data-st="' + esc(st.k || "none") + '" data-k="' + esc(key) + '">' +
     '<td class="rvlg-t"><b>' + esc(r.hm || "") + '</b><br><span>' + esc(String(r.day || "").slice(5)) + '</span></td>' +
     '<td class="rvlg-s"><span class="rvlg-go" data-logana="1" data-code="' + esc(r.code) + '" data-name="' + esc(nmShow || r.code) + '">' +
-      (nmShow ? '<b>' + esc(nmShow) + '</b><span>' + esc(r.code) + '</span>' : '<b>' + esc(r.code) + '</b>') + '</span>' +
-      dhH + '</td>' +
-    '<td class="rvlg-p"><b>' + num(r.price) + '</b><br><span>' + esc(tag) + '</span>' +
+      (nmShow ? '<b>' + esc(nmShow) + '</b><span>' + esc(r.code) + '</span>'
+              : '<b>' + esc(r.code) + '</b><i style="display:block;font-size:9px;color:#b26a00;font-weight:400;font-style:normal">名称未取到</i>') + '</span>' +
+      dhH + modH + noStructH + '</td>' +
+    '<td class="rvlg-p"><b>' + num(pxShow) + '</b><br><span>' + pxTagH + '</span>' +
       (st.t ? '<i class="rvlg-st" style="color:' + st.c + '">' + st.t + '</i>' : '') + '</td>' +
-    '<td class="rvlg-hint"><b>' + num(r.buy) + '</b><br><span>' + (r.watch ? "观察位" : "筛选时") + '</span></td>' +
+    '<td class="rvlg-buyv"><b>' + (bp ? bp.toFixed(2) : '—') + '</b><br><span>' +
+      (bp ? '扫描时' : (r.watch ? '观察' : '未记录')) + '</span></td>' +
     '<td class="rvlg-k">' +
       '<span class="rvlg-buy"><i>' + (r.watch ? "观察" : (r.buyLo && r.buyHi ? "买区" : "买")) + '</i>' +
         (r.buyLo && r.buyHi ? (r.buyLo.toFixed(2) + "~" + r.buyHi.toFixed(2)) : num(r.buy)) + '</span>' +
@@ -2516,7 +3336,7 @@ function rvScanRow(r){
       '<span class="rvlg-tp"><i>盈</i>' + num(r.tp) + '</span>' +
     '</td>' +
     '<td><span class="rvlg-add' + (held ? ' held' : '') + '" data-loghold="1" data-key="' + esc(key) +
-      '" data-code="' + esc(r.code) + '" data-name="' + esc(nmShow || r.code) + '" data-price="' + (r.buy || r.price || "") +
+      '" data-code="' + esc(r.code) + '" data-name="' + esc(nmShow || r.code) + '" data-price="' + (bmid || r.price || "") +
       '" data-stop="' + (r.stop || "") + '">' + (held ? '已加入' : '加入持仓') + '</span></td>' +
   '</tr>';
 }
@@ -2526,19 +3346,28 @@ function rvScanRow(r){
    避免离线时每次翻页都打一串请求。 */
 var RV_NAME_FIXING = false;
 var RV_NAME_TRIED = {};
-function rvScanFixNames(mod){
-  if (RV_NAME_FIXING) return;
-  /* 先同步补：本地已知的名字（内置 40 只 / 标的池 / 持仓 / 上次在线缓存）直接回写，
-     不联网、不等待；只有仍未知的才进在线队列。 */
-  var l0 = rvScanLoad(), syncN = 0;
+/* v1.60.417：同步修名独立出来，不受「在线补名进行中」的互斥标记影响。
+   之前整段被 RV_NAME_FIXING 挡住，异步一跑起来，错名就再也修不掉了。 */
+function rvScanRepairNames(){
+  var l0 = rvScanLoad(), n = 0;
   l0.forEach(function(r){
     var c = ctNameClean(r.code);
-    if (c && (!r.name || ctNameClean(r.name) === c)) {
-      var nm0 = ctNameKnown(c);
-      if (nm0) { r.name = nm0; syncN++; }
-    }
+    if (!c) return;
+    var nm0 = ctNameKnown(c);
+    var bad = !r.name || ctNameClean(r.name) === c;
+    /* v1.60.417：名字与「代码→名」不一致时以映射为准——老版本把别的股票名字写了进来，
+       只补空名不修错名，错名就会一直留在记录里。 */
+    if (nm0 && (bad || ctNameClean(r.name) !== ctNameClean(nm0))) { r.name = nm0; n++; }
   });
-  if (syncN) rvScanStore(l0);
+  if (n) rvScanStore(l0);
+  return n;
+}
+function rvScanFixNames(mod){
+  /* 先同步补：本地已知的名字（内置表 / 标的池 / 持仓 / 上次在线缓存）直接回写，
+     不联网、不等待；只有仍未知的才进在线队列。 */
+  try { rvScanRepairNames(); } catch (e) { __diag(e, "silent"); }
+  if (RV_NAME_FIXING) return;
+  var l0 = rvScanLoad();
   var miss = [], seen = {};
   l0.forEach(function(r){
     var c = ctNameClean(r.code);
@@ -2552,16 +3381,9 @@ function rvScanFixNames(mod){
   ctNameBackfill(batch, function(changed){
     RV_NAME_FIXING = false;
     if (changed) {
-      var l = rvScanLoad(), n = 0;
-      l.forEach(function(r){
-        var c = ctNameClean(r.code);
-        if ((!r.name || ctNameClean(r.name) === c)) {
-          var nm = ctNameKnown(c);
-          if (nm) { r.name = nm; n++; }
-        }
-      });
-      if (n) rvScanStore(l);
-      ["复盘", "选股", "战法", "股评", "分析"].forEach(function(m){ rvScanRender(m); });
+      var n = 0;
+      try { n = rvScanRepairNames(); } catch (e) { __diag(e, "silent"); }
+      if (n) ["复盘", "选股", "战法", "股评", "分析"].forEach(function(m){ rvScanRender(m); });
     } else {
       rvScanFixNames(mod);
     }
@@ -2573,64 +3395,478 @@ function rvScanBody(mod){
   if (!box) return;
   var tb = box.querySelector("[data-logbody]");
   if (!tb) return;
-  var list = rvScanFiltered(mod).list;
-  var cap = RV_LOG_UI.open[mod] ? 200 : 20;
-  var show = list.slice(0, cap), h = "";
-  for (var i = 0; i < show.length; i++) h += rvScanRow(show[i]);
-  if (!show.length) h = '<tr><td colspan="6" class="rvlg-empty">没有匹配的记录</td></tr>';
+  var f533 = rvScanFiltered(mod);
+  var list = f533.list, base = f533.base || list;
+  RV_LOG_LIST539[mod] = list;                       // v1.60.539：追加时复用这份顺序
+  var cap = rvLogShown539(mod, list.length);
+  var from = rvLogFrom540(mod);                     // v1.60.540：窗口起点（顶部可能已折叠）
+  if (from > cap) from = 0;
+  var h = rvScanRowsHtml539(list, from, cap, mod);
+  if (!list.length) h = '<tr><td colspan="6" class="rvlg-empty">没有匹配的记录</td></tr>';
   tb.innerHTML = h;
-  var hs = tb.querySelectorAll("[data-loghold]");
-  for (var j = 0; j < hs.length; j++) hs[j].onclick = function(){ rvScanToHold(this); };
-  var gs = tb.querySelectorAll("[data-logana]");
-  for (var g = 0; g < gs.length; g++) gs[g].onclick = function(){ rvScanToAna(this); };
+  rvScanBindRows539([].slice.call(tb.querySelectorAll("tr[data-st]")));
+  try { rvScanSpacerSync540(mod); } catch (e) { __diag(e, "silent"); }
+  try { rvScanEstSoon541(mod); } catch (e) { __diag(e, "silent"); }
   var cnt = box.querySelector("[data-logcnt]");
   if (cnt) {
     var nIn = 0, nStop = 0, nLow = 0;
-    for (var q = 0; q < list.length; q++) { var kk = rvScanStat(list[q]).k; if (kk === "in") nIn++; else if (kk === "stop") nStop++; else if (kk === "low") nLow++; }
-    cnt.innerHTML = "列表 " + list.length + " 条" + (nIn ? ' · <b style="color:#137333">进买区 ' + nIn + '</b>' : '') +
-      (nLow ? ' · <b style="color:#1a4d8f">低于买区 ' + nLow + '</b>' : '') +
-      (nStop ? ' · <b style="color:#d93025">破止损 ' + nStop + '</b>' : '');
+    for (var q = 0; q < base.length; q++) { var kk = rvScanStat(base[q]).k; if (kk === "in") nIn++; else if (kk === "stop") nStop++; else if (kk === "low") nLow++; }
+    /* v1.60.533：档数已由上面的状态 chip 承担，这里只报条数，不再重复三种颜色 */
+    cnt.innerHTML = (RV_LOG_ST533 ? ('筛出 <b>' + list.length + '</b> · 共 <b>' + base.length + '</b> 条')
+                                  : ('列表 <b>' + list.length + '</b> 条'));
   }
   try { rvScanFixNames(mod); } catch (e) { __diag(e, "silent"); }
-  var more = box.querySelector("[data-logmore]");
-  if (more) {
-    if (list.length > 20) {
-      var capN = Math.min(list.length, 200);
-      more.innerHTML = '<span class="rvlg-mbtn" data-logmore-btn="1">' +
-        (RV_LOG_UI.open[mod] ? '收起' : ('展开 ' + capN + ' 条')) + '</span>';
-      var mb = more.querySelector("[data-logmore-btn]");
-      if (mb) mb.onclick = function(){
-        RV_LOG_UI.open[mod] = !RV_LOG_UI.open[mod];
-        rvScanBody(mod);
-        try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
-      };
-    } else more.innerHTML = "";
+  rvScanMore539(mod);                              // v1.60.539：底部「再看 N 条 / 收起」
+  rvVScrollInit540();                              // v1.60.540：滚动时续批 / 回填 / 回收
+  rvFitWrap541();                                  // v1.60.541：fitUi528 跑完就重算未加载段的占位高度
+}
+
+/* ===== v1.60.620 分析档案跟进（TRK）=====
+   台账（chan_rv_scan_v1）只记「当时怎么判断的」，从不回答「后来对了没有」。
+   这一段补后半句：把每条记录配上它之后的真实日线，算触达、止损、止盈、T+N、R，
+   再按模块 / 按信号聚合出胜率与期望——判据改得好不好，从今往后有数可查。
+
+   取数不新开口径：仍走既有日线链（新浪 → 同花顺 → 东财 → 腾讯 → MCP），
+   只复用 klineUrl + fetchKlineText，因此「档案里用的行情」与「分析时用的行情」是同一套。 */
+var TRK_KEY = "chan_trk_v620";
+var TRK_BAK = "chan_trk_v620_bak";
+var TRK_LAST = "chan_trk_last_v620";      /* 最近一次自动跟进日期，每天只自动跑一轮 */
+var RV_TRK_OPEN = {};                      /* mod → 面板是否展开 */
+var TRK_RUN = null;                        /* {done,total,cur,recs} 运行中 */
+var TRK_MSG = "";
+var TRK_CSV = "";
+var TRK_AUTO_T = 0;
+
+function trkStoreLoad(){
+  var o = null;
+  try { o = JSON.parse(nvGet(TRK_KEY) || "null"); } catch (e) { o = null; }
+  if (!o || typeof o !== "object" || !o.items) {
+    try { o = JSON.parse(nvGet(TRK_BAK) || "null"); } catch (e2) { o = null; }
+  }
+  if (!o || typeof o !== "object" || !o.items) o = { v: "620", at: 0, items: {} };
+  return o;
+}
+function trkStoreSave(o){
+  o.at = Date.now();
+  var js = JSON.stringify(o), ok = false;
+  try { window.localStorage.setItem(TRK_KEY, js); ok = true; } catch (e) { ok = false; }
+  try { NATIVE.saveSetting(TRK_KEY, js); } catch (e) {}
+  if (!ok) { try { window.localStorage.setItem(TRK_BAK, js); } catch (e2) {} }
+}
+
+/* 台账 + 跟进结果 join。trk 为 null 表示这条还没跑过。 */
+function trkJoin(){
+  var st = trkStoreLoad(), rows = [], miss = 0;
+  rvScanLoad().forEach(function(r){
+    if (!r || !r.id) return;
+    var t = st.items[r.id] || null;
+    if (!t) miss++;
+    rows.push({ rec: r, mod: String(r.mod || "未标模块"), sig: (typeof TRK !== "undefined" ? TRK.signalOf(r.basis) : ""), trk: t });
+  });
+  return { rows: rows, st: st, miss: miss, done: rows.length - miss, total: rows.length };
+}
+
+function trkFetchDaily(code, cb){
+  var url = "";
+  try { url = klineUrl(code, 240, 400); } catch (e) { cb("__ERR__" + e); return; }
+  try {
+    fetchKlineText(url, function(t){
+      if (!t) { cb(null); return; }
+      if (/^__ERR__/.test(String(t))) { cb(String(t)); return; }
+      var bars = [];
+      try { bars = TRK.parseCsv(parseKline(t, code, 240)); } catch (e) { bars = []; }
+      cb(bars.length ? bars : null);
+    });
+  } catch (e) { cb("__ERR__" + e); }
+}
+
+/* mode: "due" 只跑没结果/未到期的；"all" 全量重算。
+   max: 单次最多跑几只代码（自动跟调用 8，手动不限）。
+   同一只票在台账里可能有多条记录（不同批次），按代码去重只取一次日线。 */
+function trkRunAll(mode, max, cb){
+  if (TRK_RUN) return;
+  var j = trkJoin();
+  var list = j.rows.filter(function(x){ return mode === "all" ? true : TRK.needRefresh(x.trk); });
+  if (!list.length) { TRK_MSG = "没有需要跟进的记录（都已有结论）"; trkPaint(); if (cb) cb(); return; }
+  var byCode = {}, codes = [];
+  list.forEach(function(x){
+    var c = String(x.rec.code || "");
+    if (!c) return;
+    if (!byCode[c]) { byCode[c] = []; codes.push(c); }
+    byCode[c].push(x);
+  });
+  if (max && codes.length > max) codes = codes.slice(0, max);
+  if (!codes.length) { TRK_MSG = "可跟进的记录缺少代码"; trkPaint(); if (cb) cb(); return; }
+
+  var st = trkStoreLoad(), i = 0, okN = 0, failN = 0;
+  TRK_RUN = { done: 0, total: codes.length, cur: "", recs: 0 };
+  TRK_MSG = "";
+  trkPaint();
+
+  function step(){
+    if (i >= codes.length) {
+      TRK_RUN = null;
+      try { nvSet(TRK_LAST, TRK.dayOf(Date.now())); } catch (e) {}
+      /* 清掉已不在台账里的旧结论，避免台账清空后残缺统计 */
+      var alive = {};
+      rvScanLoad().forEach(function(r){ if (r && r.id) alive[r.id] = 1; });
+      Object.keys(st.items).forEach(function(k){ if (!alive[k]) delete st.items[k]; });
+      trkStoreSave(st);
+      TRK_MSG = "跟进完成：" + okN + " 只有结论" + (failN ? ("，" + failN + " 只取数失败（保留旧结论）") : "");
+      trkPaint();
+      if (cb) cb();
+      return;
+    }
+    var code = codes[i++];
+    TRK_RUN.cur = code;
+    TRK_RUN.done = i - 1;
+    trkPaint();
+    trkFetchDaily(code, function(res){
+      if (res && res.length) {
+        byCode[code].forEach(function(x){
+          var t = null;
+          try { t = TRK.evalRecord(x.rec, res, { horizon: TRK.H_DEF }); } catch (e) { t = null; }
+          if (!t) return;
+          t.bars = res.length;
+          t.px = res[res.length - 1].c;
+          st.items[x.rec.id] = t;
+          TRK_RUN.recs++;
+        });
+        okN++;
+      } else {
+        failN++;
+      }
+      TRK_RUN.done = i;
+      setTimeout(step, 320);   /* 串行 + 间隔：新浪按 IP 限流，连发会被整体冷却 */
+    });
+  }
+  step();
+}
+
+function trkPanelHtml(){
+  var j = trkJoin();
+  var withT = j.rows.filter(function(x){ return !!x.trk; });
+  var g = TRK.agg(withT);
+  var a = g.all;
+  var adv = TRK.advice(g, 10);
+  var dueN = j.rows.filter(function(x){ return TRK.needRefresh(x.trk); }).length;
+  var pct = function(v){ return v == null ? "—" : (Math.round(v * 1000) / 10 + "%"); };
+  var sign = function(v, unit){ return v == null ? "—" : ((v > 0 ? "+" : "") + v + (unit || "")); };
+
+  var row = function(x){
+    return '<tr><td>' + esc(x.key) + '</td><td>' + x.n + '</td><td>' + x.touched + '</td>' +
+      '<td class="trkp-w">' + x.win + '</td><td class="trkp-l">' + x.loss + '</td>' +
+      '<td>' + pct(x.winRate) + '</td><td>' + sign(x.avgT5, "%") + '</td><td>' + sign(x.avgR) + '</td></tr>';
+  };
+  var tb = j.rows.length ? (
+    '<table class="trkp-tb"><thead><tr><th>模块</th><th>记录</th><th>触达</th><th>胜</th><th>负</th><th>胜率</th><th>均T+5</th><th>期望R</th></tr></thead><tbody>' +
+    g.byMod.map(row).join("") + '</tbody></table>') : "";
+
+  var tbSig = g.bySig.filter(function(x){ return x.touched >= 3; }).length ? (
+    '<table class="trkp-tb"><thead><tr><th>信号</th><th>记录</th><th>触达</th><th>胜</th><th>负</th><th>胜率</th><th>均T+5</th><th>期望R</th></tr></thead><tbody>' +
+    g.bySig.filter(function(x){ return x.touched >= 3; }).map(row).join("") + '</tbody></table>') : "";
+
+  /* v1.60.621：反哺建议可以一键落到权重表（只降提示优先级，不改判据）。
+     已经降过的显示当前档位并能恢复——不然点一次就再也回不去了。 */
+  var wo621 = wLoad621();
+  var advH = adv.length
+    ? '<div class="trkp-adv"><b>反哺建议</b>（样本 ≥10 才说话，不拿几条样本砍模块；点「应用降权」只改提示优先级，不动判据）<br>' +
+      adv.map(function(x){
+        var wv = (wo621 && TRK.wOf) ? TRK.wOf(wo621, x.scope, x.key) : 1;
+        var tag = 'data-trkw="' + esc(x.scope) + '|' + esc(x.key) + '|';
+        var btn = wv < 1
+          ? '<span class="trkp-wbtn on" ' + tag + '1">已降权 ' + Math.round(wv * 100) + '% · 恢复</span>'
+          : '<span class="trkp-wbtn" ' + tag + TRK_W_DEF + '">应用降权 ' + Math.round(TRK_W_DEF * 100) + '%</span>';
+        return '· ' + esc(x.scope) + '「' + esc(x.key) + '」' + esc(x.why) + ' → ' + esc(x.note) + ' ' + btn;
+      }).join("<br>") + '</div>'
+    : '<div class="trkp-adv trkp-ok">暂无需要降权的模块：要么触达样本不足 10 条，要么胜率/期望还没踩到降权线。</div>';
+
+  var runH = TRK_RUN
+    ? '<span class="trkp-run">↻ 取数中 ' + TRK_RUN.done + '/' + TRK_RUN.total + '（' + esc(TRK_RUN.cur || "") + '）</span>'
+    : ('<span class="trkp-btn" data-trkrun="due">跟进到期' + (dueN ? ' · ' + dueN : '') + '</span>' +
+       '<span class="trkp-btn" data-trkrun="all">全部重算</span>');
+
+  return '<div class="trkp620" style="border:1px solid #dfe3e8;border-radius:8px;padding:8px 9px;margin:6px 0;background:#fbfcfd">' +
+    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:600;color:#202124">' +
+      '<span>📈 分析档案跟进</span>' +
+      '<span style="font-weight:400;color:#5f6368">已跟进 ' + j.done + '/' + j.total + ' 条' +
+        (nvGet(TRK_LAST) ? (' · 上次 ' + esc(nvGet(TRK_LAST))) : '') + '</span>' +
+    '</div>' +
+    '<div style="font-size:11.5px;color:#3c4043;margin-top:4px;line-height:1.6">' +
+      '触达 <b>' + a.touched + '</b> · 胜 <b class="trkp-w">' + a.win + '</b> / 负 <b class="trkp-l">' + a.loss + '</b>' +
+      ' · 胜率 <b>' + pct(a.winRate) + '</b> · 触达率 <b>' + pct(a.hitRate) + '</b>' +
+      ' · 均 T+5 <b>' + sign(a.avgT5, "%") + '</b> · 期望R <b>' + sign(a.avgR) + '</b>' +
+      ' · MFE/MAE ' + sign(a.avgMFE, "%") + '/' + sign(a.avgMAE, "%") +
+      (a.untouched ? (' · 未触达 ' + a.untouched) : '') + (a.watch ? (' · 观望 ' + a.watch) : '') +
+      ((a.settled || 0) < 10 ? (' · <span style="color:#8a5a00">已分胜负仅 ' + (a.settled || 0) + ' 条，结论仅供参考</span>') : '') +
+    '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px">' + runH +
+      '<span class="trkp-btn" data-trkexport="1">导出 CSV</span>' +
+      '<span class="trkp-btn" data-trkclose="1">收起</span></div>' +
+    (TRK_MSG ? '<div style="font-size:11px;color:#8a5a00;background:#fff8e1;border-left:3px solid #b26a00;padding:5px 7px;border-radius:4px;margin:4px 0">' + esc(TRK_MSG) + '</div>' : '') +
+    tb + (tbSig ? '<div style="font-size:11px;color:#5f6368;margin:6px 0 2px">按信号（触达 ≥3 才列）</div>' + tbSig : '') +
+    advH +
+    (TRK_CSV ? '<div style="font-size:11px;color:#5f6368;margin-top:5px">CSV 全文（长按全选复制）：</div>' +
+      '<textarea readonly style="width:100%;height:120px;font-size:10px;font-family:monospace">' + esc(TRK_CSV) + '</textarea>' : '') +
+    '<div style="font-size:10px;color:#80868b;margin-top:5px;line-height:1.55">' +
+      '口径：记录日当天那根 K 线不参与评估（防前视）；有买区就等价格回到区间，成交价取 min(区间上沿, 当日开盘)，跳空低开按开盘价；' +
+      '止损与止盈同日都触及时按先止损计；到期（20 个交易日）未破位则 R≥+1 记胜、R≤-0.5 记负、其余记平。' +
+      '观望记录只算「有没有进观察区」，不计胜率；既无买区又无买价的记录用当时现价做参考，只算方向不算成交。' +
+    '</div>' +
+  '</div>';
+}
+
+function trkBoxOf(mod){
+  var b = document.querySelectorAll("[data-trkbox620]");
+  for (var i = 0; i < b.length; i++) if (b[i].getAttribute("data-trkbox620") === mod) return b[i];
+  return null;
+}
+
+function trkBind(box, mod){
+  if (!box) return;
+  box.querySelectorAll("[data-trkrun]").forEach(function(el){
+    el.onclick = function(){
+      var m = this.getAttribute("data-trkrun");
+      trkRunAll(m === "all" ? "all" : "due", 0);
+    };
+  });
+  var ex = box.querySelector("[data-trkexport]");
+  if (ex) ex.onclick = trkExport;
+  var cl = box.querySelector("[data-trkclose]");
+  if (cl) cl.onclick = function(){ RV_TRK_OPEN[mod] = false; trkPaint(mod); };
+  /* v1.60.621：一键应用 / 恢复反哺权重 */
+  box.querySelectorAll("[data-trkw]").forEach(function(el){
+    el.onclick = function(){
+      var raw = String(this.getAttribute("data-trkw") || ""), p = raw.split("|");
+      var scope = p[0], key = p[1], val = parseFloat(p[2]);
+      if (!scope || !key || !isFinite(val)) return;
+      var o = wLoad621() || (TRK && TRK.wNorm ? TRK.wNorm(null) : null);
+      if (!o) return;
+      try { o = TRK.wSet(o, scope, key, val, Date.now(), "面板手动" + (val >= 1 ? "恢复" : "降权")); } catch (e) {}
+      wSave621(o);
+      TRK_MSG = scope + "「" + key + "」" + (val >= 1 ? "已恢复到 100%" : "已降权到 " + Math.round(val * 100) + "%（只改提示优先级）");
+      trkPaint(mod);
+      /* 记录区顶部的核心结论也要跟着披露 */
+      try { coreRepaint(mod); } catch (e2) {}
+    };
+  });
+}
+
+function trkPaint(mod){
+  var mods = mod ? [mod] : ["复盘", "选股", "战法", "股评", "分析"];
+  mods.forEach(function(m){
+    var box = trkBoxOf(m);
+    if (box) {
+      if (!RV_TRK_OPEN[m]) { box.hidden = true; box.innerHTML = ""; }
+      else if (typeof TRK === "undefined") { box.hidden = false; box.innerHTML = '<div style="font-size:11px;color:#c0392b">track.js 未加载</div>'; }
+      else { box.hidden = false; box.innerHTML = trkPanelHtml(); trkBind(box, m); }
+    }
+    /* v1.60.621：跟进结果变了，顶部那句核心结论也得跟着变，
+       否则点完「跟进」上面还写着「还没回看后来的走势」——自相矛盾。 */
+    coreRepaint(m);
+  });
+}
+/* 只换核心卡这一块，不动详细区（不重建列表、不丢滚动位置） */
+function coreRepaint(mod){
+  if (typeof CORE === "undefined") return;
+  var box = $(rvScanBoxId(mod));
+  if (!box) return;
+  var old = box.querySelector("[data-corecard]");
+  if (!old) return;
+  var h = "";
+  try { h = coreCardOf(mod); } catch (e) { return; }
+  if (!h) return;
+  try { old.outerHTML = h; } catch (e2) {}
+  try { CORE.apply(box); } catch (e3) {}
+}
+
+function trkToggle(mod){
+  RV_TRK_OPEN[mod] = !RV_TRK_OPEN[mod];
+  if (RV_TRK_OPEN[mod]) {
+    var box = trkBoxOf(mod);
+    if (box) { box.hidden = false; box.innerHTML = trkPanelHtml(); trkBind(box, mod); }
+  } else {
+    var b2 = trkBoxOf(mod);
+    if (b2) { b2.hidden = true; b2.innerHTML = ""; }
   }
 }
+
+function trkExport(){
+  var j = trkJoin();
+  var rows = j.rows.filter(function(x){ return !!x.trk; });
+  if (!rows.length) { TRK_MSG = "还没有跟进结论，先点「跟进到期」"; trkPaint(); return; }
+  var csv = TRK.toCsv(rows.map(function(x){ return { mod: x.mod, sig: x.sig, rec: x.rec, trk: x.trk }; }));
+  var nm = "chan-track-" + TRK.dayOf(Date.now()) + ".csv";
+  TRK_CSV = csv;
+  if (typeof NATIVE !== "undefined" && NATIVE.canSaveFile && NATIVE.canSaveFile()) {
+    if (NATIVE.platform === "android") {
+      var r = null;
+      try { r = JSON.parse(NATIVE.saveTextFile(nm, "\ufeff" + csv)); } catch (e) { r = null; }
+      TRK_MSG = (r && r.ok) ? ("已保存 " + (r.path || nm)) : ("写文件失败（" + ((r && r.err) || "未知") + "），全文已放出，可长按复制");
+    } else {
+      window.__onSaveText = function(js){
+        var x = null;
+        try { x = JSON.parse(js); } catch (e) { x = null; }
+        TRK_MSG = (x && x.ok) ? ("已保存 " + (x.path || nm)) : "写文件失败，全文已放出，可长按复制";
+        trkPaint();
+      };
+      TRK_MSG = "正在写入 " + nm + " …";
+      NATIVE.saveTextFile(nm, "\ufeff" + csv);
+    }
+  } else {
+    TRK_MSG = "当前环境不能直接写文件，全文已放出，可长按全选复制";
+  }
+  trkPaint();
+}
+
+/* 每日首次进记录卡时自动跑一轮（最多 8 只代码），不阻塞、不刷屏 */
+function trkAutoKick(){
+  try {
+    if (typeof TRK === "undefined") return;
+    if (TRK_RUN || TRK_AUTO_T) return;
+    var today = TRK.dayOf(Date.now());
+    if (nvGet(TRK_LAST) === today) return;
+    TRK_AUTO_T = setTimeout(function(){
+      TRK_AUTO_T = 0;
+      var j = trkJoin();
+      if (!j.rows.some(function(x){ return TRK.needRefresh(x.trk); })) return;
+      trkRunAll("due", 8);
+    }, 2500);
+  } catch (e) { __diag(e, "silent"); }
+}
+
+/* ===== v1.60.621 核心结论层接线（CORE）=====
+   五个模块的结果区顶部塞一张「核心结论」卡（一句话 + ≤3 条要点），
+   原来的表格 / 口径 / 跟进面板一行不删，整体包进 .coredetail，
+   由卡片上的「简略 / 详细」切换（只切 class，不重建 DOM，所以滚动位置和已展开的记录都不会丢）。 */
+/* 反哺权重的落盘（权重的规范化/增删逻辑在 track.js 里，纯函数好测） */
+var WV_KEY621 = "chan_w_v621";
+var TRK_W_DEF = 0.6;      /* 一键降权的默认档（与 track.js 的 W_DEF 一致） */
+function wLoad621(){
+  try { return (typeof TRK !== "undefined" && TRK.wNorm) ? TRK.wNorm(JSON.parse(nvGet(WV_KEY621) || "null")) : null; }
+  catch (e) { return null; }
+}
+function wSave621(o){
+  try { if (o) nvSet(WV_KEY621, JSON.stringify(o)); } catch (e) { __diag(e, "silent"); }
+}
+function coreDataOf(mod){
+  var all = [], st = { "in": 0, low: 0, stop: 0, far: 0, "": 0 };
+  try { all = rvScanFiltered(mod).all || []; } catch (e) { all = []; }
+  var top = null, topD = Infinity, risk = null, riskGap = Infinity;
+  all.forEach(function(r){
+    if (!r) return;
+    var s = rvScanStat(r) || {}, k = s.k || "";
+    st[k] = (st[k] || 0) + 1;
+    var px = rvPx534(r), lo = r.buyLo || r.buy, hi = r.buyHi || r.buy;
+    var mid = (lo && hi) ? (lo + hi) / 2 : (lo || hi || 0);
+    /* 「最该看」：没破止损的里面，离买区中值最近的那只 */
+    if (k !== "stop" && mid > 0 && isFinite(px) && px > 0) {
+      var d = Math.abs(px - mid) / mid;
+      if (d < topD) { topD = d; top = { code: r.code, name: r.name, price: px, lo: lo, hi: hi, stk: k }; }
+    }
+    /* 「最危险」：离止损百分比最小的那只；已破止损时 gap 为负 */
+    if (r.stop && isFinite(px) && px > 0) {
+      var g = (px - r.stop) / px * 100;
+      if (g < riskGap) { riskGap = g; risk = { code: r.code, name: r.name, price: px, stop: r.stop, gap: g }; }
+    }
+  });
+  if (!top && all.length) {
+    var r0 = all[0], p0 = rvPx534(r0);
+    top = { code: r0.code, name: r0.name, price: p0, lo: (r0.buyLo || r0.buy), hi: (r0.buyHi || r0.buy), stk: (rvScanStat(r0) || {}).k };
+  }
+  var trk = null;
+  try {
+    var j = trkJoin(), mine = [];
+    (j.rows || []).forEach(function(x){ if (x.mod === mod && x.trk) mine.push(x); });
+    if (mine.length && typeof TRK !== "undefined") trk = TRK.agg(mine).all;
+  } catch (e) { trk = null; }
+  /* v1.60.621 反哺权重：这一批记录命中了哪些「已降权」的模块 / 信号 */
+  var w = [];
+  try {
+    if (typeof TRK !== "undefined" && TRK.wHits) {
+      var sigSet = {};
+      all.forEach(function(r){ var s = TRK.signalOf(r.basis); if (s) sigSet[s] = 1; });
+      w = TRK.wHits(wLoad621(), mod, Object.keys(sigSet));
+    }
+  } catch (e) { w = []; }
+  return { mod: mod, n: all.length, st: st, top: top, risk: risk, trk: trk, w: w };
+}
+/* 核心卡 html（简略空态与正常态共用一份，避免两处文案漂移） */
+function coreCardOf(mod){
+  if (typeof CORE === "undefined") return "";
+  try { CORE.init(); } catch (e) {}
+  try { if (CORE.initCards) CORE.initCards(); } catch (e) {}
+  var cd = coreDataOf(mod);
+  try { if (!cd.n) { var tn = rvScanLoad().length; if (tn) cd.histN = tn; } } catch (e) {}
+  return CORE.cardHtml(mod, CORE.briefOf(cd));
+}
+try { if (typeof CORE !== "undefined") CORE.setDataProvider(coreDataOf); } catch (e) {}
 
 function rvScanRender(mod){
   var box = $(rvScanBoxId(mod));
   if (!box) return;
+  /* v1.60.624：记录区不再挂 data-corehost，也不再调 CORE.apply。
+     621 的机制是「加了 host 就按全局模式加 cc-brief，再隐藏 .rvlg / .coredetail」；
+     卡撤掉后 host 标记还在的话，简略模式会把整张记录列表一起藏掉（实测 box 高 0、记录看不见）。
+     记录区从此完全脱离 CORE 折叠体系，回到 621 之前的结构。 */
   var all = rvScanFiltered(mod).all;
+  var totalN = rvScanLoad().length;
   if (!all.length) {
-    box.innerHTML = '<div style="color:#999;font-size:11px">还没有' + esc(mod) + '筛选记录。跑一次' +
+    box.innerHTML = '<div class="coredetail">' + '<div style="color:#6b7078;font-size:11px">还没有' + esc(mod) + '筛选记录。' +
+      (totalN ? '（其它模块已有 <b>' + totalN + '</b> 条，点下面的「全部记录」一起看）' : '') +
+      '跑一次' +
       (mod === "战法" ? "「按战法选股」" : mod === "复盘" ? "「按缠论结构重建点位」" : mod === "股评" ? "「生成股评」" : mod === "分析" ? "「开始扫描」" : "「扫描并生成操作建议」") +
-      '，每只命中的票会作为一条列表记录留在这里。</div>';
+      '，每只命中的票都会作为一条列表记录留在这里；结构没算出来的票也会留一行并标「无结构位」，不会再静默丢记录。</div>' +
+      /* v1.60.620：当前时间窗内没有记录，但历史档案可能还在——跟进入口不能跟着列表一起消失，
+         否则「今天没扫」就看不到过去几十条记录的胜率。 */
+      (totalN ? ('<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+        '<span class="rvlg-tg' + (RV_TRK_OPEN[mod] ? ' on' : '') + '" data-trk="1">📈 跟进（历史 ' + totalN + ' 条）</span></div>' +
+        '<div data-trkbox620="' + esc(mod) + '"' + (RV_TRK_OPEN[mod] ? '' : ' hidden') + '></div>') : '') + '</div>';
+    var t0 = box.querySelector("[data-trk]");
+    if (t0) t0.onclick = function(){
+      trkToggle(mod);
+      try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+    };
+    try { trkPaint(mod); } catch (e) { __diag(e, "silent"); }
+    try { trkAutoKick(); } catch (e) { __diag(e, "silent"); }
     return;
   }
   var batchN = {}, bn = 0;
   all.forEach(function(x){ var k = x.batch || (x.day + " " + x.hm); if (!batchN[k]) { batchN[k] = 1; bn++; } });
+  /* v1.60.533：状态计数 chip —— 点一下只看这一档，再点一下回到全部 */
+  var cIn = 0, cLow = 0, cStop = 0;
+  all.forEach(function(x){ var k2 = rvScanStat(x).k; if (k2 === "in") cIn++; else if (k2 === "low") cLow++; else if (k2 === "stop") cStop++; });
+  var fltH = (cIn || cLow || cStop)
+    ? '<div class="rvlg-flt533">' +
+        (cIn ? '<span class="rvlg-fc533 f-in' + (RV_LOG_ST533 === "in" ? ' on' : '') + '" data-logst533="in">✓ 进买区 ' + cIn + '</span>' : '') +
+        (cLow ? '<span class="rvlg-fc533 f-low' + (RV_LOG_ST533 === "low" ? ' on' : '') + '" data-logst533="low">低于买区 ' + cLow + '</span>' : '') +
+        (cStop ? '<span class="rvlg-fc533 f-stop' + (RV_LOG_ST533 === "stop" ? ' on' : '') + '" data-logst533="stop">✕ 破止损 ' + cStop + '</span>' : '') +
+        (RV_LOG_ST533 ? '<span class="rvlg-fclr533" data-logst533="">清除筛选</span>' : '') +
+      '</div>' : '';
   var h = '<div class="rvlg">' +
     '<div class="rvlg-bar">' +
-      '<span class="rvlg-tg' + (RV_LOG_UI.today[mod] ? ' on' : '') + '" data-logtoday="1">只看今天</span>' +
+      '<span class="rvlg-tg' + (RV_LOG_WIN542 !== "all" ? ' on' : '') + '" data-logwin542="1" data-logtoday="1" title="点一下换时间窗：今天 → 近 7 天 → 不限时间">' + RV_LOG_WINTX542[RV_LOG_WIN542] + '</span>' +
+      '<span class="rvlg-tg' + (RV_LOG_UI.all[mod] ? ' on' : '') + '" data-logall="1">全部记录 ' + totalN + '</span>' +
       '<input class="rvlg-kw" data-logkw="1" type="text" inputmode="search" placeholder="代码 / 名称" value="' + esc(RV_LOG_UI.kw[mod] || "") + '">' +
+      /* v1.60.534：一键刷新全部记录的现价（跨模块去重，20 只一批） */
+      '<span class="rvlg-rf534' + (RV_LOG_RF534 ? ' busy' : '') + '" data-logref="1">' +
+        (RV_LOG_RF534 ? ('↻ 刷新中 ' + RV_LOG_RF534.done + '/' + RV_LOG_RF534.total) : '↻ 刷新现价') + '</span>' +
+      '<span class="rvlg-tg' + (RV_TRK_OPEN[mod] ? ' on' : '') + '" data-trk="1" title="把每条记录配上它之后的真实日线，算触达/止损/止盈/T+N/R 与胜率">📈 跟进</span>' +
       '<span class="rvlg-cnt" data-logcnt="1"></span>' +
     '</div>' +
-    '<div class="rvlg-sub">共 ' + all.length + ' 条 · ' + bn + ' 次筛选；每次筛选追加一条列表记录，不覆盖历史。点股票名按该股复核日线；现价下小字是相对买区状态（✓进买区 / +x% 距买区 / ✕破止损）。「提示买入价」是筛选当时给出的价位，不随现价变化。' +
-      '股票名下的「体检充分/勉强/不足」是<b>当时那一刻</b>的证据充分度，长按标签可看当时用的判据阈值——后来调过阈值也不会改写老记录。</div>' +
+    fltH +
+    '<div class="rvlg-sub rvlg-sub533"><span class="rvlg-sum533">共 <b>' + all.length + '</b> 条 · <b>' + bn + '</b> 次筛选</span>' +
+      (RV_LOG_RFTXT534 ? '<span class="rvlg-rfst534' + (/^刷新失败|^没有记录/.test(RV_LOG_RFTXT534) ? ' bad' : '') + '">' + esc(RV_LOG_RFTXT534) + '</span>' : '') +
+      '<span class="rvlg-sort535' + (RV_LOG_SORT535 !== "time" ? ' on' : '') + '" data-logsort="1" title="点一下换一种排法：最新 → 风险 → 涨幅 → 贴近买区"><i class="rvlg-hold541" data-holdfill="1"></i>' +
+        RV_LOG_SORTTX537[RV_LOG_SORT535] + '</span>' +
+      '<span class="rvlg-hint533" data-loghint="1">' + (RV_LOG_HINT533 ? '说明 ▴' : '说明 ▾') + '</span></div>' +
+    '<div class="rvlg-hintbox533" data-loghintbox="1"' + (RV_LOG_HINT533 ? '' : ' hidden') + '>每次筛选追加一条列表记录，不覆盖历史。点股票名或整张卡按该股复核日线；<b>买入价</b>是扫描那一刻的现价（当时行情），不是买区中值；买区中值只用于「加入持仓」的登记成本。现价列用来判断现在是否进买区（✓进买区 / +x% 距买区 / ✕破止损）。股票名下的「体检充分/勉强/不足」是<b>当时那一刻</b>的证据充分度，长按标签可看当时用的判据阈值——后来调过阈值也不会改写老记录。<br><b>排序胶囊</b>点一下换一档：最新 → 风险（破止损在最前）→ 涨幅（刷新后的当日涨跌，大的在前）→ 贴近买区（离买区百分比小的在前）；<b>长按</b>这枚胶囊会弹四档面板，直接点选想看的档。没刷新过的记录在「涨幅」档里沉底，不拿扫描价现编涨跌幅。</div>' +
     (RV_SCAN_WARN ? '<div class="rvlg-warn" style="background:#fff8e1;border-left:3px solid #b26a00;border-radius:5px;padding:6px 8px;margin:6px 0;font-size:10.5px;color:#8a5a00">' + esc(RV_SCAN_WARN) + '</div>' : '') +
-    '<table class="rvlg-tb"><thead><tr><th>时间</th><th>股票</th><th>现价</th><th>提示买入价</th><th>买入 / 损 / 盈</th><th>操作</th></tr></thead><tbody data-logbody="1"></tbody></table>' +
-    '<div class="rvlg-basis">口径：' + esc(all[0].basis || "结构位") + (all[0].src ? ' · ' + esc(all[0].src) : '') + '（每行口径不同时以各自记录为准）</div>' +
+    '<div class="rvsp540" data-vsp="1" hidden></div>' +
+    '<div data-trkbox620="' + esc(mod) + '"' + (RV_TRK_OPEN[mod] ? '' : ' hidden') + '></div>' +
+    '<table class="rvlg-tb"><thead><tr><th>时间</th><th>股票</th><th>现价</th><th>买入价</th><th>买区 / 损 / 盈</th><th>操作</th></tr></thead><tbody data-logbody="1"></tbody></table>' +
+    '<div class="rvse541" data-est="1" hidden></div>' +
+    '<div class="rvlg-basis">口径：' + (RV_LOG_UI.all[mod] ? '跨模块（选股 / 复盘 / 战法 / 股评 / 分析）同一份记录，以各自记录的当时口径为准' : esc(all[0].basis || "结构位")) + (RV_LOG_UI.all[mod] ? '' : (all[0].src ? ' · ' + esc(all[0].src) : '（每行口径不同时以各自记录为准）')) + '</div>' +
     '<div class="rvlg-foot">' +
       '<span class="rvlg-mbtn" data-logtop="1">↑顶</span>' +
       '<span class="rvlg-mbtn" data-logbot="1">↓底</span>' +
@@ -2638,17 +3874,119 @@ function rvScanRender(mod){
       '<span class="chip" data-logclear="1" style="cursor:pointer;background:#fff3e0;color:#e65100;font-size:10px">清空记录</span>' +
     '</div>' +
   '</div>';
+  /* v1.60.621：正常态不再多包一层 div —— 包了会打断 app.css 里 `#rvLogAna > .rvlg` 这类直接子选择器，
+     v536 的「撤掉内缩必出重叠」那条反向断言就是因为这个量不到而变红。
+     v1.60.624：核心卡整块撤掉（用户要求记录区不做简略/详细），直接落列表。 */
   box.innerHTML = h;
   rvScanBody(mod);
-  var tg = box.querySelector("[data-logtoday]");
+  try { trkPaint(mod); } catch (e) { __diag(e, "silent"); }
+  try { trkAutoKick(); } catch (e) { __diag(e, "silent"); }
+  /* v1.60.620：档案跟进入口 */
+  var trkEl = box.querySelector("[data-trk]");
+  if (trkEl) trkEl.onclick = function(){
+    trkToggle(mod);
+    try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+  };
+  var tg = box.querySelector("[data-logwin542]");
   if (tg) tg.onclick = function(){
-    RV_LOG_UI.today[mod] = !RV_LOG_UI.today[mod];
+    rvLogWinCyc542();
+    rvLogLimReset539(mod);                       // 结果集变了，回到第一批
+    ["复盘", "选股", "战法", "股评", "分析"].forEach(function(m){ rvScanRender(m); });
+    try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+  };
+  /* v1.60.409：全部记录（跨模块）开关 —— 选股/复盘/战法的命中票在任一张记录卡里都能一起看 */
+  var ag0 = box.querySelector("[data-logall]");
+  if (ag0) ag0.onclick = function(){
+    RV_LOG_UI.all[mod] = !RV_LOG_UI.all[mod];
+    rvLogLimReset539(mod);
     rvScanRender(mod);
     try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
   };
+  var hn = box.querySelector("[data-loghint]");
+  if (hn) hn.onclick = function(){
+    rvLogHint533(!RV_LOG_HINT533);
+    var bx = box.querySelector("[data-loghintbox]");
+    if (bx) bx.hidden = !RV_LOG_HINT533;
+    hn.innerHTML = RV_LOG_HINT533 ? "说明 ▴" : "说明 ▾";
+    try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+  };
+  var fc = box.querySelectorAll("[data-logst533]");
+  for (var fi = 0; fi < fc.length; fi++) fc[fi].onclick = function(){
+    rvLogStToggle533(this.getAttribute("data-logst533") || "");
+    rvLogLimReset539(mod);
+    rvScanRender(mod);
+    try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+  };
+  /* v1.60.534：一键刷新现价 */
+  var rf = box.querySelector("[data-logref]");
+  if (rf) rf.onclick = function(){ rvLogRefresh534(mod); };
+  /* v1.60.535：排序切换（最新在前 ⇄ 风险在前）；v1.60.537 扩成四档循环，点一下换下一档；
+     v1.60.538：长按 0.5s 弹出档位面板直接选，短按仍走循环 */
+  var srt = box.querySelector("[data-logsort]");
+  if (srt) {
+    var lp538 = null, fired538 = false, tapped538 = false, onUp538 = null, hp541 = null;
+    /* v1.60.541：按下就开始跑一条 0.5s 的进度（JS 驱动，不靠 CSS 动画——WebView/无头里动画时钟可能不跑） */
+    function hold541Start(){
+      try {
+        var f = srt.querySelector(".rvlg-hold541");
+        if (f) f.style.width = "0%";
+        srt.classList.add("hold541");
+        if (hp541) { clearInterval(hp541); hp541 = null; }
+        var t0 = Date.now();
+        hp541 = setInterval(function(){
+          var p = Math.min(1, (Date.now() - t0) / 500);
+          try { if (f) f.style.width = (p * 100).toFixed(1) + "%"; } catch (e) {}
+          if (p >= 1) { clearInterval(hp541); hp541 = null; }
+        }, 50);
+      } catch (e) {}
+    }
+    function hold541End(){
+      try {
+        if (hp541) { clearInterval(hp541); hp541 = null; }
+        srt.classList.remove("hold541");
+        var f = srt.querySelector(".rvlg-hold541");
+        if (f) f.style.width = "0%";
+      } catch (e) {}
+    }
+    function kill538(){ hold541End(); if (lp538) { clearTimeout(lp538); lp538 = null; } }
+    function offUp538(){ if (onUp538) { try { document.removeEventListener("pointerup", onUp538, true); } catch (e) {} onUp538 = null; } }
+    function cycle538(){
+      rvLogSort535(rvLogSortNext537());
+      rvLogLimReset539(mod);
+      rvScanRender(mod);
+      try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {}
+    }
+    srt.oncontextmenu = function(e){ e.preventDefault(); return false; };
+    srt.onpointerdown = function(ev){
+      kill538();
+      tapped538 = false;
+      var pid = ev && ev.pointerId;
+      offUp538();
+      /* 手指按下这一刻，上面那行说明/计数可能刚好换行把胶囊顶走，pointerup 就落不到胶囊上、
+         合成 click 也随之丢失（实测首次点击命中率 1/3）。所以抬手判定挂在 document 上，不认落点。 */
+      onUp538 = function(e2){
+        if (pid != null && e2 && e2.pointerId !== pid) return;
+        offUp538(); kill538();
+        if (fired538) { fired538 = false; tapped538 = true; try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {} return; }
+        tapped538 = true;
+        cycle538();
+      };
+      document.addEventListener("pointerup", onUp538, true);
+      hold541Start();                                 // v1.60.541：按下去先给一条 0.5s 的进度，松手不满就收回
+      lp538 = setTimeout(function(){ lp538 = null; fired538 = true; hold541End(); rvLogSheet538(mod); }, 500);
+    };
+    srt.onpointercancel = function(){ kill538(); offUp538(); };
+    srt.onpointermove = function(e){ if (e && e.buttons === 0) kill538(); };
+    srt.onclick = function(){
+      if (tapped538) { tapped538 = false; return; }   // 抬手已经切过档，合成 click 不再算一次
+      if (fired538) { fired538 = false; try { if (window.__qnavSync) setTimeout(window.__qnavSync, 60); } catch (e) {} return; }
+      cycle538();                                     // 键盘 / 程序化 click 仍走循环
+    };
+  }
   var kw = box.querySelector("[data-logkw]");
   if (kw) kw.oninput = function(){
     RV_LOG_UI.kw[mod] = this.value;
+    rvLogLimReset539(mod);
     rvScanBody(mod);
     var again = box.querySelector("[data-logkw]");
     if (again) { try { again.focus(); var n = RV_LOG_UI.kw[mod].length; again.setSelectionRange(n, n); } catch (e) {} }
@@ -2666,8 +4004,10 @@ function rvScanRender(mod){
   };
   var cl = box.querySelector("[data-logclear]");
   if (cl) cl.onclick = function(){
-    if (!confirm("确定清空" + mod + "的筛选记录？持仓与交易登记不受影响。")) return;
-    rvScanStore(rvScanLoad().filter(function(x){ return x.mod !== mod; }));
+    var anyM = rvScanAllMode(mod);
+    if (!confirm(anyM ? "确定清空全部模块（选股/复盘/战法/股评/分析）的筛选记录？持仓与交易登记不受影响。"
+                      : ("确定清空" + mod + "的筛选记录？持仓与交易登记不受影响。"))) return;
+    rvScanStore(anyM ? [] : rvScanLoad().filter(function(x){ return x.mod !== mod; }));
     rvScanRender(mod);
   };
   /* v1.60.316：记录表重排后复算回顶/回底按钮的可见状态 */
@@ -2935,7 +4275,7 @@ function rvTdRender(){
         h += "　市值 " + g.mv.toFixed(0) + " " + unit + '　浮动 <b style="color:' + (g.mv >= g.qCost ? "#d93025" : "#137333") + '">' +
              (g.mv >= g.qCost ? "+" : "") + (g.mv - g.qCost).toFixed(0) + " " + unit + "（" + (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%）</b>";
         if (g.qCnt < g.n) h += '<span style="color:#b26a00;font-size:10px">　按有现价的 ' + g.qCnt + "/" + g.n + ' 只计算（其余未取价）</span>';
-        h += '<span style="color:#999;font-size:10px">　现价 ' + (g.qAt ? rvStamp(g.qAt) + "（" + rvAgo(g.qAt) + "）" : "时间未知") +
+        h += '<span style="color:#6b7078;font-size:10px">　现价 ' + (g.qAt ? rvStamp(g.qAt) + "（" + rvAgo(g.qAt) + "）" : "时间未知") +
              (qOld ? "，已超 30 分钟，建议重拉" : "") + '</span>';
       } else {
         h += "　（点「拉现价刷新盈亏」算浮动）";
@@ -2981,14 +4321,14 @@ function rvTdRender(){
     if (hwOver) hs += '<div style="color:#b00000">其中已超期 ' + hwOver + ' 笔（超过计划天数还在拿）</div>';
     if (hwErr) hs += '<div style="color:#8a8a8a">' + hwErr + ' 笔日线未取到，周期提示不可用（点「拉现价刷新盈亏」或稍后重试）</div>';
     if (hwAsof) {
-      hs += '<div style="color:#999;font-size:10px">打板周期按买入日 K 线判板别/连板，日线截至 ' + esc(hwAsof) +
+      hs += '<div style="color:#6b7078;font-size:10px">打板周期按买入日 K 线判板别/连板，日线截至 ' + esc(hwAsof) +
         '；规则全样本复算：10cm 按档位到期卖 +2.24%（一律拿 5 天 −0.08%），20cm +4.03%（拿 5 天 −3.29%）</div>';
     }
     $("rvTdStats").innerHTML = h + hs + '</div>';
   }
 
   if (!list.length) {
-    $("rvTdList").innerHTML = '<span style="color:#999">还没有记录。登记后可追踪每笔的止损、目标和实际盈亏。</span>';
+    $("rvTdList").innerHTML = '<span style="color:#6b7078">还没有记录。登记后可追踪每笔的止损、目标和实际盈亏。</span>';
     return;
   }
   var body = "";
@@ -3004,9 +4344,9 @@ function rvTdRender(){
           var stamp = t.curAt ? '（' + rvStamp(t.curAt) + '，' + rvAgo(t.curAt) + '）'
                               : '（时间未知，可能是旧缓存）';
           return '现价 <b' + (stale ? ' style="color:#888"' : '') + '>' + t.cur.toFixed(2) + '</b>' +
-                 '<span style="color:#999">' + stamp + '</span>' +
+                 '<span style="color:#6b7078">' + stamp + '</span>' +
                  (stale ? ' <span style="color:#b26a00">非实时</span>' : '');
-        })() : '<span style="color:#999">未取现价</span>');
+        })() : '<span style="color:#6b7078">未取现价</span>');
     var unit = rvCcyUnit(rvCcyOf(t.code));
     var pnlTxt = p ? ('<b style="color:' + (p.amt >= 0 ? "#d93025" : "#137333") + '">' +
                       (p.amt >= 0 ? "+" : "") + p.amt.toFixed(0) + " " + unit + "（" + (p.pct >= 0 ? "+" : "") +
@@ -3999,7 +5339,7 @@ function rvRenderHot(ranked, picksBySector, withStocks, sectorList){
     pickHtml += head;
     var picks = picksBySector[sc.code] || [];
     if (!picks.length) {
-      pickHtml += '<div style="color:#999;font-size:11px;margin-left:14px">该板块成分股数据未取到</div>';
+      pickHtml += '<div style="color:#6b7078;font-size:11px;margin-left:14px">该板块成分股数据未取到</div>';
     } else {
       picks.forEach(function(st){
         pickHtml += '<div style="margin:5px 0 0 14px;padding:6px 8px;background:#fafafa;border-left:3px solid #c62828;border-radius:4px">';
@@ -4030,12 +5370,12 @@ function rvRenderHot(ranked, picksBySector, withStocks, sectorList){
               (st.nn.t.add.hit ? ' ｜ T加' + st.nn.t.add.age + '根' : '') + '</div>';
           }
           pickHtml += '<div style="color:#555;margin-top:2px">做法：' + esc(a.act) + '</div>';
-          pickHtml += '<div style="color:#999;font-size:10px;margin-top:2px">' + esc(a.box) + '</div>';
+          pickHtml += '<div style="color:#6b7078;font-size:10px;margin-top:2px">' + esc(a.box) + '</div>';
           pickHtml += '</div>';
           pickHtml += rvMultHtml(st.adv && st.adv.mult);
           pickHtml += rvT0Html(st.t0, st.code, rvPriceOf(st), rvSrcOf(st));
         } else {
-          pickHtml += '<div style="margin-top:4px;font-size:11px;color:#999">结构数据未取到，暂无操作建议</div>';
+          pickHtml += '<div style="margin-top:4px;font-size:11px;color:#6b7078">结构数据未取到，暂无操作建议</div>';
         }
         if (st.chart) pickHtml += st.chart;
         pickHtml += '<div style="margin-top:5px"><span class="chip" data-tkbuy="' + st.code + '" data-name="' +
@@ -4198,6 +5538,7 @@ function rvHotScan(withStocks){
           return rvStructOf(st.code).then(function(r){
             var rr = r ? rvRebaseStruct(r, rvPriceOf(st), rvSrcOf(st)) : null;
             st.adv = rr ? rvAdviseFromStruct(rr.plan, rr) : null;
+            st.rr = rr;   /* v1.60.413：同上，东财口径也要留结构结果 */
             st.t0 = rr ? rvT0FromPlan(rr, rvPriceOf(st), rr.niuniu) : null;
             st.nn = rr ? (rr.niuniu || null) : null;
             if (r) {
@@ -4213,12 +5554,20 @@ function rvHotScan(withStocks){
       return rvFillMissingPrices(advTargets).then(function(){
         return runBatch(0);
       }).then(function(){
-        rvRenderHot(shown, picksBy, true, all.slice(0, 5));
-        rvHotSave(shown, picksBy, true);
-        rvScanPushPick(advTargets, "热门板块扫描（东财口径）");
+        /* v1.60.413：东财口径同样先落库再渲染（原因见新浪分支同名注释） */
+        /* v1.60.417：买点筛选在建库之前生效（东财口径同新浪口径） */
+        var _kf = rvPickKindApply(advTargets);
+        advTargets = _kf.keep;
+        var _added = 0, _n0 = advTargets.length;
+        try { _added = rvScanPushPick(advTargets, "热门板块扫描（东财口径）"); } catch (e) { _added = 0; }
+        try { rvRenderHot(shown, picksBy, true, all.slice(0, 5)); } catch (e) {}
+        try { rvHotSave(shown, picksBy, true); } catch (e) {}
         var cnt = Object.keys(picksBy).reduce(function(a,k){ return a + picksBy[k].length; }, 0);
         var advN = advTargets.filter(function(x){ return !!x.adv; }).length;
         rvHotFinish(cnt, advN, all.length, shown.length, t0);
+        hint.innerHTML += '<br><b style="color:' + (_added ? '#137333' : '#d93025') + '">已写入「选股筛选记录」' +
+          _added + ' 条</b>（本次候选 ' + _n0 + ' 只；含类一买/类三买/盘整背驰买点补录）' +
+          (_kf.kinds.length ? ('<br>买点筛选：<b>「' + _kf.kinds.join('、') + '」</b>，剔除 ' + _kf.drop + ' 只（无该类买点或无结构位）') : '');
       });
     });
   }).catch(function(e){
@@ -4393,21 +5742,46 @@ function rvRebuildUni(){
   function finish(){
     btn.disabled = false;
     btn.textContent = label0;
-    rvSaveUni();
-    rvRenderUni();
+    /* v1.60.413：落库提到渲染之前。rvSaveUni() 写的是整套标的库（含结构图），本地存储一满就抛错，
+       排在它后面的落库会被静默跳过——页面显示「重建完成 10/10」，记录列表却一条没有。 */
+    var _added = 0;
     try {
-      rvScanPush("复盘", RV_UNIVERSE.filter(function(u){ return u.byStruct && u.adv; }).map(function(u){
+      /* v1.60.409：复盘命中一律落库——v408 及以前只推 byStruct && adv 的票，
+         取数失败/无中枢的标的会被静默丢掉，表现出来就是「跑完复盘，记录列表一条没有」。 */
+      _added = rvScanPush("复盘", RV_UNIVERSE.filter(function(u){ return u && u.code; }).map(function(u){
         var a = u.adv;
+        if (!a) {
+          return { code: u.code, name: u.name, price: (isFinite(u.price) ? u.price : null),
+                   priceSrc: u.priceSrc || "", watch: true,
+                   basis: "结构未重建（" + (u.err || (u.byStruct ? "无操作建议" : "取数/中枢失败")) + "）· 仅标的库入选",
+                   src: "复盘标的库重建" };
+        }
+        if (a.noBuy) {
+          return { code: u.code, name: u.name, price: u.price, priceSrc: u.priceSrc || "最新收盘", watch: true,
+                   basis: "结构计划 · " + a.style + " · " + (u.pivotSrc || "") + " · " + (a.bandWhy || "中枢下方不建仓"),
+                   src: "复盘标的库重建" };
+        }
+        var bLo = isFinite(a.bandLo) ? a.bandLo : null, bHi = isFinite(a.bandHi) ? a.bandHi : null;
         return { code: u.code, name: u.name, price: u.price, priceSrc: u.priceSrc || "最新收盘",
-                 buy: (isFinite(a.entry) ? a.entry : u.price), stop: a.stop, tp: a.tp1,
-                 basis: "结构计划 · " + a.style + " · " + (u.pivotSrc || ""), src: "复盘标的库重建" };
+                 buy: (bLo !== null ? bLo : (isFinite(a.entry) ? a.entry : u.price)),
+                 buyLo: bLo, buyHi: bHi,
+                 buyText: (bLo !== null && bHi !== null) ? (bLo.toFixed(2) + "~" + bHi.toFixed(2)) : "",
+                 buyWhy: a.bandWhy || "",
+                 stop: a.stop, tp: a.tp1,
+                 basis: "结构计划 · " + a.style + " · " + (u.pivotSrc || "") + (a.bandWhy ? " · " + a.bandWhy : ""),
+                 src: "复盘标的库重建" };
       }));
     } catch(e){}
+    try { rvSaveUni(); } catch(e) {}
+    try { rvRenderUni(); } catch(e) {}
     if (typeof rvSel === "function") rvSel();
     var okAll = RV_UNIVERSE.filter(function(u){ return u.byStruct; }).length;
     hint.style.color = okAll === RV_UNIVERSE.length ? "#137333" : (okAll ? "#b26a00" : "#d93025");
     hint.innerHTML = "结构点重建完成：" + okAll + "/" + RV_UNIVERSE.length + " 只已按中枢重算，并在每只下方生成了日线结构图" +
       (failNames.length ? '；取数失败 ' + failNames.length + ' 只（' + failNames.join("、") + '），可再点一次重试' : "") +
+      '<br>本次 ' + RV_UNIVERSE.length + ' 只<b>全部写入「复盘筛选记录」</b>' + (failNames.length ? '，没重建出来的标「无结构位」，价格照留' : '') + '。' +
+      '<br><b style="color:' + (_added ? '#137333' : '#d93025') + '">本地落库回执：实际写入 ' + _added + ' 条</b>' +
+      (_added === RV_UNIVERSE.length ? '（与标的库一致）' : '（与标的库不一致＝本地存储写入失败，去「更多 → 清理缓存」后可重试）') + '。' +
       '<br>触发价=中枢下沿或上沿、止损=中枢外沿再让 15% 振幅、目标=中枢另一侧（上方票额外放宽半档）。' +
       '<br>标的库来源：' + (RV_POOL_SRC || '内置预设 10 只（未联网刷新）');
     try { hint.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e) {}
@@ -4420,7 +5794,7 @@ function rvRebuildUni(){
     var settled = false;
     var timer = setTimeout(function(){
       if (settled) return; settled = true;
-      fail++; failNames.push(u.name); tick(); if (--left === 0) finish();
+      fail++; failNames.push(u.name); u.err = "取数超时"; u.byStruct = false; u.adv = null; tick(); if (--left === 0) finish();
     }, 12000);
     fetchKlinePromise(klineUrl(u.code, 240, 320)).then(function(text){
       if (settled) return;
@@ -4430,7 +5804,7 @@ function rvRebuildUni(){
         var kl = loadKlines(csv);
         if (kl.length < 30) throw new Error("K线不足");
         var d = attachVolumeVerdict(analyze(kl, { stock: u.name, code: u.code, level: "日线" }), kl);
-        u.nn = niuniuCore(kl, d.pens || []);
+        u.nn = niuniuCore(kl, d.pens || [], { pivots: chanPivotsForKind(d), upper: chanUpperOf(d) });
         /* v1.60.61：这里原来直接取 d.pivots（笔中枢），与页面上「本级别·线段中枢」不是同一座：
            601398 日线笔中枢末座 [7.85,8.12]、段中枢 [6.86,7.68]，两套 ZG/ZD 不同 → 点位全不同。 */
         var moU = mainPivotOf(d);
@@ -4466,13 +5840,13 @@ function rvRebuildUni(){
                  "；MA5 " + u.ma5.toFixed(2) + "（" + ((livePrice/u.ma5-1)*100).toFixed(1) + "%）" +
                  "；MA20 " + u.ma20.toFixed(2) + "（" + ((livePrice/u.ma20-1)*100).toFixed(1) + "%）";
         ok++;
-      } catch(e) { fail++; failNames.push(u.name); }
+      } catch(e) { fail++; failNames.push(u.name); u.err = (e && e.message) || "结构计算失败"; u.byStruct = false; u.adv = null; }
       tick();
       if (--left === 0) finish();
     }).catch(function(){
       if (settled) return;
       settled = true; clearTimeout(timer);
-      fail++; failNames.push(u.name); tick();
+      fail++; failNames.push(u.name); u.err = "取数失败"; u.byStruct = false; u.adv = null; tick();
       if (--left === 0) finish();
     });
   });
@@ -4536,7 +5910,7 @@ function rvRenderUni(){
           (u.nn.t.add.hit ? ' ｜ T加' + u.nn.t.add.age + '根' : '') + '</div>';
       }
       h += '<div style="color:#555;margin-top:2px">做法：' + esc(a.act) + '</div>';
-      h += '<div style="color:#999;font-size:10px;margin-top:2px">' + esc(a.box) + '</div>';
+      h += '<div style="color:#6b7078;font-size:10px;margin-top:2px">' + esc(a.box) + '</div>';
       h += '</div>';
       h += rvMultHtml(u.adv && u.adv.mult);
       h += rvT0Html(u.t0, u.code, u.price, u.priceSrc || rvSrcOf(u));
@@ -4545,7 +5919,7 @@ function rvRenderUni(){
            '" data-stop="' + (a.stop || "") +
            '" style="cursor:pointer;background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;border-radius:4px;padding:3px 9px;font-size:10.5px;font-weight:600">加入持仓</span></div>';
     } else {
-      h += '<div style="margin:4px 0 2px;font-size:10px;color:#999">点「按缠论结构重建点位」后这里会给出买入区间/止损/止盈与仓位（与选股页同一套口径）</div>';
+      h += '<div style="margin:4px 0 2px;font-size:10px;color:#6b7078">点「按缠论结构重建点位」后这里会给出买入区间/止损/止盈与仓位（与选股页同一套口径）</div>';
     }
     var svg = rvSparkSvg(u);
     if (svg) {

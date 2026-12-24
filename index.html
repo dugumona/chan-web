@@ -4,7 +4,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8b1a1a">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="缠论分析">
 <title>缠论分析</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="app.css">
 <script>
 window.__errs=[];window.addEventListener("error",function(e){try{
@@ -12,13 +19,6 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   var b=document.getElementById("errBar"); if(b){b.style.display="block";b.textContent="页面初始化异常："+(e.message||"")+"（已记录，可截图反馈）";}
 }catch(x){}});
 </script>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#8b1a1a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="缠论分析">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
 </head>
 <body>
 <div id="errBar" style="display:none;position:fixed;left:0;right:0;bottom:66px;z-index:99;background:#ffebee;color:#b71c1c;font-size:11px;padding:6px 10px;border-top:1px solid #f0caca"></div>
@@ -29,9 +29,9 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <h1>缠论分析</h1>
       <div class="brand-tag"><b>CHAN-THEORY</b><span>·</span><span>确定性结构终端</span></div>
     </div>
-    <div class="brand-ver">v1.60.371</div>
+    <div class="brand-ver" id="brandVer504">v1.60.504</div>
   </div>
-  <div class="brand-sub">Chan-Theory v1.60.371 · 缠论结构 · 结论先行 · 级别联立 · A股/港股/美股 · T+0 · 开发者 情殇</div>
+  <div class="brand-sub" id="brandSub504">Chan-Theory v1.60.504 · 缠论结构 · 结论先行 · 级别联立 · A股/港股/美股 · T+0 · 开发者 情殇</div>
 </header>
 <div class="warn">⚠ 本应用仅做缠论技术结构分析，不构成任何投资建议。股市有风险，决策需谨慎。</div>
 
@@ -43,6 +43,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div class="mt" data-view="trade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8 7.5V5h8v2.5"/><path d="M3 12.5h18"/></svg><span>持仓</span></div>
   <div class="mt" data-view="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"/><path d="M20 19v-5h-5"/><path d="M4.6 10a8 8 0 0 1 13.3-3.3"/><path d="M19.4 14a8 8 0 0 1-13.3 3.3"/></svg><span>复盘</span></div>
   <div class="mt" data-view="ledger"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>台账</span></div>
+  <div class="mt" data-view="cb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5.5" width="15" height="13" rx="2.5"/><path d="M9 9.5h6M9 13h6M9 16.5h3"/></svg><span>转债</span></div>
   <div class="mt" data-view="more"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>更多</span></div>
 </div>
 <div id="qnav"><span data-q="top">↑<b>顶</b></span><span data-q="bot">↓<b>底</b></span></div>
@@ -90,12 +91,11 @@ window.__errs=[];window.addEventListener("error",function(e){try{
           <option value="1分钟">1分钟</option>
         </select></div>
     </div>
-    <div style="display:flex;align-items:center;gap:7px;margin-top:6px">
-      <span style="font-size:11px;color:#5f6368;white-space:nowrap">拉取根数</span>
-      <input id="klineReq" type="number" min="60" max="5000" step="1" placeholder="留空=自动"
-        style="width:118px;font-size:11px;padding:5px 6px;border:1px solid #ddd;border-radius:5px">
-      <span style="font-size:10px;color:#999;line-height:1.4;flex:1;min-width:0">留空=用「更多设置→拉取根数」里的按周期值；两处都没填则自动：日线 2400→1500→1023→600，分钟 1023</span>
+    <div class="row-hint509" style="display:flex;align-items:center;gap:8px;margin-top:6px">
+      <span class="lb-hint509">拉取根数</span>
+      <input id="klineReq" type="number" min="60" max="5000" step="1" placeholder="留空=自动">
     </div>
+    <span class="fld-hint509">留空=用「更多设置→拉取根数」里的按周期值；两处都没填则自动：日线 2400→1500→1023→600，分钟 1023</span>
     <div id="sbName" style="font-size:11px;color:#5f6368;margin-top:3px;min-height:14px"></div>
     <div id="sbBox" style="display:none;margin-top:4px;border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#fff"></div>
     <div style="margin-top:8px;background:#f7f9fc;border:1px solid #e3e8f0;border-radius:8px;padding:8px 10px">
@@ -112,7 +112,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     </div>
     <button class="mini-btn" id="fetchBtn">拉取行情并分析</button>
     <button class="mini-btn ghost" id="toHoldBtn" style="margin-top:6px">计入持仓（用当前标的登记买入）</button>
-    <div class="d" id="onlineHint" style="font-size:10px;color:#999;margin-top:5px"></div>
+    <div class="d" id="onlineHint" style="font-size:10px;color:#6b7078;margin-top:5px"></div>
     <div id="srcTag" style="font-size:11px;color:#0a7d3b;margin-top:4px;min-height:14px"></div>
     <div style="font-size:10px;color:#888;margin-top:6px;line-height:1.6">
       备用数据源（通达信 MCP）、本地缓存、文档阅读已统一收进底部「<b>设置</b>」板块。
@@ -194,7 +194,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn" id="rvNet">联网刷新盘面数据</button>
     <div id="rvNetHint" style="font-size:11px;color:#5f6368;margin-top:6px;line-height:1.6"></div>
     <button class="mini-btn" id="rvRun">生成复盘与次日展望</button>
-    <div style="font-size:10px;color:#999;margin-top:6px">「联网刷新」自动填：上证收盘/昨日最低/两市成交额（东财指数）、黄金/原油涨跌（新浪外盘）、标的库现价（腾讯批量）。<b>涨停家数与板块涨停</b>取东财涨停池，<b>费半</b>取腾讯 usSOXX（费半 ETF，指数代理）。规则打分 R6/R7/R8 为本地计算，不做个股推荐。</div>
+    <div style="font-size:10px;color:#6b7078;margin-top:6px">「联网刷新」自动填：上证收盘/昨日最低/两市成交额（东财指数）、黄金/原油涨跌（新浪外盘）、标的库现价（腾讯批量）。<b>涨停家数与板块涨停</b>取东财涨停池，<b>费半</b>取腾讯 usSOXX（费半 ETF，指数代理）。规则打分 R6/R7/R8 为本地计算，不做个股推荐。</div>
   </div>
 
   <div id="rvSummary"></div>
@@ -224,9 +224,9 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn" id="rvUniNet" style="margin-top:6px">联网刷新标的池（涨幅榜 + 基本面过滤）</button>
     <div id="rvUniNetHint" style="font-size:10px;color:#5f6368;margin:4px 0 8px;line-height:1.6"></div>
     <button class="mini-btn accent" id="rvRebuild">按缠论结构重建点位（并生成结构图）</button>
-    <div style="font-size:10px;color:#999;margin:-2px 0 8px">逐只拉日线 → 算最近中枢 ZD/ZG/GG/DD → 生成 触发价/止损/目标，替换手写数字；结果存本机，下次打开沿用。</div>
+    <div style="font-size:10px;color:#6b7078;margin:-2px 0 8px">逐只拉日线 → 算最近中枢 ZD/ZG/GG/DD → 生成 触发价/止损/目标，替换手写数字；结果存本机，下次打开沿用。</div>
     <div id="rvUniTable" style="font-size:12px;line-height:1.9"></div>
-    <div id="rvUniHint" style="font-size:10px;color:#999;margin-top:4px">价格为预设收盘参考位；点上方「联网刷新盘面数据」后会拉取实时价并标注距触发价的距离。每行末尾有「分析 ›」，一点就带代码回分析页跑同口径日线；名称旁边是所属板块（取不到写「板块未取到」，不按名字猜）。仅为技术位参考，不构成投资建议。</div>
+    <div id="rvUniHint" style="font-size:10px;color:#6b7078;margin-top:4px">价格为预设收盘参考位；点上方「联网刷新盘面数据」后会拉取实时价并标注距触发价的距离。每行末尾有「分析 ›」，一点就带代码回分析页跑同口径日线；名称旁边是所属板块（取不到写「板块未取到」，不按名字猜）。仅为技术位参考，不构成投资建议。</div>
   </div>
   </details>
 
@@ -236,6 +236,8 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <div id="rvLogReview" style="font-size:12px;line-height:1.85"></div>
   </div>
 
+  
+
   </div>
 
 <div id="viewPick" style="display:none">
@@ -244,15 +246,15 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div class="vh-copy">
     <div class="vh-kicker">筛选 · 买点</div>
     <div class="vh-title">选股</div>
-    <div class="vh-desc">按缠论买点扫全市场；命中只是候选，点「分析 ›」同口径复核后才算数。</div>
+    <div class="vh-desc">按公式买点扫全市场做初筛；命中只是候选，点「复核 ›」进分析页同口径确认后才算数。</div>
     <div class="vh-steps"><span>定股票池</span><span>勾买点</span><span>分析复核</span></div>
   </div>
 </div>
 <div class="card" id="bpCard">
-  <h2>搜索选股 · 一买 / 二买 / 三买 / 类二买</h2>
-  <div style="font-size:11px;color:#5f6368;line-height:1.6;margin-bottom:6px">
-    按公式买点在指定周期里筛股票。回看窗口按<b>K 线根数</b>算：日线 10 根≈10 个交易日，周线 10 根≈10 周，30 分钟 10 根≈1 个多交易日。<b>全市场</b>按成交额从高到低取前 N 只（0=全部约 5600 只可交易股票，全量很慢）；也可选热门板块或直接填代码。
-  </div>
+  <h2>搜索选股 · 买点六类 ＋ 卖点六类<small>一买 / 二买 / 三买 / 类一买 / 类三买 / 类二买，再加卖点六类</small></h2>
+  <details class="bp-faq"><summary>口径与默认值说明（点开看，不改任何判据）</summary><div class="bp-faq-bd"><div>
+    先用<b>公式买点 / 卖点</b>在指定周期里做初筛（日线默认 600 根，与分析页共用同一张根数表）；命中只代表公式层命中，<b>不是结构操作结论</b>。每行会带一条「结构初判」，与公式不同向时点「复核」进分析页，加次级别确认后再决定。回看窗口按<b>K 线根数</b>算，并跟周期分档自动切换：<b>日线/周线/月线及以上默认 20 根</b>（日线 20 根≈20 个交易日，周线 20 根≈20 周）；<b>5/15/30/60 分钟默认 40 根</b>（40 根才够看到一次回抽确认，20 根只覆盖 1–2 个交易日）。换周期会自动填成该档默认，你手改过一次之后就不再被覆盖（v1.60.427 新增分档；v1.60.426 已把日线默认由 10 提到 20）。<b>全市场</b>按成交额从高到低取前 N 只（0=全部约 5600 只可交易股票，全量很慢）；也可选热门板块或直接填代码。战法已独立到「战法」页，不在本页混跑。
+  </div></div></details>
   <div class="row" style="align-items:flex-end">
     <div style="flex:0 0 50%"><label class="fld">股票池</label>
       <select id="bpScope">
@@ -264,8 +266,8 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <div style="flex:1"><label class="fld">扫描数量（0=全市场）</label>
       <input id="bpLimit" type="number" min="0" max="6000" step="1" value="200" placeholder="0=全部"></div>
   </div>
-  <div class="row" style="align-items:flex-end">
-    <div style="flex:0 0 31%"><label class="fld">周期</label>
+  <div class="row" style="align-items:flex-start;margin-top:2px">
+    <div style="flex:0 0 44%;min-width:0"><label class="fld">周期</label>
       <select id="bpPeriod">
         <option value="30分钟">30分钟</option>
         <option value="日线" selected>日线</option>
@@ -275,29 +277,68 @@ window.__errs=[];window.addEventListener("error",function(e){try{
         <option value="5分钟">5分钟</option>
         <option value="月线">月线</option>
       </select></div>
-    <div style="flex:0 0 24%"><label class="fld">回看窗口（根）</label>
-      <input id="bpWindow" type="number" min="1" max="60" step="1" value="10"></div>
+    <div style="flex:1 1 auto;min-width:0"><label class="fld">回看窗口（根）</label>
+      <input id="bpWindow" type="number" min="1" max="26" step="1" value="20">
+      <div id="bpWinChips472" style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap">
+        <span class="bp-win-chip472" data-bpwin472="20">20</span>
+        <span class="bp-win-chip472" data-bpwin472="26">26</span>
+      </div>
+    </div>
+  </div>
+  <div class="bp-adv" id="bpAdvPanel">
+    <div class="bp-adv-hd">回看与口径开关<span class="bp-adv-sub">不动判据，只换口径</span></div>
+    <div id="bpWinCap472" class="bp-note warn" style="display:none">
+      超过 26 根不会再有买点：买点形态只认 26 根内的笔端点，实测 40 / 60 根与 26 根命中完全相同
+    </div>
+    <label class="bp-switch" for="bpAgeCap474">
+      <input type="checkbox" id="bpAgeCap474">
+      <span class="bp-sw-t">放宽买点年龄上限到 60 根</span><em>默认关</em>
+    </label>
+    <div id="bpAgeHint474" class="bp-note"></div>
+    <div id="bpWfHint475" class="bp-note"></div>
+    <div id="bpWfChainHint476" class="bp-note note-thin"></div>
+    <label class="bp-switch" for="chanSegConf477">
+      <input type="checkbox" id="chanSegConf477">
+      <span class="bp-sw-t">段中枢只认已确认</span><em>默认关</em>
+    </label>
+    <div id="bpSegHint477" class="bp-note"></div>
+    <div id="bpPenHint478" class="bp-note note-thin"></div>
   </div>
   <label class="fld" style="margin-top:7px">自定义代码 / 名称（逗号、空格分隔；选「自定义」时才用）</label>
   <input id="bpCodes" type="text" placeholder="600519, 000001, 00700, AAPL" autocomplete="off">
   <div class="row" style="align-items:flex-end;margin-top:6px">
     <div style="flex:0 0 34%"><label class="fld">每只根数（不足回溯）</label>
       <input id="bpBars" type="number" min="80" max="3000" step="1" placeholder="自动"></div>
-    <div style="flex:1;font-size:10px;color:#999;line-height:1.5;padding-bottom:4px">
+    <div style="flex:1;font-size:10px;color:#6b7078;line-height:1.5;padding-bottom:4px">
       自动：日线 600、30/60 分钟 800、周线按 1000 根日线聚合。若不足 4 笔，自动向更长历史回溯（最多 3 档）。
     </div>
   </div>
   <div class="bpt-wrap">
-    <div class="bpt-lb">买点类型（可多选，全部不选＝四类都算）</div>
+    <div class="bpt-lb">买点类型（可多选，全部不选＝六类都算）</div>
     <div class="bpt-row">
       <label class="bpt on"><input type="checkbox" data-bp-type="one" checked><span>一买</span></label>
       <label class="bpt on"><input type="checkbox" data-bp-type="two" checked><span>二买</span></label>
       <label class="bpt on"><input type="checkbox" data-bp-type="three" checked><span>三买</span></label>
+      <label class="bpt on"><input type="checkbox" data-bp-type="class1" checked><span>类一买</span></label>
+      <label class="bpt on"><input type="checkbox" data-bp-type="class3" checked><span>类三买</span></label>
       <label class="bpt on"><input type="checkbox" data-bp-type="class2" checked><span>类二买</span></label>
     </div>
+    <div style="font-size:10.5px;color:#5f6368;line-height:1.7;margin-top:6px">「中枢升级」（连续三座中枢区间重叠 → 合成上一级别中枢）只有长历史样本才构得出：15 分钟深样本 1/2 份、日线长样本 1 份（payh_long），其余日线样本 0 座（v1.60.438 剔除「来源混级」后实测 123 份）。且要求三座来源<b>同级别</b>——延伸已升级的中枢不能当本级别用。日线判不出趋势时，点结果行里「↑ 复核 ›」直接切到上一级周期看。</div>
+  </div>
+  <div class="bpt-wrap">
+    <div class="bpt-lb">卖点类型（可多选，全部不选＝不筛卖点）</div>
+    <div class="bpt-row">
+      <label class="bpt"><input type="checkbox" data-sp-type="one"><span>一卖</span></label>
+      <label class="bpt"><input type="checkbox" data-sp-type="two"><span>二卖</span></label>
+      <label class="bpt"><input type="checkbox" data-sp-type="three"><span>三卖</span></label>
+      <label class="bpt"><input type="checkbox" data-sp-type="class1"><span>类一卖</span></label>
+      <label class="bpt"><input type="checkbox" data-sp-type="class3"><span>类三卖</span></label>
+      <label class="bpt"><input type="checkbox" data-sp-type="class2"><span>类二卖</span></label>
+    </div>
+    <div style="font-size:10px;color:#6b7078;line-height:1.5;margin-top:3px">勾卖点＝按「买点命中 或 卖点命中」入选（原文：卖点与买点完全对称）；只勾卖点则只搜卖点，不偷偷补买点。</div>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
-    <button class="mini-btn" id="bpSearchBtn" style="flex:1;margin-top:0">搜索买点</button>
+    <button class="mini-btn" id="bpSearchBtn" style="flex:1;margin-top:0">搜索买点 / 卖点</button>
     <button class="mini-btn ghost" id="bpStopBtn" style="display:none;flex:0 0 28%;margin-top:0">停止</button>
   </div>
   <div id="bpLicLine" style="font-size:10.5px;color:#8e0000;margin-top:4px;line-height:1.6"></div>
@@ -316,7 +357,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div id="agProgress" style="font-size:11px;color:#666;margin-top:6px"></div>
   <div id="agOut"></div>
   <div style="margin:8px 0"><span id="agMemChips"><span class="chip on" data-m="auto">扫描后自动登记</span></span></div>
-  <div style="font-size:10px;color:#999;margin-top:6px">只扫复盘页维护的标的库，不替代上面的全市场选股；任一只失败只跳过该只。结论为结构初判，不构成投资建议。</div>
+  <div style="font-size:10px;color:#6b7078;margin-top:6px">只扫复盘页维护的标的库，不替代上面的全市场选股；任一只失败只跳过该只。结论为结构初判，不构成投资建议。</div>
 </div>
 </details>
 <div id="rvPickSummary"></div>
@@ -334,8 +375,9 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 <div class="card">
     <h2>② 热门个股推荐 · 操作建议（联网）</h2>
     <button class="mini-btn" id="rvHotScan">扫描并生成操作建议</button>
+    <div id="rvPickKinds" style="margin:6px 0 2px;line-height:1.7"></div>
     <div id="rvPickStamp" style="font-size:10px;color:#8a8a8a;margin:4px 0 2px"></div>
-    <div id="rvPickHint" style="font-size:11px;color:#5f6368;margin-bottom:6px">从热度前 8 的板块拉成分股，剔除已涨停 / 主力净流出 / 换手>25%，按主力净流入选股，再逐只算日线结构给出买入区间、止损、止盈、周期、仓位。</div>
+    <div id="rvPickHint" style="font-size:11px;color:#5f6368;margin-bottom:6px">从热度前 8 的板块拉成分股，剔除已涨停 / 主力净流出 / 换手>25%，按主力净流入选股，再逐只算日线结构给出买入区间、止损、止盈、周期、仓位。上面的「买点筛选」勾选后，只留含该类缠论买点（一买/二买/三买/类一买/类三买/盘整背驰买点）候选的票。</div>
     <div id="rvPickOut" style="font-size:12px;line-height:1.85"></div>
   </div>
 </details>
@@ -461,6 +503,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <label class="fld" style="margin-top:6px">自定义代码（选「自定义」时用，逗号或空格分隔）</label>
   <input id="wfCodes" type="text" placeholder="600519, 000001" autocomplete="off">
   <div style="font-size:10px;color:#8a6d3b;line-height:1.6;margin-top:4px">日线 320 根 · 只判战法条件，不判缠论买点</div>
+  <div id="wfLvHint480" style="font-size:9.5px;color:#5f6368;line-height:1.55;margin-top:3px;border-top:1px dashed #dadce0;padding-top:3px"></div>
   <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
     <button class="mini-btn" id="wfScanBtn" style="flex:1;background:#0f7b3f;border-color:#0f7b3f;color:#fff">按战法选股</button>
     <button class="mini-btn ghost" id="wfStopBtn" style="display:none;flex:0 0 24%;margin-top:0">停止</button>
@@ -543,18 +586,18 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 <div class="card">
   <h2>① 分析维度（多选组合 · 权重固定可复算）</h2>
   <div id="gpDims" style="margin:2px 0 6px"></div>
-  <div class="row" style="align-items:flex-end">
+  <div class="row row-hint505" style="align-items:flex-end">
     <div style="flex:0 0 26%"><label class="fld">板块数</label>
       <input id="gpSectorN" type="number" min="1" max="60" step="1" value="6"></div>
     <div style="flex:0 0 30%"><label class="fld">每板块股票</label>
       <input id="gpStockN" type="number" min="1" max="100" step="1" value="2"></div>
-    <div style="flex:1;font-size:10px;color:#999;line-height:1.5;padding-bottom:3px">板块与成分取新浪，报价与外盘取腾讯，财务/公告/龙虎榜取东财</div>
+    <div class="fld-hint505" style="flex:1;font-size:11px;color:#6b7078;line-height:1.5;padding-bottom:3px">板块与成分取新浪，报价与外盘取腾讯，财务/公告/龙虎榜取东财</div>
   </div>
   <button class="mini-btn" id="gpRun" style="margin-top:8px">生成股评（真实数据 · 约 30~60 秒）</button>
   <button class="mini-btn ghost" id="gpClear" style="margin-top:6px">清空结果</button>
   <div id="gpProg" style="font-size:11px;color:#5f6368;margin-top:6px;line-height:1.65"></div>
   <div id="gpLicNote" style="display:none;font-size:10.5px;color:#8e0000;margin-top:5px;line-height:1.6"></div>
-  <div style="font-size:10px;color:#999;margin-top:6px;line-height:1.6">
+  <div style="font-size:10px;color:#6b7078;margin-top:6px;line-height:1.6">
     维度缺失时显式写「—」并注明不参与合成，不拿中性分冒充已分析。买区/止损/止盈由本级别中枢与买卖点推导，价位次序（止损 &lt; 买区 &lt; 止盈）由程序强制。<br>
     <b>取样口径</b>：板块数 N = 先扫全量板块（行业 + 概念）做准入过滤，再按热度+环境预分排序取前 N，不是「先截 N 再筛」。每板块个股：合格数 ≤ 设置值全显示，&gt; 设置值只显示综合分排名靠前的；过滤原因（封板/换手/流动性/结构）逐项计数并展示。
   </div>
@@ -591,12 +634,12 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn ghost" id="rvSigVerify" style="margin-top:6px">联网校验全部待验证信号（按真实日线回算）</button>
     <div id="rvSigStats" style="font-size:12px;color:#555;margin-top:8px"></div>
     <div id="rvSigList"></div>
-    <div style="font-size:10px;color:#999;margin-top:6px">闭环：分析→登记→点「联网校验」按真实日线回算先碰目标还是先碰止损→统计胜率；<b>n≥5 显示命中率，n≥30 才调权</b>。命中/未命中也可手动改。</div>
+    <div style="font-size:10px;color:#6b7078;margin-top:6px">闭环：分析→登记→点「联网校验」按真实日线回算先碰目标还是先碰止损→统计胜率；<b>n≥5 显示命中率，n≥30 才调权</b>。命中/未命中也可手动改。</div>
   </div>
   <div class="card">
     <h2>② 战绩统计（盈亏 / 期望值 / 分组）</h2>
     <div id="agMem" style="font-size:12px;line-height:1.95"></div>
-    <div style="font-size:10px;color:#999;margin-top:6px">与①同一份 <code>ct_signals_v1</code>，只保留这一套验证与统计口径；导出用于备份或外部分析。</div>
+    <div style="font-size:10px;color:#6b7078;margin-top:6px">与①同一份 <code>ct_signals_v1</code>，只保留这一套验证与统计口径；导出用于备份或外部分析。</div>
     <button class="mini-btn" id="agExport">导出信号 JSON</button>
     <textarea id="agExportBox" style="display:none;width:100%;height:120px;margin-top:6px;font-family:monospace;font-size:10px"></textarea>
   </div>
@@ -683,6 +726,17 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   </div>
 
   <div class="card">
+    <h2>◎ 显示密度 · 自动 / 舒适 / 紧凑（v1.60.531）</h2>
+    <div class="dense530-pick" id="dense530Pick">
+      <button type="button" class="dense-btn530 on" data-d="auto"><b>自动</b><small>≤400 主流手机用紧凑，≥401 用舒适；换屏宽自动重判</small></button>
+      <button type="button" class="dense-btn530" data-d="0"><b>舒适</b><small>留白足、行距 1.7–1.8，长句最好读</small></button>
+      <button type="button" class="dense-btn530" data-d="1"><b>紧凑</b><small>行距 1.36、段距减半，同屏多看 14%–17%</small></button>
+    </div>
+    <div id="dense530Hint" class="dense530-hint"></div>
+    <div class="more-note">只压留白与行距，<b>字号、列宽一律不动</b>，所以不会把字挤成竖排；质检卡、指南小卡、表格都会跟着变。手动选定后以手动为准，自动不再翻脸；选择存在本机（也同步到原生存储），杀进程、刷新都不会退回默认。</div>
+  </div>
+
+  <div class="card">
     <h2>⓪ 授权与激活</h2>
     <div id="licState" style="font-size:12px;color:#333;font-weight:700;margin-bottom:6px">读取中…</div>
     <div id="licMatrix" class="lic-matrix"></div>
@@ -704,7 +758,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div class="card">
     <h2>① 数据源与备用线路</h2>
     <div style="font-size:11px;color:#5f6368;line-height:1.75;margin-bottom:4px">
-      在线行情按 <b>新浪 → 东财 → 腾讯 → 通达信 MCP（可选）</b> 的顺序自动兜底，任一路失败自动切下一路；
+      在线行情按 <b>新浪 → 同花顺（可选，需 Key）→ 东财 → 腾讯 → 通达信 MCP（可选）</b> 的顺序自动兜底，任一路失败自动切下一路；
       东财按 IP 限流，失败后自动冷却 10 分钟；全部失败才会报错，不会用假数据顶上。
     </div>
     <label class="fld">MCP 地址</label>
@@ -726,6 +780,26 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <div style="font-size:10px;color:#8a8a8a;margin-top:4px;line-height:1.6">
       MCP 属积分计费服务，单次约 1~2 积分，查询失败不扣分；不填 Key 完全不启用，不产生任何消耗。
     </div>
+
+    <div style="border-top:1px dashed #d9d9d9;margin:12px 0 8px"></div>
+    <div style="font-size:11.5px;color:#1a1a1a;font-weight:600;margin-bottom:3px">同花顺金融数据 API（2026-12-18 官方开源版）</div>
+    <div style="font-size:10.5px;color:#666;line-height:1.7;margin-bottom:5px">
+      只覆盖 <b>A 股日线</b>（单标的历史 interval 目前仅 <code>1d</code>；批量历史另有 <code>1w</code>/<code>1mo</code>；无分钟线、无港股/美股）；前复权口径，单次窗口不超过 10 年。
+      需在 <b>fuyao.aicubes.cn/admin/</b> 用同花顺账号签发 Key，请求头传 <code>X-api-key</code>。不填 Key 则完全不进链。
+    </div>
+    <label class="fld">同花顺 API Key（X-api-key）</label>
+    <input type="text" id="thsKey" placeholder="在 fuyao.aicubes.cn/admin/ 创建，形如 ths_xxx" autocomplete="off">
+    <div class="row">
+      <div style="flex:0 0 40%"><label class="fld">启用</label>
+        <select id="thsOn"><option value="0">不用</option><option value="1">作为兜底源</option></select></div>
+      <div><label class="fld">复权口径</label>
+        <select id="thsAdjust"><option value="forward">forward（前复权）</option><option value="none">none（不复权）</option><option value="backward">backward（后复权）</option></select></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:7px">
+      <button class="mini-btn" id="thsTestBtn" style="flex:1">自检（快照/历史/批量）</button>
+      <button class="mini-btn ghost" id="thsSaveBtn" style="flex:1">保存配置</button>
+    </div>
+    <div id="thsHint" style="font-size:10px;color:#888;margin-top:5px;line-height:1.5"></div>
   </div>
 
   <div class="card">
@@ -822,9 +896,95 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <h2>⑥ 关于</h2>
     <div style="font-size:11px;color:#5f6368;line-height:1.9">
 
-<span style="color:#8e0000">v1.60.369 <b>空 catch 不再静默 + 触控 30px + 无信号归因</b>：95 处空 catch 接入诊断环，存储写入回读校验，设置页可看异常；战法展开 25→30px、chip 26→32px；段中枢 <2 座直接写「未构成趋势」；失败按网络/接口/格式/引擎分型。</span>
+<span style="color:#0b5cad">v1.60.493 <b>加权体检：换掉触发等权，一半的「显著」就消失了——撤回两格、降级一格、保留两格</b>：①上一版 48 格全是<b>触发等权</b>（w=n_s），信号多的标的说话更响。本版在同一网格上换三种口径：<b>W0 触发等权（基线）</b>、<b>W1 标的等权（w=1）</b>、<b>W2 流动性加权（w=中位成交额/层内中位，clip 0.5–3）</b>，三者共用同一加权 SE 公式。②先把偏置量出来：<b>超大盘 2–3% 档仅 96 个触发，其中 29 个（30%）来自一只 601899（116 次，层内中位只有 36 次）</b>；大中盘 18%（000001 179 次）、微盘 16%、小市值只有 7%——超大盘那几格本来就是「一只标的的故事」。③<b>撤回两格</b>：大中盘 H20 1–2% 的 <b>+0.416%（t=0.48）→ −0.041% → −0.576%</b>、2–3% 的 <b>+1.015%（t=1.29）→ +0.509% → −0.052%</b>——正号只在触发等权下成立，改判「<b>大中盘 1–3% 无结论</b>」。④<b>降级一格</b>：小市值 2–3% 方向不变（H20 −2.193% → −2.092% → −1.970%），但 W2 下四个持有期 t 只有 <b>−1.24 / −1.90 / −1.68 / −1.85</b>，<b>显著性口径敏感</b>，从「结构性」降为「方向稳定、显著性等更多标的」。⑤<b>保留两格</b>：微盘 2–3% H20 <b>−3.999%（−2.63）→ −3.501%（−2.89）→ −3.789%（−2.45）</b>，W0 与 W2 四个持有期全过 2（W1 仅 H3 差 0.03：−1.97）；大中盘 3–5% H20 <b>−1.559%（−2.63）→ −1.934%（−2.87）→ −1.745%（−2.70）</b>，三口径全过。⑥<b>48 格里 7 格在 W0/W1 之间翻符号</b>（超大盘 H20 2–3%：+0.414% → −1.317% → −1.624%），原本就无结论，现在有证据。⑦口径纪律（规格新增 §20）：<b>任何「显著」必须先过标的等权这一关</b>；<b>集中度 &gt;25% 的格子只能称「某只标的的证据」，不得称「某层的证据」</b>；方向与显著性分开判——方向稳但显著性口径敏感，只能叫「方向稳定」。⑧落地：战法页加<b>第十三段</b>（<code>wfFlHintText493</code>，基础段 + 十二段 fl = 十三段）；<code>wf.js</code> 的 <code>PEER.w1</code> 增登 <code>liq</code>（三口径定义 + 集中度 + robust/retracted/downgraded + 7 次翻转，verdict=weight_checked），横幅加「加权体检」行；<b><code>chan.js</code> 未改</b>（sha 前缀 A58A384F9848 与 v1.60.490 包内一致）。⑨规格新增 §20「加权体检」：三种口径并报、集中度 25% 门槛、方向/显著性分开判、撤回必须写进日志。回归：专项 <b>44/44</b>、v492 44/44、v491 35/35、v490 38/38、v489 36/36、v488 45/45、v487 47/47、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,319 / 缺失 0。</span>
+<span style="color:#0b5cad">v1.60.492 <b>分档三维表：毒档是结构性的，不随持有期漂移——小票 2–3% 在四个持有期全过 −2</b>：①上一版只报 H20，一格定生死太脆。本版把 <b>H3 / H5 / H10 / H20 × 三档 × 四层</b> 全填满（48 格），口径一字不动（触发筛子、留一法同侪、成本 0.3%、聚类 SE、月块 bootstrap 全同 v491），格内 n&lt;50 只报 n 与均值不报 t。②<b>小市值 20 只</b>的 2–3% 档：H3 <b>−1.159%（t=−2.29）</b>、H5 <b>−2.027%（−2.44）</b>、H10 <b>−2.063%（−2.57）</b>、H20 <b>−2.193%（−2.57）</b>——<b>四个持有期全负且全部过 2</b>，不是 H20 的偶然。③<b>微盘</b>的 2–3% 档：H3 −1.186%（−2.63）、H5 −1.339%（−3.35）、H10 −2.406%（−3.08）、H20 <b>−3.999%（−2.63）</b>——<b>越长越亏</b>，幅度随持有期单调加深。④<b>大中盘</b>的 3–5% 档：H3 +0.149%（还正）、H5 −0.506%（−1.43）、H10 <b>−1.112%（t=−1.90）</b>、H20 <b>−1.559%（−2.63）</b>——从 10 日起持续为负，<b>毒性顺序仍与小票相反</b>。⑤<b>超大盘 12 格全平</b>：|t| 最大 1.04（H5 1–2%），均值全在 ±0.6% 内，一档都没有。⑥上一版漏掉的一格：<b>小市值 1–2% 档 H3 −0.732%（t=−3.25）、H5 −0.773%（−3.57）也是亏的</b>，但 H10 −0.404%、H20 <b>−0.054%（−0.11）</b> 塌平——<b>短打会流血、拿 20 日反而不亏</b>；故 v491 写的「1–2% 可观察」修正为「<b>小票/微盘短打连 1–2% 也不追，只有中期可观察</b>」。⑦档内再切：2–3% 拆 2.0–2.5% / 2.5–3.0%，小市值 H20 <b>−2.067%（−2.01）/ −2.421%（−1.96）</b>、微盘 <b>−5.408%（t=−3.41）/ −2.304%（−1.10）</b>——<b>两半都负</b>，这一档整段是资金冲量区，不是某个小数点的巧合（微盘下半是全表最深格）。⑧结论：<b>毒档位置随市值反向、且与持有期无关</b>，是结构性的；纪律再收一格（小票短打 1–2% 也不追），仓位照旧一分不给。⑨落地：战法页加<b>第十二段</b>（<code>wfFlHintText492</code>，基础段 + 十一段 fl = 十二段）；<code>wf.js</code> 的 <code>PEER.w1</code> 增登 <code>grid</code>（48 格精简 + sub23，verdict=structural），横幅加「毒档不漂移」行；<b><code>chan.js</code> 未改</b>（sha 前缀 A58A384F9848 与 v1.60.490 包内一致）。⑩规格新增 §19「三维表」：格内 n&lt;50 不报显著性、必须四持有期同看、毒档须在 ≥2 个持有期成立才算结构性。回归：专项 <b>44/44</b>、v491 35/35、v490 38/38、v489 36/36、v488 45/45、v487 47/47、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,318 / 缺失 0。</span>
+<span style="color:#0b5cad">v1.60.491 <b>高开分档：最毒的一档不是最大那档——小票/微盘死在 2–3%，大票死在 3–5%</b>：①把 1–5% 切成 1–2% / 2–3% / 3–5% 三档重算（触发口径、留一法同侪、成本 0.3%、聚类 SE、月块 bootstrap 全不变，<b>只换筛子</b>），四层级并排。②<b>小市值 20 只</b>（v489 全部候选 / 60,000 根）H20：1–2% <b>−0.054%（t=−0.11）</b>、2–3% <b>−2.193%（t=−2.57、月块 p=0.005）</b>、3–5% <b>−1.787%（t=−2.96、p=0.004）</b>——<b>2–3% 比 3–5% 更亏</b>。③<b>微盘</b>：1–2% −1.220%（t=−1.89、p=0.038）、2–3% <b>−3.999%（t=−2.63、α −3.721%、t=−3.61、p&lt;0.001）</b>、3–5% −1.669%（t=−1.49）；H5 2–3% t=−3.35、3–5% p=0.003。④<b>大中盘反着来</b>：1–2% <b>+0.416%（t=0.48）</b>、2–3% <b>+1.015%（t=1.29）</b>、3–5% <b>−1.559%（t=−2.63）</b>——只有最大那档显著为负。⑤<b>超大盘三档全平</b>（+0.218 / +0.414 / −0.267%，|t| 全 &lt;0.5）。⑥判读：<b>毒性顺序随市值反向</b>——小票是「温和跳空 = 资金冲量」最毒，大票是「情绪性大跳空」最毒；「一律不追」升级成按档分层。⑦纪律细化：<b>1–2% 可观察不建仓；2–3% 与 3–5% 在小市值/微盘坚决不追；大中盘 3–5% 同样不碰、1–3% 可观察</b>；仓位照旧不给。⑧落地：战法页加<b>第十一段</b>（<code>wfFlHintText491</code>，基础段 + 十段 fl = 十一段）；<code>wf.js</code> 的 <code>PEER.w1</code> 增登 <code>gap</code>（三档 × 四层 × H20 的 excess/t/alpha/alpha_t/p，verdict=banded），横幅加「按档分层」行；<b><code>chan.js</code> 未改</b>（sha 与 v1.60.490 包内一致）。⑨规格新增 §18「高开分档」：档边界固定 1/2/3/5，档内样本 ≥100 次才报，毒性顺序必须按层报。回归：专项 <b>35/35</b>、v490 38/38（段数断言改为 ≥ 以容纳后续版本）、v489 36/36、v488 45/45、v487 47/47、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,317 / 缺失 0。</span>
+<span style="color:#0b5cad">v1.60.490 <b>市值阶梯：把两头补齐，α 在 100 亿处翻负、微盘亏得最狠（H20 超额 −1.96%，月块 p=0.001）</b>：①按 §16 的三池规则补两头——<b>超大盘 10 只</b>（流通 3,457–23,848 亿：农行 / 中石油 / 中行 / 神华 / 人寿 / 美的 / 中石化 / 紫金 / 兴业 / 浦发）与<b>微盘 10 只</b>（31.8–44.2 亿：九鼎新材 / 方正电机 / 万顺新材 / 广百 / 海默 / 卧龙新能 / 乐凯 / 金智 / 合兴 / 维科），各 30,000 根、2014→2026-12，与前三池同口径（触发 1–5% 且量比≥1.5、留一法同侪、成本 0.3%、聚类 SE、月块 bootstrap）。②H20 阶梯：<b>超大盘 +0.180%（聚类 t=0.34、α +0.191%、t=0.47、β 0.977）</b> → <b>大中盘 +0.203%（0.31、α +0.170%、0.38、β 1.023）</b> → <b>小市值 −1.172%（−2.13、α −1.109%、−2.14、β 0.875）</b> → <b>微盘 −1.960%（聚类 t=−2.60、α −1.676%、t=−3.16、β 0.790、月块 p=0.001、95%CI [−2.79%, −1.07%]、8/10 为负）</b>。③结论换成阶梯而不是二元：<b>α 在 100 亿以上贴着 0（t 都 <0.5），在 100 亿以下单调变负</b>；微盘的 β 最低（0.790 &lt; 0.875 &lt; 0.977 &lt; 1.023）却亏得最多——不是杠杆放大，是估值与流动性结构。④微盘 5 日超额 −1.025%（聚类 t=−3.30），连 4 层 × 4 档 16 项 Bonferroni（z≈2.87）都过；H20 聚类 t=−2.60 未过 16 项门槛但月块 p=0.001、CI 全负。⑤落地：战法页披露容器加<b>第十段</b>（<code>wfFlHintText490</code>，基础段 + 九段 = 十段）；<code>wf.js</code> 的 <code>PEER.w1</code> 增登 <code>mega</code> / <code>micro</code> 两块与 <code>ladder</code> 四行，横幅加「微盘更狠」行；<b><code>chan.js</code> 未改</b>（sha 与 v1.60.489 包内一致）。⑥规格新增 §17「市值阶梯」：分层必须相邻覆盖、每层 ≥10 只 / ≥30,000 根、α 结论必须按层报，不许用单层代表全市场。回归：专项 <b>38/38</b>、v489 36/36、v488 45/45、v487 47/47、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,316 / 缺失 0。</span>
+<span style="color:#0b5cad">v1.60.489 <b>外部效度：换到小市值，追高从「白干」变成「亏钱」——10 只（流通市值 27.7–105.4 亿）/ 30,000 根，四个持有期超额全为负，H3 −0.73%（聚类 t=−3.45，过 Bonferroni z=2.865）</b>：①前两池（东财后复权 10 只、新浪 10 只）<b>都偏大中盘</b>，「β≈1、α≈0」可能只是大票的性质——这是 v1.60.487 就写进报告的已知局限。②本版补第三个独立池：<b>新浪拉 20 只中小市值候选 + 腾讯快照取流通市值</b>，取市值最低的 10 只（濮耐 28 亿 / 劲嘉 48 / 海利得 51 / 蓝帆 52 / 金正大 53 / 天润 70 / 孚日 74 / 潮宏基 81 / 闰土 93 / 海普瑞 105），每只 3,000 根、2014-08→2026-12，<b>换源、换池、换市值段</b>跑同一口径。③读数反转：<b>四个持有期超额全为负</b>——H3 <b>−0.728%（聚类 t=−3.45）</b>、α <b>−0.713%（t=−2.80）</b>、β 0.898、R² 0.32；H5 −0.799%（−2.93）、H10 −0.822%（−1.86）、<b>H20 −1.172%（聚类 t=−2.13、α −1.109%、t=−2.14）</b>；月块 bootstrap H3 <b>p=0.003</b>（CI [−1.16,−0.29]）、H20 p=0.031（CI [−2.27,−0.09]）；<b>8/10 标的为负</b>。④β 只有 0.875–0.898（低于大中盘 1.023）：小票的 beta 更低，亏损不能赖大盘，是负 α。⑤判读：大中盘追高 = 付 0.3% 成本换 1 倍 beta 暴露（长期白干）；<b>小市值追高 = 每次负 α 约 −0.7%~−1.1%</b>。A 股不能做空个股，反向优势不可交易，结论落到纪律：<b>中小市值高开 1–5% 不追，宁可错过</b>。⑥落地：战法页披露容器加<b>第九段</b>（<code>wfFlHintText489</code>）；<code>wf.js</code> 的 <code>PEER.w1</code> 增登 <code>small</code> 块（10 只 / 30,000 根 / 四档读数 / verdict=negative），横幅加「小市值池反向」行并仍写不给仓位；<b><code>chan.js</code> 未改</b>。⑦规格新增 §16「外部效度：至少三个不重叠池、其中必须含小市值段；池子市值必须来自快照而不是估算」。回归：专项 <b>36/36</b>、v488 45/45、v487 47/47、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,315 / 缺失 0。</span>
+<span style="color:#0b5cad">v1.60.488 <b>持有期尺度检验：20 日那 2.54% 不是「中枢长度」，是 20 天的 β 暴露——量尺子（笔中枢中位 93 根）+ α/β 分解（β=1.023、α t=0.38）+ 重叠窗口聚类与月块 bootstrap（p=0.62）</b>：①上一版把 20 日的 +2.541% 判为「同侪漂移」。这一版追问：20 日到底等于多长，追涨买的是 α 还是 β？②<b>先量尺子</b>：真实 10 只日线笔中枢 <b>426 座、中位 93 根</b>（跨标的 78–121），段中枢中位 <b>451 根</b>，中枢覆盖 <b>91.6%</b> 的交易时间，99.3% 的中枢都 ≥20 根 → <b>20 日 = 0.22 个笔中枢 / 0.04 个段中枢，「20 日 = 一个中枢生命」不成立</b>。③<b>α/β 分解</b>（r = α + β·留一法同侪收益）：H3/H5/H10/H20 的 <b>β = 1.073 / 1.046 / 0.982 / 1.023（t = 24.36 / 19.67 / 16.12 / 16.82）</b>、<b>α = +0.114 / −0.122 / −0.133 / +0.170%（t 全 &lt; 0.6）</b>、R² = 0.51 / 0.41 / 0.32 / 0.34——<b>β≈1、α≈0</b>，持有 20 天只是把 1 倍市场漂移暴露 20 天；持有期越长 β 暴露累积越多、朴素 t 越大，α 一分不涨。④<b>分档回归</b>：H20 三档 β 几乎相同（1.008 / 1.107 / 1.012），α 却从 +0.449% 掉到 <b>−1.272%（t=−1.44）</b>——抬高门槛换不来 α。⑤<b>重叠窗口校正</b>（v483 起挂账）：H20 窗口相隔 1 天即重叠 19/20，朴素 t=5.58 是高估；<b>按标的聚类（10 簇）SE 从 0.36 升到 0.647、t=0.31</b>；<b>月块 bootstrap（155 个自然月、2,000 次重采样）95%CI [−0.66%, +1.16%]、p=0.615</b>；H5 p=0.685、H10 p=0.619；粗到 60 日块只剩 7 块（p=0.453）仅作旁证。三条口径没有一条能拒掉「超额 = 0」。⑥落地：战法页披露容器加<b>第八段</b>（<code>wfFlHintText488</code>）；<code>wf.js</code> 的 <code>PEER.w1</code> 扩登 α / β / R² / 聚类 t / bootstrap p / 中枢中位，横幅文案改为「β≈1 的市场暴露」；<code>chan.js</code> 未改。⑦结论：<b>不是「20 日更强」，是「暴露更久」——α 一分没有，仓位照旧不给</b>；规格新增 §15「判断区间尺度必须先用中枢持续时间量尺子；重叠窗口必须聚类或块重采样」。回归：专项 <b>45/45</b>、v487 47/47、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,314 / 缺失 0。</span>
+<span style="color:#0b5cad">v1.60.487 <b>同侪基准归因：20 日那 2.61% 原来是这批股票自己在涨——扣除「留一法同侪等权」基准后超额只剩 +0.20%（t=0.46），跨源 10 只含中小盘复现同样归零</b>：①上一版把 20 日 +2.608%（t=5.72）当成主区间。这一版先问一句：这 2.6% 是「选对了股票」，还是「这批股票本来就在涨」？②基准换法：含自身的等权指数有两个偏差——基准里就有被评估的股票；且 1991–2010 年只有 1–2 只有数据（东财 000001），指数被单只股票带跑。改用<b>留一法同侪等权</b>（剔除自己、只留同批兄弟、成员 ≥8 才算），扣同样 0.3% 成本。③读数：<b>H20 原始 +2.541%（t=5.58）→ 超额 +0.204%（t=0.46，n=564）</b>；H3 +0.172（0.90）、H5 −0.089（−0.38）、H10 −0.150（−0.52）——<b>四个持有期超额全在 ±0.2% 内、t 全部 &lt;1</b>。④波动率归一也是同一件事：除以触发前 20 日波动率 × √H 后仍有 <b>+24.231%σ（t=5.15）</b>，因为归一化只把尺度除掉，<b>除不掉方向上的漂移</b>。所以「归一后还显著」不能当 alpha 证据。⑤日历切 2016 也不救：前段超额 +0.131%（t=0.11，n=116）、后段 +0.222%（t=0.49，n=448）——两段都没有超额；后段 n=448 不是小样本。⑥<b>跨源复现</b>：东财接口本轮整体断连（10 只重试全部 <code>RemoteDisconnected</code>），换新浪拉到 <b>10 只 / 30,000 根 / 2014→2026</b>，且刻意选中小盘（002475 立讯、002415 海康、000725 京东方、002304 洋河、600276 恒瑞…）：H20 原始 +1.320%（t=2.37）看着还行，<b>超额 +0.346%（t=0.76）照样归零</b>；5 日连原始都不显著（+0.046%）。⑦<b>同股双口径对照</b>（10 只、3,000 根重合）：不复权比后复权每 20 日少 <b>41.9 bp</b>（≈年化 −5.0%，601012 最大 −122 bp、601398 只 −1.3 bp）——这就是「两套口径的样本不能放进同一组」的量化依据。⑧H20 超额分标的 5 正 5 负（sz002594 +2.53／sz000001 −2.82），没有统一方向。⑨落地：<code>wf.js</code> 新增 <code>PEER</code> 检验登记表（w1 = 「无超额」），页面勾 w1 时出红框横幅「同侪检验未过·不给仓位」，战法页披露容器加<b>第七段</b>（<code>wfFlHintText487</code>）；历史专项里 4 条「wf.js 未改」改成可证等价断言——<b>剥掉 PEER 表后与 v486 逐字节一致</b>。⑩结论：<b>3/5/10/20 日高开追涨都没有同侪超额，w1 只留观察，仓位永久不给</b>；规格新增 §14「任何前瞻检验必须报同侪超额，不能只报原始收益」。回归：专项 <b>47/47</b>、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,313 / 缺失 0。</span>
+<span style="color:#0b5cad">v1.60.486 <b>单一口径重构：19 个「标的」里 5 对是同一只股票被两个名字各算一遍，重复副本贡献 66% 的旧样本触发；合并后 10 只 / 968 次，再拉 20 日持有期 +2.61%（t=5.72），但按日历切 2016 年后只剩 +0.43%（t=1.28 不显著）</b>：①上一版留的坑是「旧样本 9 只复权口径未定」。这一版先做身份核验——用重叠日期的 <b>5 日收益相关</b>（复权只影响除权日，收益序列应高度一致）：cmb/sh600036 <b>0.957</b>、icbc/sh601398 <b>0.984</b>、payh/sz000001 <b>0.996</b>、pingan/sh601318 <b>0.991</b>、maotai/sh600519 <b>0.934</b>（前复权基准差，但 57.42→1465 与 35.55→9353 的累计因子 6.4 对得上，仍判同股）。<b>这 5 只是同一只股票被两个名字各算一遍</b>，复权口径不同、内容指纹抓不到，于是重复副本单独贡献 <b>277 次</b>触发——占 v485 旧样本组 417 次的 <b>66%</b>。样本独立性被破坏，t 值因此偏高。②合并后单一口径：<b>10 只 / 50,923 根 / 968 次</b>，H3 +1.005%（4.71）、H5 <b>+0.83%（3.40）</b>、H10 +0.994%（3.37）。③持有期再拉到 20 日：<b>+2.608%（t=5.72）</b>、中位 <b>+0.75%</b>、胜率 <b>53.3%</b>——三个窗口里唯一中位为正、胜率过半的。<b>「5 日是短脉冲」这个说法要改</b>：5 日只是脉冲尾巴，20 日才是主区间；而且 20 日窗口里三档几乎一样强（+2.511 / +2.636 / +2.824），<b>「高开越大越不该追」只在 5 日内成立</b>。④多重比较 m=12（z=2.865）过 5 项：H3/H5/H10/H20 的 1–2% 档 + H20 的 2–3% 档；仍未过 7 项。⑤<b>真正的问题在时间</b>：按自然年切块（每块 ≥200 根、≥5 次触发），10 只里 <b>9 只整段符号翻转（90%）</b>、1–2% 档 5 只翻号（50%）。⑥时间外换切法：上一版按<b>根数</b>切 60/40 得「后 40% 更强（+1.058%，t=2.93）」，这一版按<b>日历</b>切 2016 年——2016 年前 <b>+1.102%（t=3.07）</b>、2016 年后 <b>+0.428%（t=1.28 不显著）</b>。按根数切会把不同标的的不同年代拼进同一段，那个「更强」是切法假象。⑦结论降级：从 v485 的「1–2% 高开值得单独跟踪」降为 <b>「历史上存在、2016 年后不再显著，仓位照旧不给」</b>。⑧页面：战法页披露容器加<b>第六段</b>（<code>wfFlHintText486</code>），前五段原样保留，改口写在新段。⑨未动：<code>chan.js</code> 仍 <code>A58A384F9848</code>、<code>wf.js</code> 仍 <code>F0BB0A532A33</code>，触发/入场/出场/成本口径一字未改。⑩回归：专项 <b>45/45</b>、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+<span style="color:#0b5cad">v1.60.485 <b>把 9 只只有 1,023 根的标的拉到 2,000 根以上重跑，结论改口：不是全盘作废，是「1–2% 档站得住」</b>：①上一版判死的依据是「每标的只留一段、持有期只测 5 日、没做多重比较」。这一版按规格 v1.3 §12 把三条限制一次补掉：<b>扩样</b>（东财 <code>push2his</code> 后复权全历史，19 只 A 股个股 / <b>72,523 根</b>，而上一版是 25 标的 / 42,072 根）、<b>多重比较</b>（9 次比较做 Bonferroni，单次阈值从 1.96 抬到 <b>2.773</b>）、<b>时间外样本</b>（前 60% / 后 40% 分开跑）。②扩样读数：触发 <b>1,385 次</b>，H3 c1 <b>+0.881%（t=4.85）</b>、H5 <b>+0.665%（t=3.16）</b>、H10 +0.798%（t=3.02）——H5 首次过 1.96；中位仍为负（−0.18%）、胜率 48.2%，说明还是靠右尾。③口径分组（这是本版最要紧的一步）：10 只新抓的东财后复权（同一口径、≥2,000 根）n=968，H3 <b>+1.005%（t=4.71）</b>、H5 <b>+0.825%（t=3.40）</b>；9 只旧样本 n=417，H5 只有 <b>+0.293%（t=0.71）</b>。<b>显著性全部来自同一口径那一组</b>，混用会把口径差当成信号，所以两组分开记账、不合并下结论。另做跨源核验：601398 的旧样本与新数据在 2,399 个重合日里「开/前收」比例只有 32.3% 相同 → 两套复权口径确实不同，报告里显式声明。④分档方向反转：H5 的 <b>1–2% 档 n=747 +0.907%（t=3.15）</b> 最强，2–3% 只有 +0.48%、3–5% 只有 +0.28% ——上一版的「2–3% 唯一有形状」被彻底推翻，<b>「高开越大越不该追」反而更硬</b>。⑤多重比较：9 项里只有 <b>H3-1-2（t=4.35）</b> 与 <b>H5-1-2（t=3.15）</b> 活下来，其余 7 项全掉线——这是这条公式层第一次通过校正，够格单列跟踪。⑥时间外：前 60% n=913 <b>+0.799%（t=3.92）</b>、后 40% n=469 <b>+1.058%（t=2.93）</b>，两段都显著且后段更强，不是「早年有效、近年失效」的衰减型信号。⑦但稳定性变差：按 1,000 根切块，18 只可判定里 <b>9 只符号翻转（50%）</b>，比上一版 22.2% 更差并越过规格 30% 门槛——<b>显著 ≠ 稳定</b>，这正是仍不给仓位的原因。⑧页面：战法页披露容器加<b>第五段</b>（<code>wfFlHintText485</code>），前四段原样保留，改口写在新段里；<code>chan.js</code> 仍 <code>A58A384F9848</code>、<code>wf.js</code> 仍 <code>F0BB0A532A33</code>，触发/入场/出场/成本口径一个字没动。⑨回归：专项 <b>43/43</b>、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+<span style="color:#0b5cad">v1.60.484 <b>按资产类别拆开复核：剔掉 4 个指数与 2 个境外标的，A 股个股只剩 617 次、c1 +0.48%（t=1.38），2–3% 档从 +0.63% 掉到 +0.39%——上一版「唯一有形状」作废</b>：①第 10 节自己留了三项限制：样本混着指数美股、每标的只留最长一份、持有期只测 5 日。这一版按规格 v1.2 §11 把三条一次做完，仍然是<b>先写规则再跑数</b>。②分层：A 股个股 19 个标的 617 次（c1 +0.479%、中位 −0.30%、胜率 46.8%、t=1.38）；A 股指数 4 个只有 27 次却 +3.557%（不可直接买，不进结论）；境外 2 个 15 次 −1.118%。三类相加 617+27+15=659，与上一版次数完全对齐，没漏样本。③分档塌平：A 股个股 2–3% 档 <b>n=144、+0.388%、t=0.42</b>，3–5% 档 +0.304%、t=0.50——两者只差 0.08 个点，<b>「唯一有形状」正式作废</b>；上一版 +0.63% 里有一部分是指数和美股贡献的。④多窗口：每标的按 1,000 根不重叠切块（从末尾往前切，保证含最新行情），10 个可切块标的里 bjev 与 bjlg 给出完全相同的 (n, 均值) ——按指纹判为<b>同一条行情被算了两遍</b>，只留一份，剩 9 个标的；其中 bjev、cmb 两块符号翻转，<b>不稳定 22.2%</b>（贴规则 30% 线内侧）。⑤持有期：3 / 5 / 10 日 c1 分别 <b>+0.726%（t=2.30）／+0.479%（t=1.38）／+0.332%（t=0.78）</b>，单调递减 → 高开是短脉冲、持仓越久越被吃掉；但 3 日是三个里挑出来的，多重比较要打折，不当稳定优势。⑥页面：战法页披露容器加<b>第四段</b>（<code>wfFlHintText484</code>），扫描结果头同一函数；前三段原样保留，作废声明写在新段里，不回头改旧文。⑦未动：<code>chan.js</code> 仍 <code>A58A384F9848</code>、<code>wf.js</code> 仍 <code>F0BB0A532A33</code>，触发/入场/出场/成本口径一个字没动。⑧回归：专项 <b>37/37</b>、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+<span style="color:#0b5cad">v1.60.483 <b>按标的去重复核：上版的 62 份日线里混着 11 份构造样本、同标的多区间重复计数；剔净后 25 个标的 / 659 次，c1 净 +0.57%、2–3% 档从 +1.14% 下修到 +0.63%</b>：①起因是自己上一版报告的限制项——「62 份样本集中在少数标的，t 值应打折看」。这一版就把这件事做到底：先写规格 v1.1 §9 把判定规则定死（剔构造样本、同标的只留根数最多的一份、并列取不含 <code>pair_</code> 的），<b>再</b>跑数，不是先看数字再找口径。②分层：62 份日线 → 剔 11 份 <code>synth_*</code>／演示样本 → 51 份真实 → 按标的去重 <b>25 个标的 / 42,072 根</b>；触发 <b>659 次</b>、尾部不足 0。③读数：c0 +0.869%（t=2.54）、<b>c1 净 +0.569%</b>（中位 −0.263%、胜率 47.3%、<b>t=1.66 仍未达显著</b>）、c2 +0.269%（t=0.79）。④分桶（c1）：1–2% n=351 +0.80%；<b>2–3% n=155 +0.633%</b>；3–5% n=153 <b>−0.026%</b>。与首轮对比最值得记的是<b>幅度要下修</b>：2–3% 档从 +1.135%（n=236）降到 +0.633%（n=155），方向没翻、但「+1.14%」这个数是被构造样本和重复区间撑起来的；3–5% 从 −0.215% 抬到 −0.026%，仍是「高开越大越不该追」。⑤判定规则执行：n=155 ≥ 100 且方向未变 → 保留「唯一有形状」的说法，<b>但页面上的数字必须改</b>，并同时保留 +1.14% 作对照，不偷换。⑥页面：战法页披露容器加<b>第三段</b>（<code>wfFlHintText483</code>），扫描结果头同样带这一段（同一函数）；前两段原样不动。⑦未动：<code>chan.js</code> 仍 <code>A58A384F9848</code>、<code>wf.js</code> 仍 <code>F0BB0A532A33</code>（26 个战法条件一行未改）、触发/入场/出场/成本口径一个字没动——这一版只改「哪些样本算数」。⑧回归：专项 <b>28/28</b>、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+<span style="color:#0b5cad">v1.60.482 <b>公式层前瞻检验：先写规格再跑数，62 份日线 1,047 次，扣 0.3% 成本净 +0.43%、中位 −0.51%、胜率 45.1%（t=1.61 未达显著）</b>：①上一版承诺过「不先出数字后找口径」，这一版就按这个顺序做——先把 <code>docs/specs/公式层前瞻检验规格_v1.md</code> 写死：样本（日线 62 份 / 69,733 根）、触发（高开 <code>o/pc-1 ∈ [1%,5%]</code> ＋ 量比 <code>v / 前 5 日均量 ≥ 1.5</code>，分母<b>不含当日</b>）、入场（<b>次日开盘</b>，不用触发日收盘）、出场（<b>5 日后开盘</b>）、成本三档（0 / 0.30% / 0.60%）、尾部不足单独计数。规格写完之后才跑数，读数回填进规格第 8 节，不是事后解释。②读数：1,049 次触发、2 次尾部不足丢弃、<b>1,047 有效</b>；零成本 +0.729%（t=2.73）、<b>扣 0.30% 成本净 +0.429%</b>（t=1.61，区间 [−0.094, 0.952] 跨 0，<b>未达显著</b>）、双倍成本 +0.129%。中位与胜率更能说明形状：c1 中位 <b>−0.508%</b>、胜率 <b>45.1%</b>——<b>典型的一笔是亏的</b>，均值靠右尾拉动。③分桶：高开 1–2% → n=550、+0.431%、胜率 41.5%；<b>2–3% → n=236、+1.135%、51.3%</b>（唯一有形状的一档，但未做显著性检验，只当线索）；<b>3–5% → n=261、−0.215%</b>，高开越大越不该追。④结论与处置：公式层<b>不足以支撑仓位</b>，够格做量级参考；页面只在战法页披露容器的<b>第二段</b>出现，并且三个限定写死同框——<b>近似条件</b>、<b>不是本页 26 个战法中的任何一个</b>、<b>只作量级参考</b>；扫描结果头同样带这一段（同一个函数，不重写一份）。⑤与缠论日线口径的关系写在同一张图上：364 笔 · +4.31%／75.0% 与 1,047 次 · +0.43%／45.1% <b>不同源</b>，不相加、不互相替代。⑥未动：<code>chan.js</code> 仍 <code>A58A384F9848</code>；<code>wf.js</code> 指纹 <code>F0BB0A532A33</code> 未改，26 个战法条件一行未动。⑦回归：专项 <b>26/26</b>（首跑 24/25，错在一条正则把两段文本串起来判，改成按段落切分断言）、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+        <span style="color:#0b5cad">v1.60.481 <b>段中枢确认字段核账：365 座按原因拆开（笔在走 44 / 线段未封口 69 / 只卡线段 25），三条判据各自 A/B 买点都是 57</b>：①先纠错：上一版我说「<code>pivots_seg</code> 没接确认字段」，这不准确——引擎里 v433 就有 <code>confirmed</code>/<code>tail_live</code>、v466 就有 <code>seg_confirmed</code>；<b>真正缺的是报告投影</b>：<code>buildAnalysis</code> 的 <code>pivots_seg</code> 一个字段都没带 <code>seg_confirmed</code>，外部拿 pack 复算「18.9% 是哪 69 座」时只能看到笔口径的 44 座，那 25 座「笔已走完但线段未封口」凭空消失。②补什么：投影加 <code>seg_confirmed</code>（缺失给 <code>null</code>，不给 <code>true</code>），<code>pivots_seg_stat</code> 拆成 <code>unc_pen</code> / <code>unc_seg</code> / <code>unc_seg_only</code>，<code>unc</code> 语义不变（仍是三者或关系）。③真实读数（130 份 CSV 零跳过）：段中枢 <b>365</b> 座；按笔未确认 <b>44</b>、按线段未封口 <b>69</b>（18.9%）、只卡线段 <b>25</b>；分级 日线 129（28/33）、30 分钟 73（9/22）、5 分钟 163（7/14）。④三条判据各自 A/B（26 根）：全量 57 / 只按笔确认 57 / 只按线段封口 57 / 两者同时 57，<b>0/130 份有差异</b>——结论与 v477 一致，尾座未封口的中枢造不出「中枢走完后的回抽」，所以<b>不动默认、不加开关</b>。⑤页面：提示行把两种判据分开写，并在有最近一次分析时追加「本次结果：N 座里未确认 M（笔还在走 X、线段未封口 Y，其中只卡后者 Z）」，全样本数与本次数不混用。⑥验证：专项 <b>33/33</b>（首跑 22/27，四处是我断言写错：样本路径写成 <code>_live</code> 实际在 <code>fixtures</code>、<code>parseKline</code> 的 period 与级别不匹配、报告里段中枢在 <code>engine.pivots_seg</code> 不在顶层、以及这条投影真缺字段——最后一项是产品缺陷，被测试逮住）。⑦未动：判据一行未改，<code>chan.js</code> 仍 <code>A58A384F9848</code>。⑧回归：v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+        <span style="color:#0b5cad">v1.60.480 <b>战法页把「这行命中是谁的口径」写清楚：公式层不借缠论日线的数字，结构初判才挂得上 <code>364 笔 · +4.31%</code></b>：①问题：战法页命中行是公式堆出来的（高开 1–5%、量比、均线、形态计数），与缠论买卖点<b>不是同一套判据</b>；同一行旁边却又摆着「结构初判」——那才是缠论日线口径。两件事挤在一行，读者很容易把公式命中当成「有 4.31% 净边际的买点」。②做法：只加归属披露，不动任何判据。控件区灰字下方新增 <code>wfLvHint480</code> 行，由 <code>wfLvHintText480()</code> 生成：命中＝<b>公式层</b>、<b>历史期望未实测</b>、<b>不借任何级别的数字替它说话</b>；同行「结构初判」＝缠论日线口径，对应 130 份真实样本 <b>364 笔 · 扣成本净 4.31%／胜率 75.0%</b>（零成本 4.73% → 双倍滑点 4.15%），两者不同向时<b>以初判为准</b>。③为什么不做「公式层期望」：要给它一个数字，得先把量比分母、高开基准、复权方式全部对齐再做前瞻检验；没做之前贴任何数字，都是拿别人的口径给自己背书。所以本版<b>如实写「未实测」</b>，而不是借一个好看的数。④结果头也带同一行：扫描结果会被截图转发，只在控件区写一次不够；两处调用同一个函数，不会出现两种说法。⑤样本覆盖（真实 CSV 清点）：日线样本 <b>70</b> 份，其中 <b>51</b> 份 ≥320 根（跑得动本页扫描）、<b>46</b> 份 ≥520 根（跑得动 w12 月线 CCI），根数中位 <b>1,023</b>——这解释了为什么有的标的扫出来只有「数据不足」。⑥未动：公式条件一行未改、26 个战法未改、排序/命中上限/近似判定未改、<code>chan.js</code> 仍是 <code>A58A384F9848</code>。⑦回归：专项 <b>18/18</b>（首跑 16/18，两处断言写错：用 <code>textContent</code> 去比带 <code>&lt;b&gt;</code> 的字符串、以及拿文件里更早出现的同名片段做顺序判据）、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+        <span style="color:#0b5cad">v1.60.479 <b>股评页终于写上「这些价位是哪个级别的、那个级别历史上值多少」</b>：①问题：v470/v471 把 130 份样本量出来的级别期望挂到了买卖点卡与选股分榜，股评页却是一块空白——它给出的买区/止损/止盈/持仓周期看起来和「分析」页一样权威，但读者不知道这些价位全部建立在<b>日线</b>笔与中枢上，更不知道同一套价位在 5 分钟语境里历史净边际只有 0.24%。②做法：股评结果对象新增 <code>levelExpectancy</code>（生成时取 <code>levelExpectancy470("日线")</code>），「市场温度」卡的时间行下新增一行披露：本页买卖价位全部取自日线结构、对应历史期望 <b>364 笔 · 扣成本净 +4.31%／胜率 75.0%</b>（零成本 4.73% → 双倍滑点 4.15%）、并写明「换到分钟级看同一套价位，历史边际差一个数量级」。③三态都不糊：存档里没有该字段时回退现算；<code>n=null</code>（样本不足）写「不做期望披露（不拿别的级别数字顶替）」；连期望表都缺时写「暂不披露」，不白屏、不硬凑。④为什么只披露不改：股评的评分/门槛/漏斗/买卖价位一处未动（<code>gp.js</code> 指纹 <code>866DC436D4AB</code> 与上一版一致），<code>chan.js</code> 仍是 <code>A58A384F9848</code>；本版只加一行文字与一个结果字段。⑤验证口径：期望表数字直接核对 v468/v470 的真实读数（日线 364/+4.31%/75.0%、30 分钟 158/+0.61%、5 分钟 147/+0.24%、周线样本不足）；渲染走「恢复上次股评」这条用户同样会走到的路径实拍。本机 headless 打开 file:// 时板块接口不可达（实测「板块接口无返回（网络不可达）」），所以没有完整联网股评的运行截图——这点如实写在报告里，不冒充。⑥回归：专项 21/21（首跑即全过）、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+        <span style="color:#0b5cad">v1.60.478 <b>笔延续检查的 A/B 做完了，结论是「不用重划」——14,998 笔里交替断裂 0、终点不在自身极值的只 1 笔，且能由包含处理解释</b>：①这一步是遗留项里风险最高的一条：重划笔会改掉全部历史笔数、段、中枢、买卖点，所以先只校验不改。②校验口径三条：相邻笔方向是否严格交替（同向相邻＝笔划分真断裂）；每笔终点是否就是自身区间极值（<code>up</code> 笔 <code>end_price == high</code>、<code>down</code> 笔 <code>== low</code>，不等即「笔没延续到自己的极值」）；这些不等里有多少能被「原始 K 线极值被包含处理吸收」解释（<code>bar_extreme_conflict</code> / <code>follow_overrun</code>）。③真实读数（130 份 CSV、零跳过）：<b>14,998 笔</b>，交替断裂 <b>0</b>；终点非自身极值 <b>1 笔</b>（日线 5,097 笔里那 1 笔），可解释 <b>1</b>、无法解释 <b>0</b>；后续越界 <code>follow_overrun</code> <b>0</b>。分级：日线 5,097、5 分钟 7,243、30 分钟 2,658。④结论：笔划分本身已自洽，v465 留下的「要不要重划」这个坑<b>没有事实依据</b>，按证据关闭，不重划、不改任何历史数字。⑤落地：报告 <code>engine.pen_follow_stat {pens, alt_break, nonext, nonext_unexplained, overrun}</code> 随包交出，外部审阅不必重跑 <code>analyze</code> 就能核对这三条；选股页在段中枢提示下新增一行灰字披露（写清 14,998／断裂 0／唯一例外可解释）；为便于审计，把只读的报告构造器挂到 <code>window.__buildAnalysis</code>（不改任何状态）。⑥未动：<code>chan.js</code> 一个字没改（<code>A58A384F9848</code>），默认口径逐位不变（同样本连算两次笔序列逐位一致）。⑦回归：专项 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态缺失 0。</span>
+        <span style="color:#0b5cad">v1.60.477 <b>段中枢补确认判据：先量后改，量出「差异为 0」就不改默认</b>：①遗留问题：v471 只给笔中枢接了确认制，段口径（<code>pivots_seg</code>，原文「本级别中枢 = 线段构成」）一直照单全收——末笔未走完、段未收口的尾座也被当证据。②先量：130 份真实 CSV 共 <b>365 座段中枢</b>，其中 <b>69 座未确认（18.9%）</b>；把「只认已确认」与「全量计入」两套 pivots 分别喂给 niuniuCore，买点 <b>26 根 57→57、60 根 115→115</b>，<b>0 / 130 份</b>有差异。③为什么差异是 0：买点要求中枢走完之后的回抽（三买「不回中枢」、二买「不破前低」都要中枢区间已定），尾座未确认中枢本来参与不进来——也就是说，段口径的确认制在结构上已经隐含成立，只是没人写出来、也没开关。④做法：<code>chanPivotsForKind</code> 支持「只认已确认」（<code>confirmed===false 或 tail_live 或 seg_confirmed===false</code> 一律剔除），做成 <b>默认关</b>的开关（选股页「段中枢只认已确认」），关着时逐位不变；被全部剔掉时如实返回空，不偷偷回退全量。⑤披露：分析报告新增 <code>pivots_seg_stat {n, unc}</code>，下游复算不必猜口径；选股页提示行写明 365/69/18.9% 与 0/130 的实测。⑥结论：<b>不改默认</b>。这条的价值不是改判据，而是把「隐含成立的口径」变成可查、可切、可复算。⑦回归：专项 16/16、v476 17/17、v475 20/20、v474 17/17、v473 13/13、v470 17/17、v469 21/21、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v462 405/405、golden 5/5。</span>
+        <span style="color:#0b5cad">v1.60.476 <b>外检记账接版本链：每版留一次逐笔指纹，判据动没动一眼看出来</b>：①v475 的账本解决「只算新样本」，但没解决「这一版的数和上一版是同一批命中吗」——账本自己不会说话。②做法：每版发布时把「逐笔指纹」（3,876 笔按 文件|档|日期|下标|年龄|收益 排序后 sha256）追加进账本 <code>meta.chain</code>，并打包成 <code>assets/wfchain476.js</code>：<b>v1.60.474 344CF665（首建）→ v1.60.475 344CF665（未变）→ v1.60.476 344CF665（沿用）</b>。③为什么这条链有用：链上相邻两格只要不同，就说明中间那版改过买点判据或样本集合，不用靠人记「我上次有没有动 ageCap」。④界面：选股页在「外检记账」行下多一条指纹链（灰字）；更多页新增「外检记账 · 版本链」卡，列出 版本／versionCode／指纹前 12 位／命中笔数／状态／说明，下面直接写「链上 3 版指纹完全一致：这几版没有动过买点判据与命中集合」，并给出核对命令。⑤链尾校验：页面把链尾与当前账本比对，不一致就红字「链尾与当前账本不一致」，不静默。⑥判据未动：年龄上限仍默认 26 根，默认口径逐位不变。⑦回归：专项 17/17、v475 20/20、v474 17/17、v473 13/13、v472 13/13、v470 17/17、v469 21/21、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v462 405/405、golden 5/5。</span>
+        <span style="color:#0b5cad">v1.60.475 <b>外检记账：把滚动 walk-forward 的每一笔都落成账本，下次只算新增样本</b>：①此前的问题：v474 的 1,100／1,287／1,489 笔是一次性脚本算出来的，每改一版就得全量重跑 60 秒，而且没人能确认两次跑的是不是同一批命中。②做法：<code>tools/_v475_wfledger.js</code> 按「文件名 + 内容 md5」记账，每条样本记它的级别、步长、三档上限各自的「日期／当根下标／年龄／20 根收益／买点类型／时间三分位」；下次运行只重算新增或内容变过的样本，复用条目直接参与聚合。③证据：首跑 109 份全新、0 复用；再跑 <b>109 份复用、0 新算</b>；再用 <code>--nocache</code> 全量重算一次，三者的逐笔指纹（3,876 笔按 key 排序后 sha256）都是 <b>344CF66559EE5CF3</b> —— 复用没有把数字改掉。④产物：聚合快照打包进 <code>assets/wfledger475.js</code>，选股页与分榜头行各多一行灰字披露「自 v1.60.474 起第 2 版、109 份／2,878 切点／3,876 笔、复用 109 份、新算 0 份、26 根 +2.92%、指纹前缀」。⑤判据未动：年龄上限仍默认 26，默认口径逐位不变；本版只加记账与披露。⑥回归：专项 20/20、v474 17/17、v473 13/13、v472 13/13、v470 17/17、v469 21/21、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v462 405/405、golden 5/5。</span>
+        <span style="color:#0b5cad">v1.60.474 <b>不再拿终局数据看老命中：做了一次真正的滚动 walk-forward，并把结论做成默认关闭的开关</b>：①为什么重做：v473 的 A/B 是在数据末端一次性统计「命中之后 20 根已经走完」的收益，笔、中枢都用了后面的行情，等价偷看未来，才会得出「27–39 根为负、41–59 根为正」这种自相矛盾的数。②新做法 <code>ageCapWalkForward474</code>：从第 200 根起、每份最多 30 个切点，把 K 线切成 <code>kl[0..t]</code>，<b>只用这 t 根</b>重算笔与中枢再找买点，命中按「日期+价格」去重只记一次，收益按命中当根 → 20 根后算（这段在 t 之后，时序干净）。③读数（109 份可用、2,878 个切点）：上限 <b>26 根 1,100 条 +2.92%／62.6%</b>；40 根 1,287 条 +3.08%／63.9%；<b>60 根 1,489 条 +3.15%／64.7%</b>；增量 27–40 根 <b>187 条 +4.01%／71.1%</b>、41–60 根 <b>202 条 +3.59%／69.8%</b>。④结论与落法：两段增量都为正，比 v473 的终局统计干净得多，但「老命中」在切点粒度下仍有幸存者偏差，样本也远小于日线级别期望的 364 笔，所以<b>不改默认判据</b>——买点年龄上限默认仍 26 根；选股页加「放宽到 60 根（默认关）」勾选，勾上自动把窗口抬到 60 并写明数字与偏差提醒。⑤回归：专项 12/12、v473 13/13、v472 13/13、v470 17/17、v469 21/21、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v462 405/405、golden 5/5。</span>
+        <span style="color:#0b5cad">v1.60.473 <b>把「窗口上限」的真因找出来了，并且推翻了自己上一版的解释</b>：v472 说 40 / 60 根没有增量是因为「扫描只回溯最近 26 笔」，本轮把扫描笔数 <code>scanPens</code> 放到 120 笔实测——<b>命中一条都没变</b>，说明解释错了。真因是买点形态的年龄门：<code>age <= Math.min(26, Math.max(win,10))</code>，只看 <b>26 根内</b>的笔端点。①引擎：把扫描笔数（<code>opts.scanPens</code>）与年龄上限（<code>opts.ageCap</code>）都开成可传参，默认仍 26 / 26，<b>逐位不变</b>（专项用同一份样本比对默认与显式 26/26 的六类 hist 计数，完全一致）。②界面：窗口上限从 60 收到 <b>26</b>，预设片改成 <b>20 / 26</b>，超过 26 直接写「买点形态只认 26 根内的笔端点，实测 40 / 60 根与 26 根命中完全相同」——不再给一个点了没用的 40 片。③放宽的实测（130 份、123 份可用、窗口 60 根隔离变量）：上限 26/40/60 条买点 <b>52 / 68 / 109</b>；27–39 根的 16 条增量其后 20 根 <b>−0.23%</b>／胜率 43.8%（负数）；41–59 根的 41 条增量 +2.15%／70.7%（20 根）、+3.57%／73.2%（40 根）。两段互相矛盾、样本又小，<b>所以默认不放宽</b>，只留参数给后续更大样本的 walk-forward。④回归：专项 12/12、v472 13/13、v470 17/17、v469 21/21、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v462 405/405、golden 5/5。</span>
+        <span style="color:#0b5cad">v1.60.472 <b>回看窗口一键 20 / 40 根，并把「窗口上限」讲清楚</b>：这个数字框以前得手打，且改完分榜不变，看着像「改了没用」——实际要重扫。①一键片：窗口下加「20 / 40」两片，点了立刻写入并按周期记住（<code>bpWin:日线</code>）；②头行写出「本次分榜按 <b>N</b> 根回看算出」，若当前输入已改成别的档，紧跟一句橙字「当前输入已改成 X 根，未重扫」，另有独立提示条说明分榜还是旧档结果——<b>绝不偷偷重扫</b>（重扫要额度、要时间）。③上限实测：130 份真实 CSV（123 份可用）各跑 20/40/60 三档，买点命中 <b>41 → 52 → 52</b>；40 根多出的 11 条全部是 21–26 根前的老信号，其后 20 根 +4.54%、胜率 54.5%；60 根与 40 根<b>完全相同</b>。（<b>v1.60.473 更正</b>：当时写成「扫描只回溯 26 笔」是错的——实测把扫描笔数放到 120 笔，命中一条不变；真因是买点形态只看 <b>26 根内的笔端点</b>。）所以只给 20/40 两片，超过 40 时界面直接写「不会再有增量」。④不改判据、不改排序、不改筛选。回归：专项 12/12、v471 11/11、v470 17/17、v469 21/21、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v464 21/21、v463 7/7、v462 405/405、golden 5/5。</span>
+        <span style="color:#0b5cad">v1.60.471 <b>把级别期望从「买卖点卡」扩到「选股分榜」：v470 只在单只票的仓位旁写了期望，选股页仍是一屏几十只、不同周期混在同一套说法里——5 分钟选出来的买点和日线选出来的看起来一模一样</b>：①做法：<code>bpBoardsHtml</code> 头行下方新增一行「本周期历史期望（130 份真实样本）」，按当前周期调 <code>levelExpectancy470</code>：日线 <b>364 笔 +4.31%／75.0%</b>、30 分钟 <b>158 笔 +0.61%／58.2%</b>、5 分钟 <b>147 笔 +0.24%／55.8%</b>（零成本 0.50% → 双倍滑点 0.04%）。②颜色即结论：日线蓝字、分钟级红字；周线/月线/60 分钟样本不足时如实写「样本不足，不做期望披露」，<b>不拿日线的数字去顶别的级别</b>。③只加一行文字：不参与排序、不参与筛选、不改分榜结构（专项核对了四个分榜、四个筛选片、<code>__bpPeriod</code> 与头行计数均未被影响）。④回归：专项 11/11（三档读数、分钟级红字、周线不给数字、结构未变）、v470 17/17、v469 21/21、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v464 21/21、v463 7/7、v462 405/405、golden 5/5。</span>
+        <span style="color:#0b5cad">v1.60.470 <b>把 v469 量出来的「级别期望」变成买卖点旁的护栏：此前卡片对日线和 5 分钟是同一套说法，用户看 5 分钟图会以为和日线一样有意义</b>：①数据（130 份真实 CSV，同口径前瞻检验）：日线 <b>364 笔 +4.31%／75.0%</b>（零成本 4.73% → 双倍滑点 4.15%）、30 分钟 <b>158 笔 +0.61%／58.2%</b>（0.87% → 0.41%）、5 分钟 <b>147 笔 +0.24%／55.8%</b>（0.50% → 0.04%）。②做法：新增 <code>LEVEL_EXPECT470</code> 与 <code>levelExpectancy470(levelName)</code>，挂到 <code>analyze</code> 的 <code>level_expectancy</code> 与 <code>position_plan.level_expectancy</code>；<b>只披露、不改档位</b>——专项逐份核对活买点类型与档位与 v467 记录一致（三买 53–60% 等未动）。③护栏：买卖点卡「建仓仓位」块新增一行「本级别历史期望（130 份真实样本…）」，分钟级用红字并写明「边际被滑点吃掉，只当结构练习、不当盈利来源」；周线/月线/60 分钟样本不足，<b>如实写「样本不足，不做期望披露」，不拿日线的数字去顶别的级别</b>。④回归：专项 17/17（含三档笔数与均值、caution 只给分钟级、周线不给数字、仓位档位未变、卡片实际渲染出该行）、v469 21/21、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v464 21/21、v463 7/7、v462 405/405、golden 5/5。</span>
+        <span style="color:#0b5cad">v1.60.469 <b>两件只测不改的事：①把「5 分钟档不赚」拆开——零成本 +0.50%、双倍滑点 +0.04%，分钟级不是没边际，是边际只有 0.5% 上下、被滑点吃干净；②把「段口径更准」验到底——前段两档<b>157 笔逐笔相同</b>，差异 100% 落在后段，说明它只改「末段枢算不算定形」，不是更准的判据，而是对最近这一段更保守</b>：①成本四档（同一批对，只换成本）：130 份合计 零成本 <b>+2.89%／71.8%</b> → 仅手续费 <b>+2.83%／70.7%</b> → 手续费+滑点 <b>+2.54%／66.8%</b> → 双倍滑点 <b>+2.36%／64.1%</b>；分级别零成本→双倍滑点：日线 <b>4.73%→4.15%</b>、30 分钟 <b>0.87%→0.41%</b>、5 分钟 <b>0.50%→0.04%</b>。②前后段对照（按每份数据中线切）：全量前段出厂档与段口径都是 <b>157</b> 笔、<b>+3.67%／75.2%</b>，且 30 份有前段成交的样本里<b>逐笔完全相同（0 份不同）</b>；后段出厂 512 笔 +2.20%／63.6%、段口径 421 笔 +2.41%／64.8%。③结论：段口径只作用于链的末位枢，「随时间检验」对它天然不成立，因此 v468 那条 z=0.64 的差异全部来自尾部——继续留实验档，转默认只能靠滚动跟踪而不是时间外切分。④做法：新增 <code>costSensitivity469</code>（四档成本，复用同一分析结果，不重算结构）与 <code>caliberOutOfSample469</code>（按数据中线切前后段，<code>finally</code> 按原值还原三个 window 开关）；<code>divergenceForwardTest</code> 增加可选 <code>withTrades</code> 逐笔输出（带 <code>scope</code> 标记，供分段统计）。⑤卡面：背驰卡新增两行（成本敏感性、前后段对照），只披露、不改判据。⑥回归：专项 21/21（含「四档成本逐档递降」「前段两档逐笔相同 30 份 / 不同 0 份」「669 = 157 + 512 拆分自洽」「窗口开关无泄漏」）、v468 23/23、v467 17/17、v466 17/17、v465 12/12、v464 21/21、v463 7/7、v462 405/405、golden 5/5、静态候选 1,280 缺失 0；<code>engine_hash</code> <code>3F342AECF7C8 → 5C1FAD6BE3E3</code>。</span>
+        <span style="color:#0b5cad">v1.60.468 <b>三档实验口径终于有了「收益」而不是只有「计数」：同一份样本，把四档口径各自识别的趋势背驰分别拿去做真实成交口径的前瞻检验——出厂档 669 笔 +2.54%／66.8%，段口径 578 笔 +2.75%／68.5%，胜率差 1.7 个点但标准误 2.7 个点（z=0.64），<b>更严换来的好是噪声级的，不够动默认</b>；顺手挖出一个更要紧的读数：日线档 +4.31%、5 分钟档只有 +0.24%</b>：①问题：v461「中枢确认制」、v466「段口径确认」都只报了「趋势对 168,602 → 170,490」，那是判据收紧后的<b>计数</b>，回答不了「收紧之后那些对赚不赚」。②做法：新增 <code>divergenceForwardByCaliber468</code>，对四档口径各跑一次 <code>analyze</code> + 同一个 <code>divergenceForwardTest</code>（下一根开盘入场、止损 5%、目标 2R、最多持 10 根、T+1、跳空按开盘、双边手续费 0.03% + 滑点 0.1%），成交规则完全一致，只有「哪些对算趋势背驰」不同；函数跑完把 <code>window.__chainDone/__chainConf/__chainSegConf</code> 原样还原，不改当前口径、不改任何默认。③真实数据（130 份 CSV，124 份有可检验对、6 份样本不足）：出厂 <b>669</b> 笔 净 <b>+2.54%</b>／胜率 <b>66.8%</b>；已确认 <b>615</b> 笔 +2.63%／67.8%；段口径 <b>578</b> 笔 +2.75%／68.5%；已走完+已确认 <b>450</b> 笔 +2.46%／67.8%。④显著性：胜率差 1.69 个百分点、合并标准误 2.66 个百分点、z=0.64（小于 1.96），不显著；逐份看 5 份段口径更好、5 份更差，其余持平——<b>更严 ≠ 更赚，段口径继续留实验档、不转默认</b>。⑤级别分层（新发现）：日线 364 笔 +4.31%／75.0%，30 分钟 158 笔 +0.61%／58.2%，5 分钟 147 笔 <b>+0.24%</b>／55.8%——分钟级趋势背驰扣掉手续费与滑点后基本不赚，这条写进卡面，供「分钟级要不要再细分」这类待办先有个量的参照。⑥界面：背驰卡新增一行「四档口径前瞻对照」（本样本各档笔数/净收益/胜率 + 净差胜率差 + 130 份合计 + 显著性），渲染时多跑 3 次 <code>analyze</code>（实测 130 份平均 0.056 秒/次，单样本约 0.2 秒）。⑦回归：专项 18/18（含「四档窗口变量原样还原」「出厂档 669/段口径 578 与全量复算一致」「不改当前口径下的趋势对数」）、v467 17/17、v466 17/17、v465 12/12、v464 21/21、v463 7/7、v462 405/405、golden 5/5、静态候选 1,278 缺失 0；<code>engine_hash</code> <code>3089D0304B22 → 3F342AECF7C8</code>。</span>
+        <span style="color:#0b5cad">v1.60.467 <b>两件事一起收：①口径实验卡加了三个「一键组合」；②把挂了三十多版的「重合仓位按三买档 70–80%」这句话撤了——因为实测 130 份真实样本里，二买与三买<b>一次都没重合过</b>（同日 age 差≤1 的配对 0 例），那条提档规则从来没被数据触发过，写着它等于承诺一条不存在的路径</b>：①问题：买卖点卡与买卖组 note 一直写「重合＝按三买处理（三买档 70–80%）」，而 <code>positionPlanOf</code> 从不动这个档——注释与代码在说两件事。②实测：130 份（127 有效 + 7 fixture）里 <code>buy.overlap.list</code> / <code>sell.overlap.list</code> 全为空，重合事件 <b>0</b> 例，含活买点的样本只有 3 份且都不重合。③做法：<b>不加提档规则</b>——那会是一条从未被真实数据检验过的分支，加进去只能靠构造样本自证。改为把口径写明：<code>position_plan.overlap_band = "不提档"</code>、<code>overlap_note</code> 写清实测 0 例与「若真出现由使用者判断」；卡面与买卖组文案里的「按三买档 / 按三卖档 70–80%」全部改为「重合不提档（实测 0/130 例）」。④组合键：四档勾选框逐个点容易漏（组合档要同时勾两个），新增三个按钮「已走完+已确认」「已确认+段口径」「只开段口径」，一点即把两个勾选框设好，仍走同一个 <code>sync()</code>（同一存储、同一重算入口），不存在第二套判据。⑤未动：仓位档位数值一位未改——3 份含活买点的样本逐份按基线公式（类型档 × 级别系数，封顶 80）复算，档位完全一致；趋势仍 <b>168,602</b>，段口径仍 170,490。⑥回归：专项 17/17（含「重合 0 例」「overlap_band 全为不提档」「档位与基线公式逐份一致」三条硬断言与三组组合键落盘）、v466 17/17、v465 12/12、v464 21/21、v463 7/7、v462 405/405、golden 5/5、静态候选 1,277 缺失 0；<code>engine_hash</code> <code>74347BCCF0B5 → 3089D0304B22</code>。</span>
+        <span style="color:#0b5cad">v1.60.466 <b>把「段中枢到底算不算已定形」这件事量到底：432 座段中枢里，按笔确认有 388 座，按「构成线段全部封口」只有 368 座——差的那 20 座，构成段还在走，却在链里被当成了同级别趋势证据</b>：①问题：v1.60.433 给段中枢补 confirmed 时，判据是「构成它的笔都走完了」，可段中枢的构成单位是<b>线段</b>，而一段的终点要等下一段出来才封口——末段永远还在走，用笔的确认状态去代表段的定形，等于拿半成品当证据。②做法：新增 <code>seg_confirmed</code>（构成线段全部封口：末段不是最后一段、且各段终点笔不是最后一笔），并把「链只认线段已封口的枢」做成第四个反事实口径 <code>chain_segconf</code> / <code>window.__chainSegConf</code>，只算不改，出厂默认关。③真实数据（130 份 CSV）：段中枢 <b>432</b> 座，按笔确认 <b>388</b>，按段封口 <b>368</b>（严 <b>20</b> 座，4.6%）；趋势对默认 <b>168,602</b> → 段口径确认 <b>170,490</b>（+1,888），而「笔确认」档为 <b>171,179</b>——更严的判据反而比笔确认档<b>少 689 对</b>，因为剔掉末段枢会让部分链断掉、从趋势降回盘整。④双向翻：30 份样本有变化，升的比降的多（如 <code>bjlg_day_2400</code> 151→310、<code>bjev_long</code> 220→352，而降的如 <code>bjlg_15m_deep</code> 9,618→8,673、<code>citic_long</code> 540→218）——和 v461 的「中枢确认制」同一个性质：<b>不是单向收紧</b>，所以不做默认。⑤界面：口径实验卡加第四个勾选框（勾选即写 <code>localStorage</code>、刷新回填，「已走完 + 已确认」两档同开时取更严的 segconf）；结构卡新增一行「段中枢 N 座：按笔确认 X / 线段全部封口 Y」，并给出该样本的趋势 A/B；报告 <code>engine.divergence_original.chain_segconf</code> 全字段透传，<code>calc_scope.chain_switches.chain_seg_conf</code> 标明档位。⑥回归：专项 17/17（含「432/388/368 三数逐座复算一致」「默认趋势未变」「两档同开取更严」「UI 勾选持久化与复位」）、v465 12/12、v464 21/21、v463 7/7、v462 405/405、golden 5/5、静态候选 1,276 缺失 0；<code>engine_hash</code> <code>C5046E0A1086 → 74347BCCF0B5</code>。</span>
+        <span style="color:#0b5cad">v1.60.465 <b>把欠了三轮的「笔延续检查」做成了体检而不是手术：17,756 笔里只有 2 笔（0.01%）在下一笔区间里又被更极端的价越过，端点不是自己区间极值的只有 4 笔（0.02%）——这个量级不足以动笔划分，但它把「笔画完还可能过期」这件事第一次量了出来</b>：①口径：一笔的终点必须是那一笔的极值。本轮两条判据——<b>延续</b>（第 i 笔画完后，第 i+1 笔的区间里又出现了比第 i 笔终点更极端的价，说明原终点不是极值）、<b>自洽</b>（终点本身就不是它自己合并区间里的最高/最低）——都是「只测不改」：逐笔打 <code>follow_overrun</code> 标记，<code>analyze</code> 结果新增 <code>pen_follow</code> 汇总，但笔、段、中枢、背驰一个数都没动（默认趋势仍 168,602）。②真实数据：130 份 CSV（<code>_live</code> 剔除 4 份 badcols 后 123 + <code>fixtures</code> 7）共 17,756 笔，可检查 17,629 笔，延续越界 <b>2</b> 笔（0.01%，最大越界 2.01%，分别落在 <code>csi300_long</code> 与 <code>pair_csi300_day</code>），自洽违例 <b>4</b> 笔（0.02%：<code>sh601166_day_1023</code> 第 12 笔 17.17 vs 区间高 17.94、<code>bjlg_5m_deep</code> 第 383 笔、<code>hist_cmb_5m</code> 第 173 笔、<code>hist_maotai_5m</code> 第 13 笔）。③与已有标注对齐：引擎早就按<b>原始 K 线</b>口径标 <code>bar_extreme_conflict</code> 914 笔（5.1%，终点侧 405 / 起点侧 509），而本轮两条更严口径只抓到 2/4 例、与 914 <b>零重叠</b>——说明那 401 笔是「原始 bar 的极值被包含处理吸收，合并 K 线没跟过去」，合并口径自身自洽，不是本次该动的缺口。卡面因此写清：原始口径只披露，不构成重划理由。④界面：结构卡新增「笔延续体检」行（可检查笔数、越界笔数与占比、自洽违例数、原始口径端别拆解），导出报告 <code>engine.pen_follow</code> 全字段透传、<code>pens[]</code> 逐笔带 <code>follow_overrun</code>，审阅方不必重跑 <code>analyze</code>。⑤回归：专项 12/12（含「标记与真实越界逐笔复算一致」「汇总字段自洽」「趋势未变」三条硬断言）、v464 21/21、v463 7/7、v462 405/405、golden 5/5、静态候选 1,275 缺失 0；<code>engine_hash</code> <code>1FA8D6A01F8C → C5046E0A1086</code>。⑥下一步：段口径（<code>pivot_mode=seg</code>）的确认字段仍未进判决层，要做就单列一次 A/B，不给它悄悄改默认的机会。</span>
+        <span style="color:#0b5cad">v1.60.464 <b>开关能点了，但算出来的数字不认账——现在报告、台账、卡面都自带「这遍是哪一档算的」</b>：①问题：v463 把三个口径开关搬上界面后，同一台机器能在 default / done / conf / done+conf 之间来回切，可导出报告只记了 pivot_mode，台账只记了价格，卡面也没写档位——切过档以后，168,602 与 190,888 混在一张台账里，胜率按档混算，谁都复算不回当时用的是哪一档。②改法：<code>divergence_original</code> 返回值自带 <code>switches</code>（chain_done / chain_conf / main_only / mode / precedence / adopted），早返回（无笔样本）也补上；报告 <code>buildAnalysis</code> 顶层新增 <code>calc_scope</code>（pivot_mode + chain_switches + chain_mode + experimental）；台账每条信号落盘 <code>calc_mode</code> / <code>calc_pivot</code>，台账列表里实验档标红；背驰卡新增「本卡口径」行（出厂档灰色、实验档红色并注「不可直接比较」）。③真实数据验收：130 份逐份 × 四档，<code>switches.mode</code> 全部正确（0 份不符），读数一字未变——default <b>168,602</b>、done <b>190,888</b>、conf <b>171,179</b>、both <b>190,888</b>；早返回样本 7 份也带 switches；<code>main_only</code> 跟随开关变 false；台账落盘读出 <code>calc_mode=done</code> / <code>calc_pivot=seg</code>。专项 <b>21/21</b>。④判据未动，只加可追溯性；engine_hash <b>AD7331A841EB → 1FA8D6A01F8C</b>（新增标注字段所致）。</span><br>
+    <span style="color:#0b5cad">v1.60.463 <b>三个口径开关终于能在手机上点到了：内置 WebView 打不开控制台，之前只有我的脚本能开</b>：①问题：v457/v460/v461 留下 <code>__chainDone</code> / <code>__chainConf</code> / <code>__mainOnlyPiv</code> 三个 <code>window</code> 开关，判据都在引擎里、默认全关，可手机端没有控制台，用户根本设不了——三个实验口径实际只活在测试脚本里。②改法：「更多」新增「口径实验（背驰判定）」卡，三个勾选框直接绑 <code>window</code> 变量，改动即写 <code>localStorage</code>（<code>chan_chain_sw_v463</code>），启动时回读并回填勾选；另加「按当前勾选重算分析页」「恢复默认（全不勾）」两个按钮，卡面直接写明出厂口径 168,602 对与各档实测差。③真实数据验收（<code>icbc_5m_deep</code>，130 份样本之一）：不勾 <b>17,136</b> → 勾「已走完链」<b>24,148</b> → 同开「已确认链」<b>24,148</b>（交集与上一项全同）→ 只勾「已确认链」<b>21,057</b> → 刷新后仍 21,057 且勾选状态回填 → 恢复默认 <b>17,136</b>；「关级别过滤」另用 <code>scan_sh601318_day</code> 验到 <b>0 → 95</b> 对。7/7 断言全绿。④判据一行未改，engine_hash 仍 <code>AD7331A841EB</code>，出厂口径全量趋势仍是 <b>168,602</b> 对。</span><br>
+    <span style="color:#0b5cad">v1.60.462 <b>三个口径开关的冲突修掉了：两个同开时 conf 会静默覆盖 done，交集口径从没被算过</b>：①冲突：<code>if (__CHAIN_DONE) scope = scopeDone;</code> 之后紧跟 <code>if (__CHAIN_CONF) scope = scopeConf;</code>，两开关同开时后赋值者赢，用户以为在用「既已走完又已确认」的交集，实际用的是更松的 conf。②改法：done / conf / both 三集合统一算一次、run 数共用一个实现，按 <b>both &gt; conf &gt; done &gt; default</b> 取值；默认分支一字未动。<b>真实 130 份全量 404,489 对</b>：默认趋势 <b>168,602</b>；done <b>190,888</b>（窗口 32,623）；conf <b>171,179</b>（窗口 33,414）；<b>both 190,888（窗口 32,623）——与 done 完全相同，降/升同为 71,743 / 94,029</b>。③为什么交集等于 done：未确认枢（<code>tail_live</code>）必然是 c 之后还在延伸的末位枢，<code>pen_end &lt; c</code> 早已把它排除——<b>「已走完」在结构上蕴含「已确认」</b>，逐对 <code>chain_both_n === chain_done_n</code> 差异 0（检查 62,231 对）。④落地面：逐对新增 <code>prior_cnt_both / chain_both_n / scope_both / chain_mode</code>，汇总新增 <code>chain_both</code>（trend_n_both / flip_down_n / flip_up_n / chain_empty_n / precedence / adopted:false），背驰卡新增一行「口径开关优先级」；<b>默认判据、信号、断链、分榜一字未动</b>。⑤专项 <b>405/405</b>。⑥<code>chan.js</code> 改动 → engine_hash 变更。</span><br>
+    <span style="color:#0b5cad">v1.60.461 <b>把「中枢确认制」落到判决上：趋势背驰的两个同向中枢，是不是必须已经走完？</b>：①问题：上一版权威开源引擎的三条判定标准里，第一条是「中枢必须已确认」，而本引擎的链 <code>prior</code> 直接吃 <code>pv</code>，<code>confirmed === false</code>（还没定形、ZG/ZD 还在被后续段改写）的枢照样算同向证据。②真实 130 份全量 <b>404,489 对</b>：链里含未走完枢的对 <b>11,619</b>（<b>2.9%</b>）；把未确认枢剔出链后再数同向中枢数，趋势 <b>168,602 → 171,179</b>（<b>+2,577，+1.5%</b>），<b>降 2,292 / 升 4,869</b>，合计 <b>1.8% 的对换类</b>。③结论：<b>不是收紧，是换算法</b>——趋势反而多了 2,577 对，方向向上且双向翻（降 2,292／升 4,869）；原文管的是中枢定义（三段重叠），「必须已走完」是本项目的收紧、无原文出处，因此<b>不改默认</b>，只留 <code>window.__chainConf</code> 开关（默认 false，关掉必须回到 168,602；双跑实测窗口趋势 30,837 → 33,414，逐份一致 108/130、变 22 份）。④合计只有 1.8% 换类，说明未确认枢在链里通常不改变判决——它更多影响「链能否连上」，而不是「能不能算趋势」，这是与 v460「链只用已走完枢」翻 41% 的<b>关键区别</b>：v460 换的是取枢时点（几乎每对都换末位枢），这里只剔除极少数的未确认枢。⑤落地面：逐对新增 <code>prior_cnt_conf / chain_conf_n / chain_unconf_n / scope_conf</code>，汇总新增 <code>chain_conf</code> 块（pairs_total_n / pairs_with_unconf_n / trend_n / trend_n_conf / flip_down_n / flip_up_n / switch_name / adopted:false），背驰卡新增一行「中枢确认制体检」；<b>默认判据、信号、断链、分榜一字未动</b>。⑥<code>chan.js</code> 改动 → engine_hash 变更。</span><br>
+    <span style="color:#0b5cad">v1.60.460 <b>把 v1.60.459 说好「两半一起改」的另一半查完了：真正被未来数据影响的是<b>链</b>这半边——算「同向中枢个数」时把 c 所在、还没走完的那座枢算进了链</b>：①口径：<code>prior = pv.filter(pen_start &lt;= c)</code> 取的是「起点在 c 之前」，于是 c 自己所在的末位枢必然入选，它的 ZG/ZD 还在被后来的段改写；对照 <code>priorDone = pv.filter(pen_end &lt; c)</code> 只认 c 之前已走完的枢。②真实 130 份全量 <b>404,489 对</b>：趋势 <b>168,602 → 190,888</b>（<b>+22,286，13.2%</b>），降 71,743 / 升 94,029，<b>41.0% 的对换类</b>；断链两侧同为 <b>179,399</b>（链判据动的是 run，不是断链）。③与 v459 的对比很关键：离开那半边只翻 42 对（0.02%），链这半边翻 165,772 对（41%）且<b>方向向上</b>——它不属于「收紧」而是「换算法」，原文也没有「未走完的枢必须排除」这句，因此<b>不改默认</b>，只留 <code>window.__chainDone</code> 开关（默认 false，关掉必须回到 168,602，专项逐份验证）。④落地面：背驰对逐对新增 <code>prior_cnt_done / chain_done_n / scope_done</code>，汇总新增 <code>chain_done</code> 块（forming_n / chain_empty_n / trend_n / trend_n_done / flip_down_n / flip_up_n / adopted:false），背驰卡新增一行链口径体检；<b>默认判据、信号、断链、分榜一字未动</b>。⑤本轮专项 <b>531/531</b>（130 份逐份恒等 trendB = trendA − down + up、断链两侧同值、关开关回到默认、全量与两份基线）；回归 v459 665/665、v458 151/151、v457 21/21、v456–v451 全绿、golden 5/5、静态缺失 0。⑥<code>chan.js</code> 改动 → engine_hash <b>DE45044D6446 → 8AD2A4831ACB</b>。</span><br>
+    
+<span style="color:#0b5cad">v1.60.459 <b>把「未来函数」这条最大疑点量化到底，结论是：疑点成立（80.9% 的背驰对判「离开」用的是在 c 之后才继续延伸的中枢区间），但对判决几乎无影响（只降 42 对、零升格），所以只披露、不改默认</b>：①口径：<code>lastB = pv[ci-1]</code> 取的是中枢的<b>最终</b> ZG/ZD，若这座枢在 c 之后又延伸，历史对就等于拿未来数据当证据；改用 <code>prevOf[i]</code>（c 之前已走完的最后一座枢，pen_end &lt; c）重算「离开」，得到真正无未来的口径。②真实 130 份全量 <b>404,489 对</b>：327,138 对（<b>80.9%</b>）用了延伸枢，其中趋势 118,512 对（占全部趋势 168,602 的 70.3%）；按当时已知枢重算，<b>趋势→盘整仅 42 对、盘整→趋势 0 对</b>，趋势 168,602 → 168,560——42 对全部集中在 scan_sz000001_day（21）、pair_payh_day（21）两份。③为什么不改判据：离开的实质是<b>价格越界</b>，越界一旦成立，对更早的那座枢同样成立，所以换口径几乎不翻转；把它印在卡上，避免下一轮又当缺口去补。④诚实纠正：我上一轮探针用<b>导出枢</b>（未做级别过滤）算，得出「趋势→盘整 4,497、80% 受影响」，与引擎内部枢口径不符；本轮以引擎内部 <code>pv</code> 为准，4,497 这个数<b>作废</b>并写进报告。⑤落地面：背驰对逐对新增 <code>leave_known / leave_lookahead / leave_piv_end / scope_known</code>，汇总新增 <code>leave_lookahead</code> 块（含 pairs_total_n、lookahead_pct、trend_n_known、flip_down_n、flip_up_n、adopted:false），背驰卡新增一行体检结论；<b>判据、信号、分榜、仓位、断链数一字未动</b>。⑥本轮专项 129/129（130 份逐份恒等 + 翻转只降不升 + 42 对逐份归属），回归 v458 151/151、v457 21/21、v456–v451 全绿、golden 5/5、静态缺失 0。⑦<code>chan.js</code> 改动 → engine_hash <b>B6985A917D1A → DE45044D6446</b>。</span><br>
+<span style="color:#0b5cad">v1.60.458 <b>用真实数据回答一个一直挂着的待办：「趋势背驰要不要提一档仓位」——答案是不提，因为趋势那档没跑赢盘整</b>：①做法（只做实验，不改判据）：对每个原文背驰对按<b>反转方向</b>做一次真实成交口径模拟——c 笔结束的<b>下一根 bar 开盘</b>入场（不用背驰极值价，否则等于在最高点做空、最低点买入，胜率必然虚高）、止损 5%、目标 2R、最多持 20 根、T+1 同日不卖、跳空穿止损按开盘价成交、双边手续费 0.03% + 双边滑点 0.1%、同文件 5 根 bar 去重（近似持仓锁定）。②真实 130 份结果（窗口 62,231 对，去重后可用入场 <b>1,927 笔</b>；124 份 K 线够长，6 份不足 30 根按规则跳过）：趋势 <b>669 笔 净 +2.54%／胜率 66.8%</b>　vs　盘整 <b>1,258 笔 净 +2.92%／胜率 72.0%</b>——趋势在<b>净收益和胜率上都不如盘整</b>（差 −0.38 个百分点、−5.2 个百分点），<b>所以不加仓</b>，3 次「趋势背驰提仓」的候选到此有数为据地否掉。③顺带一个反直觉读数：力度 <b>clear</b> 965 笔 <b>+2.89%／70.4%</b> 反而不如 <b>mild</b> 391 笔 <b>+3.20%／74.4%</b>，slight 500 笔 +2.39%／67.6%——「面积明显小于」不等于更值得加仓，力度分级继续只作披露。④严判档（只认本级）在窗口里与趋势档<b>完全相同</b>（loose 0 笔）：升级级别那 12,878 对全在 bjlg_5m_deep 的窗口之外，这一点写进报告，不拿窗口数冒充全量。⑤落地面：新增引擎函数 <code>divergenceForwardTest</code>（可传已有分析结果，不重跑 analyze），分析报告导出新增 <code>divergence_forward</code>，背驰卡新增一行按本页数据实时算的对照；<b>判据、信号、分榜、仓位一字未动</b>。⑥本轮专项 <b>151/151</b>（16 项口径断言 + 130 份逐份恒等 trend+plan=used）；回归 v457 21/21、v456 13/13、v455 13/13、v454 15/15、v453 19/19、v452 18/18、v451 14/14、golden 5/5、静态缺失 0。⑦<code>chan.js</code> 改动 → engine_hash <b>750C947606D0 → B6985A917D1A</b>。</span><br>
+<span style="color:#8e0000">v1.60.457 <b>把 v451 漏掉的那条支路补上：链被级别滤空时不再「按枢数计 run」，253 对假趋势改判盘整</b>：①上一轮遗留的第 2 条：v451 把次级别枢滤出本级链，但链被滤成空时旧代码回落成 <code>prior.length</code>（按枢数计 run）——等于又把次级别枢当同级别证据，451 的收紧在这条支路上漏了。②原文「趋势背驰须同级别两个同向中枢」：一座本级枢都没有，就没有同级别证据，只能算盘整。本轮按此改判。③真实 130 份全量 A/B：趋势 <b>168,855 → 168,602</b>（<b>−253</b>），<b>只降不升</b>；总对 442,720 / 断链 179,399 <b>不动</b>；信号 38 条 / 分榜 248 行 / 性质 5-12-1-230 <b>全部不变</b>（这些被改判的对本来就没进信号）。④改判广度：<b>17/130</b> 份，其中 <b>16 份</b>是「段枢不足 → 背驰口径回退笔中枢」的样本（回退总 37 份），1 份是构造样本；最猛的三份是 scan_sz000001_30m <b>87→0</b>、pair_cyb_30m <b>35→0</b>、icbc_5m <b>18→0</b>——这几份原来的「趋势」全是拿 3–8 笔的次级别枢数出来的。⑤趋势按<b>级别净度</b>拆三档并单列一栏：本级 <b>155,724</b> / 升级级别 <b>12,878</b> / 退化 <b>0</b>；严判反事实（只认本级那档）趋势 168,602 → <b>155,724</b>（降 12,878，占 7.6%）。⑥<b>必须自我纠正的诚实结论</b>：那 12,878 全部来自 <b>1 份</b>样本（bjlg_5m_deep），所谓「7.6% 的升级级别趋势」不是普遍现象，是单份长历史撑起来的；真有广度的其实是刚改判掉的 253 对（17 份）。⑦导出/复盘单列：<code>divergence.level_purity</code> 与逐对 <code>chain_end_lv / scope_strict / prior_cnt_pre / scope_pre</code>，外部审阅不必回看页面就能复算这次改判。⑧本轮专项 <b>21/21</b>；回归 v456 13/13、v455 13/13、v454 15/15、v453 19/19、v452 18/18、v451 14/14、v450 7/7、v449 6/6、v448 15/15、v447 16/16、v446 13/13、v445 14/14、v443 13/13、v442 14/14、v441 10/10、v440 11/11、v439 11/11、golden 5/5、静态缺失 0（v406/v407/v416/v426 的 7 条老红用「旧行为基线」复跑确认与本次改动无关）。⑨<code>chan.js</code> 改动 → engine_hash <b>EF40479C2F5C → 750C947606D0</b>。</span><br>
+<span style="color:#8e0000">v1.60.456 <b>升级枢跳读实验：会多判 33% 的趋势，所以不采用</b>：①上一轮定的实验——跳过夹在中间的升级枢（lv1）、只比两侧本级枢（lv0），看能不能把被断链挡住的那段趋势救回来。②实测 130 份全量：442,720 对里 <b>439,976</b> 对可跳读；跳读后趋势 <b>168,855 → 224,602</b>（升 <b>68,878</b> / 降 <b>13,131</b>，其中 253 那一档在 v457 已由判据改判，不再算趋势），翻转占全对 <b>18.5%</b>，<b>30 份</b>样本受影响（v457 后为 13 份）。③降格 13,131 完全可分解：<b>12,878</b> 是「本级链末端是升级枢」的趋势对（这些趋势本来就在<b>升级级别</b>上比），另 <b>253</b> 是前枢全被级别过滤、链为空时退化成按枢数计 run 的边界对。④结论：<b>不采用</b>——中间出现更高级别中枢说明本级走势已被扩张，跳过它等于把扩张当不存在；这条实验只是把「升级级别的趋势」改写成「本级趋势」，不是把漏掉的趋势找回来。⑤顺手披露一个此前没说的口径事实：130 份里 <b>99,080</b> 对的链末端是升级枢，其中 <b>12,878</b> 对判成趋势（占全部趋势 7.6%），这几对比较发生在升级级别上，卡面现在明说。⑥判据未变：趋势 168,855 / 断链 179,399 / 信号 38 条 / 分榜 248 行 / 性质 5-12-1-230。⑦本轮专项 <b>13/13</b>；<code>chan.js</code> 改动 → engine_hash <b>1ABFFAF03E2D → EF40479C2F5C</b>。</span><br>
 
-<span style="color:#8e0000">v1.60.371 <b>股票记录新增「提示买入价」</b>：记录表从 5 列扩为 6 列，单独显示筛选当时给出的买入价位（入场位/买区中值），与现价、买区/止损/目标分开；该价位是历史快照，不随现价变化。观察记录标注「观察位」。390px 真机宽度下列表无横向溢出，6 列全部可见。
+<span style="color:#8e0000">v1.60.455 <b>段口径 vs 笔口径实测：断链率 40.5% → 7.2%，但趋势占比也从 38.1% 升到 54.1%——换口径不是「判得更准」，是「本级定得更细」</b>：①上一轮定的方向：6 份深样本换笔口径跑对照。做法是 130 份真实 CSV 双口径各跑一遍（260 次 analyze），逐份记对数/断链/趋势。②合计：段口径 <b>442,720 对</b> / 断链 <b>179,399</b>（40.5%）/ 趋势 <b>168,855</b>（38.1%）；笔口径 <b>500,519 对</b> / 断链 <b>35,996</b>（7.2%）/ 趋势 <b>270,610</b>（54.1%）。③6 份深样本逐份（段→笔的断链率、趋势对数）：bjlg_15m_deep <b>57.9%→1.0%</b>（9,618→26,738）、bjlg_30m_deep <b>35.7%→1.2%</b>（4,649→7,865）、bjlg_5m_deep <b>31.9%→8.7%</b>（102,679→167,072）、icbc_15m_deep <b>90.5%→19.0%</b>（7,051→7,654）、icbc_30m_deep <b>99.1%→14.2%</b>（3,820→3,399）、icbc_5m_deep <b>66.6%→4.3%</b>（17,136→32,188）：6 份断链率全部下降，但 5 份趋势对数反而上升（只有 icbc_30m 降 421）。④分布真相：<b>不是所有样本都改善</b>——89 份可比样本里笔口径断链率更低 <b>15</b> 份、更高 <b>2</b> 份、基本一致 <b>72</b> 份。合计从 40.5% 掉到 7.2%，是对数集中的 6 份深样本（每份 7 千~31 万对）贡献的，不是普遍改善；趋势占比升高的只有 <b>28</b> 份，但同样被深样本放大。⑤为什么断链会少：笔口径把 3–8 笔的枢直接算本级、本级定得更细（v453 已证那些断链是<b>升级枢</b>造成的），不是判得更准；所以「六成判成盘整」这类结论不能靠切口径洗掉。⑥交付做法：<b>不预跑</b>（单份双口径最贵 4.3 秒，手机上不可接受），卡面给「口径对照 → 按笔口径重算一遍」入口，点了才真跑一次 analyze，跑完把两组数（对数 / 断链率 / 趋势占比）并排印出来，并写明「切换后所有数字都要按笔口径重读」。⑦本轮专项 <b>9/9</b>（详见报告）；判据未变：信号 38 条 / 分榜 248 行 / 趋势 5 · 盘整 12 · 笔内 1 · 无性质 230。⑧<code>chan.js</code> 未动，engine_hash 仍 <b>1ABFFAF03E2D</b>。</span><br>
+
+<span style="color:#8e0000">v1.60.454 <b>451 那条收紧的全量账结了：全量 442,720 对里趋势 168,677 → 168,855（+178），1,038 处翻转<b>全部落在 25 份回退笔口径的样本</b>，段口径一处没动</b>：①上一轮承诺「把 451 的 A/B 在全量口径上重跑」。这次不跑第二次 analyze，直接在引擎里算反事实——每次缓存失效时用同一套 v449 级别判据、但<b>不过滤次级别枢</b>再走一遍链，得到「若不收紧」的 run 数，逐对比出升格/降格。②全量结果：趋势 <b>168,677 → 168,855</b>（净 +178），升格 <b>608</b> / 降格 <b>430</b>；与 v451 在窗口上测到的 30,912→31,090 / 608 / 430 <b>逐字相同</b>。③为什么完全相同：这 1,038 处翻转<b>全部</b>发生在 25 份「段枢不足 → 背驰口径回退笔中枢」的样本里（每份全量对 1~167 对，窗口=全量）；而 <b>6 份深样本（断链率 32%~99%）翻转 0</b>——段枢里 0 座次级别枢（v452 已证），过滤 -1 在段口径本是空操作，只有回退笔口径时那 1,399 座次级别枢才有机会被滤。④对账：反事实与「真·关掉 <code>__mainOnlyPiv</code> 再跑一次 analyze」逐对比较，窗口 62,231 对 scope <b>0 不符</b>；pairs 新增 <code>prior_cnt_old / scope_old</code>，返回体新增 <code>trend_n_old / flip_up_n / flip_down_n / ab_rule</code>。⑤卡面新增一行「<b>级别收紧（次级别枢不进链）的全量效果：若不收紧，趋势对 X → 收紧后 Y（升格 A / 降格 B）</b>」，从此每份样本能自证这条判据对它有没有用。⑥断言：本轮专项 <b>15/15</b>；v453 19/19、v452 18/18、v451 14/14、v450 7/7、v449 6/6、v448 15/15、v447 16/16、v446 13/13、v445 14/14、v443 13/13、v442 14/14、v441 10/10、v440 11/11、v439 11/11、golden 5/5、静态缺失 0。⑦判据未变：信号 38 条 / 分榜 248 行 / 趋势 5 · 盘整 12 · 笔内 1 · 无性质 230。⑧<code>chan.js</code> 改动 → engine_hash <b>5A5EAB1D2C98 → 1ABFFAF03E2D</b>。</span><br>
+<span style="color:#8e0000">v1.60.453 <b>「断链四成」是个窗口数字：把断链统计换成全量口径，并把「改不改结论」分开</b>：①上一版报告的断链对 <b>21,297</b> 是拿页面里那 4,000 对窗口算的，长历史样本被 <code>PAIR_CAP</code> 截断后窗口内几乎全是近期对，读起来像「四成判断被断链废掉了」。②全量实测（130 份）：原文口径共 <b>442,720</b> 对，跨级别断链 <b>179,399（40.5%）</b>，其中<b>升级枢夹在中间 179,399 · 次级别枢 0</b> —— 即 v1.60.451 那条「-1 枢不进链」在真实数据上确实一处都没漏。③按位置二分：<b>最近一座就断 127,984（71.3%）</b>，这类会把这一对压成盘整，是真影响；<b>趋势已由更新的一对同级别中枢立住、断点更早 51,415（28.7%）</b>，只截短链长、不改结论。以前两类混在一个数字里，谁也说不清哪半在起作用。④改法（只加字段/披露，判据一字未动）：<code>chan.js</code> 给每对补 <code>level_break</code>（up/sub）与 <code>level_break_first</code>，返回体新增 <b><code>lf_n / lf_break_up / lf_break_sub / lf_break_first_n / lf_break_late_n</code></b>（全量口径）与截断时的 <code>lf_win_n</code>（窗口口径）；<code>cards.js</code> 背驰卡新增一行「跨级别断链 X / Y 对（Z%）：升级枢 … · 次级别 … ；最近一座就断 … · 趋势立住后才断 …」，截断样本另起一句点明窗口数不可与全量混用；<code>cards.js</code> 中枢表头新增<b>段枢密度行</b>（段枢 15 座 / 707 笔 = 平均 47 笔才 1 座时提示「本级趋势链天然稀疏」）。⑤截断样本 6 份（bjlg_5m_deep 268,160 对 → 窗口 4,000 对；icbc_5m_deep 55,170；bjlg_15m_deep 44,991 …），窗口断链合计 <b>21,297</b>、全量 <b>179,399</b>，两者不可比。⑥断言：本轮专项 <b>11/11</b>（全量/窗口两套口径逐份复算，lf = up + sub、first + late = lf 全部 0 不符）；v452 <b>18/18</b>、v451 <b>14/14</b>、v450 7/7、golden 5/5、静态门禁缺失 0。⑦<code>chan.js</code> 改动 → engine_hash <b>6528EAD1FD37 → 5A5EAB1D2C98</b>。</span><br>
+<span style="color:#8e0000">v1.60.452 <b>「次级别」到底是多少段：把段/笔构成单位写进证据行</b>：①451 之后卡面写「N 座次级别枢不作同级别证据」，但没说这些次级别枢到底是几段/几笔。②这一版先用真实数据把这个事实查清：130 份里段枢 <b>432 座 = 387 本级 + 45 升级 + 0 次级别</b>，笔枢 <b>2,054 座里 1,399 座标次级别（-1）</b>——即段口径最小就是 3 段，本身算本级，从不是次级别。③于是文案纠错：脚注改为「次级别 = 3–8 笔的笔中枢；段枢一律算本级」，证据链逐座写「次级别（N 笔）」/「次级别（N 段）」，门禁行区分段级/笔级。④专项 16/16：门禁 123 处 / 1,105 座 / 996 已确认（669·185·142）/ 断链 20 处全部复现，次级别枢 32 座全带构成单位数（3–5 笔 27、6–8 笔 5），gate 三项相加 0 不符。</span><br>
+        <span style="color:#8e0000">v1.60.451 <b>本级趋势只认本级枢：次级别枢不再充当「同级别证据」</b>：①原文口径：趋势背驰要「两个同级别中枢依次同向」，而段口径里 3–8 段中枢被标成次级别（level_offset=-1），旧版只要级别相等就让它们串成链，等于用次级别中枢冒充本级趋势。②改法：三条判性质的 run 循环（笔口径 / 段口径 / 原文口径）先按「lv>=0」取本级链，再用同级 + 同向累加；次级别枢仍然计入「前方中枢座数」与「级别门禁」证据，只是不再参与本级趋势累加。③真实 130 份、62,231 对 A/B：趋势 30,912 → 31,090（净 +178），逐对翻转 趋势→盘整 430 / 盘整→趋势 608，断链 22,716 → 21,297；信号面一条没动（38 条、5 趋势 / 12 盘整 / 1 笔 / 20 其他）。④卡面门禁行直接写「其中 N 座次级别枢不作同级别证据」，报告里 pairs 新增 <code>main_only_chain</code> 字段，可自行复算。</span><br>
+        <span style="color:#8e0000">v1.60.450 <b>把「级别门禁」的证据摊到卡面上：本页到底有几座升级枢、几座次级别枢、有没有被跨级别断链，一眼可数</b>：①上一版改了口径（趋势背驰必须同级别累加），但卡面只写一句「跨级别」——用户看不到本页到底有几座升级枢，也没法判断这个降级是「真有升级枢」还是「拿标签糊弄」。②改法（只加证据，不改判据）：<code>app.js</code> 新增 <code>divGateOf</code>，按判性质同一次取枢口径（背驰点之前 · 已走完 · 已确认）数出 <b>本级 / 次级别 / 升级</b> 三档座数与断链标记，随 <code>divKind</code> 一起带出；<code>cards.js</code> 在判据行下新增一行「<b>级别门禁：底链 已走完 N 座（已确认 M = 本级 X ｜ 次级别 Y ｜ 升级 Z），因跨级别断链 / 未跨级别</b>」，并写明升级枢不拿去和本级枢比区间。③真实量化（130 份 CSV）：<b>123 处</b>有背驰性质可数的样本全部带出门禁数；合计已走完 <b>1,105 座</b>、已确认 <b>996 座 = 本级 669 ｜ 次级别 185 ｜ 升级 142</b>；判性质时<b>因跨级别断链 20 处</b>；<code>base+sub+upgraded == piv_conf</code> 逐份 <b>0 不符</b>，<code>piv_conf ≤ piv_all</code>、<code>lv_stop ∈ {0,1}</code> 全部成立。④顺带把上一轮欠的账结了：449 的 32.8% 降级按口径分账——<b>段口径 14,311 / 笔回退口径 797</b>；按原因分账——<b>因升级枢 9,549（63.2%）/ 仅级别标签不同 5,554（36.8%）</b>，说明门禁打在了升级枢这个主要目标上。⑤「盘整宽档」A/B（最近两中枢同向即可）：与现状<b>完全相同</b>（趋势 30,912 = 30,912，差异 0）——这条候选本就是现有判据的等价写法，<b>不新增开关</b>，避免多一个假选项。⑥判据一字未改：当前信号 <b>38 条</b>、分榜 <b>248 行</b>、性质 <b>趋势 5 / 盘整 12 / 笔内 1 / 无性质 230</b>；<code>chan.js</code> 未动，engine_hash 仍 <b>B7D65454F760</b>。⑦断言：本轮专项 <b>7/7</b>；v449 <b>6/6</b>、v448 <b>15/15</b>、v447 <b>16/16</b>、v446 <b>13/13</b>、v445 <b>14/14</b>、v443 <b>13/13</b>、v442 <b>14/14</b>、v441 <b>10/10</b>、v440 <b>11/11</b>、v439 <b>11/11</b>、golden <b>5/5</b>、静态门禁缺失 <b>0</b>。</span><br><span style="color:#8e0000">v1.60.449 <b>背驰性质的「趋势/盘整」不再跨级别瞎比：升级中枢（9 段延伸 / 递归合成）与被它盖住的本级别中枢，比区间高低就不再算同向</b>：①问题：判「趋势背驰」要靠前方同向中枢<b>累加</b>，旧代码只比区间高低（<code>B.ZG &lt; A.ZD</code> / <code>B.ZD &gt; A.ZG</code>），完全不看两座是不是<b>同一级别</b>。升级中枢的区间本来就宽，被它盖住的次级别中枢一比就成了「同向」，于是串级比较把不该算的趋势算成了趋势。②改法（只改判性质的口径，不动笔/段/买卖点）：新增 <code>pivLevelOf / pivSameLevel</code>；笔口径 <code>iterDivergencePairs</code>、段口径 <code>segDivCandidates</code>、原文口径 <code>divergenceOriginal</code> 三条 run 循环都加<b>级别中断</b>——相邻两座级别不同（或升级枢 <code>level_offset</code> 与本级别末座不同）即停，并给每对打 <code>level_filtered</code> 标记。③顺手修掉一个真 bug：<code>divergenceOriginal</code> 的 <code>priorCache</code> 原来<b>整个函数只算一次</code>，62,231 对共用第 1 对的「前方中枢数」，越往历史越离谱；现改为按 <code>ci</code> 失效，并把 <code>level_filtered</code> 跟缓存一起存（否则上一次配对的级别中断标志会漏给下一对，出现「标了跨级别、前方却只有 1 座」）。④真实量化（130 份 CSV、<b>62,231 对背驰</b>）：旧口径趋势 <b>46,015</b> → 新口径 <b>30,912</b>，<b>降级 15,103 对（32.8%）</b>，升格 <b>0</b>——过滤只会往下压，不会凭空造趋势；带 <code>level_filtered</code> 标记 <b>22,716 对</b>（其中多数 run 越过中断点后仍 ≥2，性质不变）。⑤自洽复算：按引擎实际使用的中枢集复算每一对的同向 run，与 <code>prior_cnt</code> <b>62,231/62,231 逐对 0 不符</b>；<code>scope</code> 与 <code>(prior_cnt≥2 &amp;&amp; leaving)</code> <b>0 不符</b>；<code>level_filtered</code> 与「确实发生了级别中断」<b>0 不符</b>。⑥不动信号：当前信号仍 <b>38 条</b>、分榜 <b>248 行</b>、性质仍 <b>趋势 5 / 盘整 12 / 笔内 1 / 无性质 230</b>——被降级的 15,103 对都<b>不在</b>被消费的命中里，改动只让历史池与审计口径变干净，不制造也不杀掉当下信号。⑦chan.js 改动 → engine_hash <b>4ECCC359ED27 → B7D65454F760</b>。⑧断言：本轮专项 <b>6/6</b>（130 份 / 62,231 对逐对复算，prior_cnt、scope、level_filtered 三项 0 不符）；v448 <b>15/15</b>、v447 <b>16/16</b>、v446 <b>13/13</b>、v445 <b>14/14</b>、v443 <b>13/13</b>、v442 <b>14/14</b>、v441 <b>10/10</b>、v440 <b>11/11</b>、v439 <b>11/11</b>、golden <b>5/5</b>、静态门禁缺失 <b>0</b>。</span><br><span style="color:#8e0000">v1.60.448 <b>分析报告（CHAN_SUBAGENT_V1）能独立复算了：笔的「走完没走完」和中枢的确认制不再被投影扔掉</b>：①问题：这份报告是给外部审阅、主 Agent 复算用的，可它的 <code>engine.pens</code> 里<b>根本没有 confirmed</code>——审阅者拿着 pack 无法判断哪一根笔还在走；<code>engine.pivots</code> 也没有确认四字段，上一版刚做的 <code>confirm_seg_n</code> 同样只停在引擎与分析对象里。也就是说：界面上看得见「末笔未确认·悬挂」「段口径 3 座里 2 座可用」，导出到报告里全没了，等于把证据链在出口处剪断。②改法（只加字段）：<code>pens</code> 加 <code>confirmed</code>；笔中枢 / 段中枢 / 主口径枢统一补 <code>confirmed / confirm_n / tail_live / unc_pen / tail_only</code>，段中枢另加 <code>confirm_seg_n</code>；<code>engine.counts</code> 新增 <code>pens_unconfirmed / pivots_live / pivots_seg_live</code>，报告头一眼能看出有几根笔、几座中枢不算证据。③真实量化（130 份 CSV）：报告全部生成，<b>17,756 根笔逐根</b>与引擎一致、<b>432 座段中枢逐座</b>一致，<b>0 不符</b>；更硬的一条——<b>只用报告自身字段</b>（笔的 confirmed + 段的 start_pen/end_pen）重算 <code>confirm_seg_n</code> 与 <code>tail_only</code>，同样 <b>0 不符</b>，说明 pack 已经自足，不需要回头读源码或页面。真实分布：未确认笔 <b>127</b>、未确认笔中枢 <b>87 座</b>、未确认段中枢 <b>44 座</b>，与 v1.60.447 的引擎口径对得上。④成本如实报：报告平均 <b>255 KB</b>，最大 <b>6.1 MB</b>（26,768 根 K 线的 5 分钟深样本，瓶颈在 bars 全量，不在这次加的字段）。⑤判据一字未变：当前信号 <b>38 条</b>、分榜 <b>248 行</b>、性质 <b>趋势 5 / 盘整 12 / 笔内 1 / 无性质 230</b>。⑥本轮只动 <code>app.js</code> 的报告投影，<code>chan.js</code> 未动，engine_hash 仍 <b>4ECCC359ED27</b>。⑦断言：本轮专项 <b>15/15</b>；v447 <b>16/16</b>、v446 <b>13/13</b>、v445 <b>14/14</b>、v443 <b>13/13</b>、v442 <b>14/14</b>、v441 <b>10/10</b>、v440 <b>11/11</b>、v439 <b>11/11</b>、golden <b>5/5</b>、静态门禁缺失 <b>0</b>。</span><br><span style="color:#8e0000">v1.60.447 <b>中枢确认制：把「段」和「笔」的单位分开，并把被剔出证据链的座数摆到表头</b>：①先纠一条我自己写错的待办：上一版说「段中枢还没接确认字段」，实测是错的——v1.60.433 已经在 <code>chan.js:1317</code> 给段中枢标了 confirmed / confirm_n / tail_live。真正的毛病在别处：<b>段中枢的构成单位是线段，确认数却只按笔报</b>，用户看到「已确认 25 笔」根本不知道那几段走没走完；更要紧的是，判背驰性质时被剔掉的座数<b>从来没在界面上出现过</b>，一单没给背驰会被读成引擎没算。②引擎（只加字段、不改判据）：段中枢新增 <b><code>confirm_seg_n</code></b>（覆盖区间里走完的段数）、<b><code>unc_pen</code></b>（第一根未确认笔的序号）、<b><code>tail_only</code></b>（是否只因末笔未走完）；笔中枢同步 unc_pen / tail_only；合成枢（+1/+2 级）同步 tail_only。③这里踩了个坑必须记下：<code>analyze</code> 输出是<b>白名单投影</code>（<code>chan.js:13204/13207/13253</code>），引擎里新加的字段会被投影直接吃掉——第一版断言跑出来 <b>432 座全缺字段</b>，加进投影后才通。以后改中枢字段，引擎和投影两处都得动。④真实量化（130 份 CSV 全部可算）：段中枢 <b>432 座</b>，其中 confirmed=false <b>44 座（10.2%）</b>，<b>44/44 只因末笔还没走完</b>（内部有非末笔笔未确认 = 0）；笔中枢 <b>2054 座</b>，未确认 <b>87 座</b>，<b>87/87 也全因末笔</b>；<code>confirm_seg_n</code> 与「段起点~终点里末笔已确认的段数」<b>逐座复算 0 不符</b>。⑤界面（<code>cards.js</code>）：表头改成「段中枢 N 个（本级 X、升级 Y），<b>M 座仍在延伸</b>」（全部走完时写「全部走完」，不留空）；新增<b>证据资格行</b>「判背驰性质（趋势/盘整）只取<b>走完的中枢</b>——段口径 N 座里 <b>K 座可用</b>，M 座仍在延伸被剔除（全部只因末笔还没走完）」；逐座文案改成「<b>已确认：X/Y 段全部走完（覆盖 N 笔）</b>」，未确认座按原因分两句：「未确认的就是最后一笔（末笔还在走），中枢本身已成立」／「覆盖区间内有非末笔的笔未走完」，不再一句「覆盖到最后一笔」糊住两种情况；+1/+2 级合成枢同步标「（只因末笔还在走）」。130 份里 <b>124 份有中枢</b>的，证据资格行与逐座文案 <b>124/124 全渲染、逐座座数 0 不符</b>（另 6 份没有任何中枢，整页本就为空）。⑥不伤判据：中枢数、性质分档（<b>趋势 5 / 盘整 12 / 笔内 1 / 无性质 230</b>）、当前信号 <b>38 条</b>、分榜 <b>248 行</b>与 v1.60.446 <b>一字未变</b>。⑦chan.js 本轮改动 → engine_hash <b>7A41F903D226 → 4ECCC359ED27</b>（基准同步）。⑧断言：本轮专项 <b>16/16</b>；v446 <b>13/13</b>、v445 <b>14/14</b>、v443 <b>13/13</b>、v442 <b>14/14</b>、v441 <b>10/10</b>、v440 <b>11/11</b>、v439 <b>11/11</b>（三条文案断言按新口径同步为「X/Y 段全部走完」与「未确认的就是最后一笔」）、golden <b>5/5</b>、静态调用门禁缺失 <b>0</b>。</span><br><span style="color:#8e0000">v1.60.446 <b>上一版的「末笔未确认」标错了 6 条：分钟级只比日期，同一天任意一根都被当成末笔终点</b>：①问题一：`bpEvalOnKl` 打标时把日期截到 10 位再比，日线看不出毛病，分钟级一天里有 13:50 / 14:15 / 14:30 十几根 K——只要信号落在末笔那一<b>天</b>、不管是不是末笔那一<b>根</b>，全被标成「末笔未确认」。实测 33 条标记里 <b>6 条是误标</b>（典型：`hist_byd_5m` 一买 age 15、末笔却在最后一根，标上去等于说「15 根前的信号还挂在末笔上」）。②修法：末笔定位改用<b>完整时间</b>（`tail.dt` 存原始串），命中日期逐字符相等才算；「几根前」也按完整时间数 K 线，不再按日取当天最后一根。打标从 <b>33 条降到 27 条（71.1%）</b>，误标 <b>0</b>。③问题二：末笔原来只有一档，读者分不清「刚出来」和「拖了很久」。按新鲜度分两档：<b>新生</b>（≤3 根，终点最容易被改写）、<b>悬挂</b>（≥4 根，一直没被反向分型确认、这一段在拖）。27 条里 <b>新生 11 ｜ 悬挂 16</b>，涉及分榜 <b>25 行（新生 11 ｜ 悬挂 14）</b>；徽标变「末笔未确认·新生／·悬挂」，说明行按档改写，顶部计数改成「末笔未确认 25 行（新生 11 ｜ 悬挂 14）」。④顺手修掉一个 off-by-one：行上「N 根前」原来直接印 `age`，而 `age=1` 就是最后一根——最后一根被写成「1 根前」。现统一「1 → 今天、2 → 1 根前」，由 `bpAgoTxt` 一处收口。⑤不伤结论：248 行结构不变、性质分档合计仍 248、点「趋势」可见行 = 趋势档数、<b>0 泄漏</b>；`chan.js` 未动，engine_hash 仍 <b>7A41F903D226</b>。⑥断言：专项 <b>13/13</b>（含 age-1 == 末笔间隔 0 不符、命中时间 == 末笔时间 0 误标、两档合计 = 27）；静态门禁缺失 0；golden 5/5。</span><br><span style="color:#8e0000">v1.60.445 <b>末笔未确认：把「这一笔还在走」标在信号上，不再让最后一笔的终点价冒充终局</b>：①问题：上一版用 A/B 证明了末笔绝不稳定（127 份截断重算，终点全程不改写仅 11 份 8.7%，改 ≥4 次 61 份 48%），于是裁定<b>不改笔划分</b>；但裁定之后信号上什么都没变——一条正落在最后一笔终点上的背驰，读起来和一条早已定型的背驰一模一样。②改法（只标注，不动任何判定）：<code>app.js bpEvalOnKl</code> 新增 <code>_tail</code>（末笔终点价 / 日期 / 方向 / 距末根 K 线几根），末笔 <code>confirmed===false</code> 且命中日期 == 末笔终点日时，给该条命中打 <code>tailLive</code>；<code>bpScanParse</code> 两条返回路径都把 <code>tail</code> 透传到行对象。<code>bpBoardsHtml</code> 顶部新增「<b>末笔未确认 N 行</b>」计数；<code>cards.js bpRowHtml</code> 命中徽标加「末笔未确认」虚线标，判据证据下方补一行说明。③<b>不说半句话</b>：带标的行写「本行信号正落在最后一笔的终点（日期 · 价格，N 根前，向上/向下笔仍在走）——这一笔还能被后续 K 线延续，终点价不是终局」；<b>不带标的行也写</b>「末笔未确认（…）：本行信号不在末笔上，不受此影响」，不允许只挂一枚灰标不解释。④真实量化（123 份 CSV、日线、<code>pivotMode=seg</code>、窗口 20）：当前有效信号 <b>38 条</b>，其中 <b>33 条（86.8%）正落在末笔终点</b>，涉及分榜 <b>31 行</b>（248 行结构不变，两行结构候选照旧）；顶部计数与真实尾行数 <b>0 不符</b>；<code>tail</code> 日期与末笔终点日 <b>0 错位</b>；已确认笔被打标 <b>0 次</b>；徽标数 = 带标命中数 <b>33 = 33</b>。⑤不伤结论：性质分档合计仍 = 248，点「趋势」可见行 = 趋势档数、<b>0 泄漏</b>（末笔是「笔」的状态，不是背驰性质，不进筛选维度）；<code>chan.js</code> 本轮<b>未动</b>，engine_hash 仍 <b>7A41F903D226</b>。⑥断言：专项 <b>12/12</b>；静态调用门禁候选 1,256 / 实测缺失 <b>0</b>；golden <b>5/5</b>。</span><br><span style="color:#8e0000">v1.60.444 <b>打包门禁补「未定义函数」这一格：v443 那种 esc0 写错，现在打不出包</b>：①新增 <code>tools\_v444_static_check.js</code>，去字符串/注释/正则字面量后，从 app/cards/chan/review 四个自维护资产里抽出 1,256 个「被当函数调用」的名字，源码里没有定义痕迹的再拿到真实页面 typeof 一遍，不是 function 就判缺失；②本轮实测缺失 0（上一版 esc0 那类错误会被它直接拦下）；③已接进 <code>build.ps1</code>，在 golden 之后、打包之前跑，缺失即中止，不再靠人记得点专项；④附「末笔稳定性」A/B：127 份有笔划分的样本，按截断 1/2/3/5/8/13/20 根重算，末笔终点全程不改写的只有 11 份（8.7%），改 4 次以上 61 份——末笔不是一个能当终局的价格点，因此笔延续不改笔划分，改为下一轮在信号上标注「末笔未确认」。</span><br>
+        <span style="color:#8e0000">v1.60.443 <b>筛选按周期记住：改窗口、重新选股不再回到「全部」</b>：①上一版点完「趋势背驰」，一改判据窗口或重选股票，分榜就弹回全部——现按周期（日线/周线/5分钟…）各自记住，重绘时直接按存档渲染，胶囊选中态与段头「可见/共」一并预置；②脏值（手改 localStorage、旧版本残留）一律退回「全部」，不会渲染出空榜；③周期隔离：日线存「盘整」不影响 5 分钟存「趋势」；④摘要行写明「已按周期记住，改窗口/重新选股不回弹」。123 份真实数据、248 行：未设档 248、存趋势 47/201 隐藏、重绘第二次仍 47，日线盘整 163 与 5 分钟趋势 47 各自成立，点「全部」写回 all 且 248 行与段头全回来。</span><br>
+        <span style="color:#8e0000">v1.60.442 <b>分榜按背驰性质筛选：趋势/盘整/笔内一档一键，计数先摆出来</b>：①问题：v1.60.441 把证据摊到每行了，但一屏十几行里趋势、盘整、笔内、没标注四档混排，想只看强信号还得自己一行行挑；而且「多少条是真趋势」这个数从来没在界面上出现过（只在验收报告里）。②改法：`cards.js` 新增 <b>`bpRowKind(hits)`</b>（买点行读 `divKind`、卖点行读 `divKindTop`，四类归并 trend/cons/pen/other），每行根节点带 <b>`data-k`</b>；`app.js bpBoardsHtml` 顶部新增一排计数胶囊「全部 / 趋势背驰 / 盘整背驰 / 笔内背驰 / 无性质」，点一下只留该档（<b>只改 display，不动行内容</b>）；段头计数在筛选时变「<b>可见 / 共</b>」，整段 0 可见就把段头收起来（不留空标题）；`bpFilterKind` 同时更新提示「被筛掉的不是没算，只是不在此档」。③顺手修掉一个自家不一致：卖点行性质挂在 `divKindTop`，而徽标与证据行只读 `divKind`——按趋势筛出来的卖点行自己看不到趋势徽标，也看不到顶背证据。现按方向取字段（卖点优先 `divKindTop`），两处统一。④真实量化（123 份 CSV、`pivotMode=seg`，买卖两侧同构渲染 248 行）：<b>趋势 47 ｜ 盘整 163 ｜ 笔内 33 ｜ 无性质 5</b>（买侧 20/87/15/1 + 卖侧 27/76/18/2 + 2 行无公式命中）；点「趋势」实测 <b>可见 47 行、0 泄漏</b>，段头计数逐段对上「可见/共」，点「全部」<b>248 行全回来、段头全回来</b>；筛选前后每行 HTML <b>0 变化</b>、复核入口 <b>0 丢失</b>。⑤边界（构造样本仅辅助，不当事证）：单行趋势点「笔内」→ <b>0 可见、段头收起</b>，点「全部」复原。⑥断言：专项 <b>14/14</b>；v441 9/10（唯一失败是「版本 1.60.441」上移到 442）、v440 10/11（版本项）、v439 11/11、golden 5/5。chan.js 未动，engine_hash 仍 <b>7A41F903D226</b>。</span><br><span style="color:#8e0000">v1.60.441 <b>分榜每行带「判据证据」：公式卡上的证据链压成一行，末 2 座直接可复算</b>：①问题：v1.60.440 把证据链搬上了公式卡，但用户真正在扫的是「选股」分榜——一屏十几行，行上只有「趋势背驰」这类徽标，想知道<b>是哪几座中枢判出来的</b>，只能一只只点「复核 ›」进去看卡；选股那一刻最需要的恰恰是「不点进去也能判断这条信号值不值得点」。②改法（cards.js `bpRowHtml` 新增 `bpEvLine`）：命中一买/类一买、一卖/类一卖的行，在徽标下方补一行「<b>判据证据：底 N 座：[ZD,ZG]（本级·已确认）→ …</b>」，<b>只列末 2 座</b>（行高有限，更早的只报座数），顶/底分侧、同侧重复自动去重；笔内背驰与未识别<b>不渲染空壳行</b>；性质徽标（趋势/盘整/笔内）原样保留，证据不挤结论。③真实量化（123 份 CSV，`pivotMode=seg`，日线+5 分钟）：命中行 <b>107 条带证据</b>、<b>16 条无证据</b>（笔内 15 + 未识别 1）；行内座数与 `used` 长度 <b>0 不符</b>、区间/级别/确认状态与 `used` 末座 <b>0 不符</b>；「底侧串顶侧证据」<b>0 处</b>。④不伤结论：性质分布<b>一字未变</b>（底 <b>20 / 87 / 15 / 1</b>、顶 <b>27 / 76 / 18 / 2</b>），chan.js 本轮未动，engine_hash 仍 <b>7A41F903D226</b>。⑤断言：专项 <b>10/10</b>；v440 10/11（唯一失败项是「版本 1.60.440」已被本轮上移到 441，其余 10 项全过）、v439 11/11、golden 5/5。</span><br><span style="color:#8e0000">v1.60.440 <b>背驰性质带上证据链：把判据实际用过的那几座中枢逐座摊开</b>：①问题：卡面一直写着「趋势背驰（前 8 个不重叠中枢）」，但<b>哪 8 个</b>、各自什么级别、是不是已确认，用户一个都看不到——只能信结论，没法复算。v1.60.431 起引擎已按确认制筛证据、v1.60.432 起又加了同级别过滤，可这些筛选结果全烂在函数里，一个字都没透出来。②改法（app.js `divKindOf`）：新增 `pvBrief()`，把真正进链的中枢压成「区间 · 级别 · 确认状态 · 是否仍在延伸 · 起止日期 · 覆盖笔数」；趋势分支在 while 里<b>逐座 push 接受的 prev</b>，盘整分支只留末 1 座，笔内分支给空数组；四类返回统一新增 <b>`used` / `usedN`</b>（趋势按时间升序）。cards.js `niuniuCardHtml` 在「背驰性质」正下方新增「<b>判据用到的中枢</b>」一行，底/顶各一段：`共 N 座：[ZD,ZG]（本级·已确认）→ …`，只展开末 4 座、更早的写「…另 N 座」，并补一句口径小字。③真实量化（123 份 CSV，`pivotMode=seg`，日线）：底/顶合计 <b>210 条证据行</b>，其中<b>趋势链 47 条</b>；最长链真实存在（同源 5 分钟深样本 `_live/hist_cyb_5m.csv` 底背链 <b>5 座</b>、按日线口径 `hist_cyb_5m.csv` 7 座）。④证据链自检（不是看文案，是逐座复算）：`usedN` 与 `pivots`（链长）<b>0 不符</b>；趋势链 ≥2、盘整恒 =1；链内<b>没有一座是未确认/仍在延伸</b>（确认制真的生效，0 例外）；链内 `pen_end` <b>严格递增 0 违例</b>；相邻中枢<b>0 处重叠</b>；按方向<b>逐级同向 0 违例</b>；卡面区间与 `used` 末座逐份一致（0 不符）。⑤不伤结论：性质分布<b>一字未变</b>（底 <b>20 / 87 / 15 / 1</b>、顶 <b>27 / 76 / 18 / 2</b>）——本轮纯透出，不改任何判定。⑥断言：专项 <b>11/11</b>；v439 11/11（版本断言改为「不低于」）、v438 14/14、v437 9/9、v436 15/15、v435 12/12、v434 11/11、v433 14/14、v432 23/23、v431 13/13、v430 13/13、v429 12/12、v428 15/15、v410 17/17、golden 5/5。chan.js 本轮未动，engine_hash 仍 <b>7A41F903D226</b>。</span><br><span style="color:#8e0000">v1.60.439 <b>中枢级别页补齐「这条中枢算不算证据」：升级中枢逐座展开 + 每座标确认状态</b>：①问题：v1.60.437/438 把中枢升级（+1/+2 级）搬上了公式卡，也在引擎里标了 confirmed / tail_live（v1.60.431/433），但<b>中枢级别页</b>只列笔/段中枢的段数与区间——点进来看的人既找不到升级中枢，也看不出这一座是不是「最后一笔还没走完」。判性质时用的正是这份证据链，页面却对证据状态一言不发。②改法（cards.js `pivotLevelBlockHtml`）：头部计数<b>永远</b>写出「升级中枢 +1 级 N/2 级 N」（0 座也写，缺省不写会被读成功能没做）；笔中枢每行加「<b>已确认 N 笔</b>／<b>仍在延伸未确认（含进行中的笔）</b>」，段中枢每行加「<b>已确认：构成与延伸覆盖 N 笔，全部走完</b>／<b>仍在延伸未确认：覆盖到最后一笔还没走完，判性质时不计入证据链</b>」；新增「中枢升级」小节<b>逐座</b>渲染最近 3 座（+1/+2 徽标 · 区间 [ZD,ZG] · 波动 DD~GG · 由 N 座合成（第 a~b 座）· 来源级别 · 起止日期 · 确认状态），并保证在 pen/seg/both <b>三种视图下都渲染</b>（初版误放在「非 pen 视图」分支里，而默认视图恰是 pen，整段不显示——已移到分支外）；0 座时不再留白，写明「连续三座同级别中枢的区间都没能连成公共重叠（或座数不足三座）」。③顺手修掉两个自家 bug：来源级别的「同级别 ✓／混级 ✗」原来判「串里有没有斜杠」，<b>恒判混级</b>（真实数据 0/0/0 被标成混级），改判「来源级别集合是否只有一个值」；+1 徽标缺 inline-block 与右间距，与「升级中枢 1」糊在一起，按段中枢徽标同款样式补齐。④真实量化（123 份 CSV，pivotMode=seg，视图切 both）：段中枢<b>含进行中笔 44 份，44/44 标出「仍在延伸未确认」</b>；<b>有已确认段中枢 99 份，99/99 标出「已确认：构成与延伸覆盖 N 笔」</b>；笔中枢含进行中笔 <b>86 份，86/86</b> 标出（与 v431 的「86 座 / 86 份」对得上）；升级中枢 <b>2 份 2 座</b>（bjlg_15m_deep「+1 级 1 座 ｜ [6.68,6.87] · 由 3 座合成（第 16~18 座）· 来源级别 0/0/0（同级别 ✓）· 2023-11-16 → 2024-10-23 · 已确认」，payh_long [10.54,11.24]），混级 <b>0 座</b>，123 份全部带升级计数。⑤性质分布<b>一字未变</b>（底 <b>20 / 87 / 15 / 1</b>、顶 <b>27 / 76 / 18 / 2</b>）——本轮只加标注与解释，不动任何判据，属「把已有的账摊开」，不是「改结论」。⑥断言：123 份全程可算、分布复现、44/44、99/99、86/86、升级计数 123/123、升级 2 座逐座行与 src_levels 一致、混级 0、每座都有确认状态、bjlg/payh 区间与来源级别、版本 1.60.439 / vc623。专项 <b>11/11</b>；v438 14/14（版本断言改为「不低于」）、v437 9/9、v436 15/15、v435 12/12、v434 11/11、v433 14/14、v432 23/23、v431 13/13、v430 13/13、v429 12/12、v428 15/15、v410 17/17、golden 5/5。chan.js 本轮未动，engine_hash 仍 <b>7A41F903D226</b>。</span><br><span style="color:#8e0000">v1.60.438 <b>升级中枢的合成来源必须同级别：一座已升级的中枢不能当本级别用</b>：①问题：`buildPivotsUpper` 只按「连续三座 + 区间有重叠」合成，<b>没查来源级别</b>，而本级别中枢表里本来就混着三种级别——实测 123 份共 562 座：level_offset −1（次级别，3–8 段）<b>115 座</b>、0（本级别）<b>407 座</b>、≥1（延伸够 9 段已升级）<b>40 座</b>。②真实数据证据：现有 3 座 +1 级中枢里 <b>icbc_15m_deep 那座 [4.72,4.77] 的来源是 0/1/0</b>——把一座已升级的中枢当本级别用，和上一版修掉的「拿放大镜比尺子」是同一个错，只是错在升级层。③改法（chan.js `buildPivotsUpper`）：加「来源级别 = 目标级别 − 1」门禁，三座里任一级别不符就整体右移一位重找，延伸阶段同样只吞同级；输出新增 <b>`src_levels`</b> 留痕，任何一层都能独立复算有没有混级。④真实量化（123 份，同源 A/B）：+1 级 <b>3 座 → 2 座</b>，混级 <b>1 → 0</b>；留下来的是 bjlg_15m_deep [6.68,6.87]（0/0/0，2023-11-16~2024-10-23）与 payh_long [10.54,11.24]（0/0/0，2019-08-06~2026-11-26）；性质分布<b>一字未变</b>（底 <b>20 / 87 / 15</b>、顶 <b>27 / 76 / 18</b>），说明那座假的升级中枢此前没参与任何判决——属「删掉一个错证据」，不是「改结论」。⑤卡面（cards.js）：不再只报最后一座，<b>逐座展开最近 3 座</b>（区间 · 由几座合成 · <b>来源级别</b> · 起止日期 · 是否仍在延伸），更早的写「另有 N 座未列出」；判据小字补「来源级别必须一致」。⑥断言：123 份分布与 v437 完全一致、+1 级 2 座、混级 0、所有升级中枢的 `src_levels` 全等、bjlg/payh 卡面区间与本体一致、icbc 深样本不再产出升级中枢、卡面逐座行对得上 `src_levels`、版本 1.60.438 / vc622。专项 <b>12/12</b>；chan.js 变更 → engine_hash <b>CCC5078ED886 → 7A41F903D226</b>（v410 基准同步）；golden 5/5。</span><br><span style="color:#8e0000">v1.60.437 <b>把「中枢升级」从文案搬上卡面：座数、区间、由几座合成、日期跨度一次看全</b>：①问题：v1.60.435/436 把上一级别中枢算出来了，但只在笔内那一句文案里报了个座数，公式卡上看不到「哪三座合成了哪一段区间」——有判据没证据，用户没法复核。②改法：`niuniuCore` 把 `upper`/`upper2` 两级中枢本体透出（`pivotsUsed` 一并给出），`niuniuCardHtml` 新增「中枢升级」一行：<b>+1 级 N 座 [ZD,ZG] · 由 k 座合成 · 起止日期</b>；有 +2 级时显示 <b>+2 级 N 座 [ZD,ZG]（波动 DD~GG）· 由 k 座合成</b>；没有时如实写「+1 级 0 座 ｜ +2 级 0 座（连续三座本级别中枢区间无重叠，构不出上一级别中枢）」，小字写明口径与「只做标注，不改笔/段划分，也不改买卖点与仓位」。③真实量化（123 份）：有升级中枢的 3 份（bjlg_15m_deep / icbc_15m_deep / payh_long）卡上都出现区间与合成来源，其余 120 份写 0 座与原因；性质分布仍 <b>20 / 87 / 15</b> 与 <b>27 / 76 / 18</b>，结论一笔未动。④独立复算：卡上区间与 `a.pivots_upper` 最后一座的 ZD/ZG 完全一致（0 不符），`upper/upper2` 与 `analyze` 输出条数 0 不一致。⑤chan.js 本轮未动，engine_hash 仍 <b>CCC5078ED886</b>；专项 <b>9/9</b>，golden 5/5。</span><br><span style="color:#8e0000">v1.60.436 <b>把「中枢升级」往上再推一层，并给「级别不同就比不了高低」上锁</b>：①问题一：v1.60.435 只合成 +1 级（三座本级别中枢重叠），再往上没有对象；问题二：判基础方向时仍拿「末中枢」和「前中枢」直接比区间高低，末中枢若被升级（level_offset≥1），等于拿放大镜比尺子，可能把趋势误判成盘整。②改法：`buildPivotsUpper(pivots, levelOffset)` 参数化，新增 **+2 级**：三座 +1 级中枢再合成一层（投影 `pivots_upper2`、计数 `caliber.pivots_upper2_n`）——这里有个坑必须先说清：一层合并已把所有重叠链吃干，相邻 +1 级中枢的 [ZD,ZG] <b>必然互不重叠</b>，若仍拿 [ZD,ZG] 判重，+2 级恒为 0；所以 +2 级改用<b>波动区间 [DD,GG]</b>（原文的更大级别中枢取的是次级别「走势」相交，走势范围就是全幅波动）；笔内复核改「<b>逐级</b>」——+1 级够 2 座就用它判，不够再看 +2 级，两级都不够就把座数写进文案（`+1 级 X 座、+2 级 Y 座`），不再只说一句「无」。③方向比较加级别锁：末中枢与前中枢级别不同时不比区间，退回「起始笔方向」，并在文案里写清「末中枢已升级（+N 级），不与本级别前中枢比区间」。④真实量化（123 份）：+1 级仍是 <b>3 座 / 3 份</b>、<b>+2 级 0 座</b>，笔内 <b>33 条</b>的 upperN / upper2N <b>全 0</b>；性质分布与 v435 一字未变（底 <b>20 / 87 / 15</b>、顶 <b>27 / 76 / 18</b>）——级别锁实测改动 0 份，说明此前没有误判，但锁上不再靠运气。⑤粒度实况：升级中枢只在长历史深样本出现（<b>15 分钟深样本 2/2 份</b>、日线粒度 <b>1/71</b>），选股页已写明这条并指向「↑ 复核 ›」。⑥单位测试（构造样本仅作辅助）：三组各 3 座、组内 [ZD,ZG] 重叠、组间 [ZD,ZG] 完全分离 → +1 级 <b>3 座</b>（[12,18]、[22,26]、[34,36]）→ 再按波动区间合成 +2 级 <b>1 座</b>（[20,25]，DD 7 / GG 47，src_n=3）——这同时反证了「+1 级相邻必然不重叠」，所以 +2 级只能靠波动区间。专项 <b>14/14</b>；chan.js 变更，engine_hash <b>1117B0F8EE50 → CCC5078ED886</b>；golden 5/5。</span><br><span style="color:#8e0000">v1.60.435 <b>把「上一级别中枢」真做出来，并给笔内背驰一条能走的路</b>：①问题：v1.60.434 给笔内背驰写了「升一级周期再看」，但当时系统里根本没有「上一级别中枢」这个对象——段中枢的 level_offset 只到 0/+1，130 份里 ≥1 的命中 0 次，那句提示等于空话。②改法（chan.js 新增 `buildPivotsUpper`，按原文第 33 课的「中枢升级」口径）：连续三座本级别中枢区间交集非空，就合成一座上一级别中枢（区间取交集 ZD=max、ZG=min，src_n 记录由几座合成），投影为 <b>`pivots_upper`</b>，并在 `caliber.pivots_upper_n` 里报数量。**只做投影，不改本级别中枢列表与任何既有结论。**③app.js 笔内分支改成先自己复核：`上一级别中枢 N 座，复核：趋势（下移/上移）/ 盘整（末两座重叠/方向不一致）`；不足 2 座时说清原因（只有 1 座／连续三座本级别中枢没有重叠，构不出上一级别中枢）。④选股行（cards.js）：笔内徽标追加「<b>↑ 周线复核 ›</b>」入口，点击直接把同一标的切到上一级周期（日线→周线、30分钟→日线、5分钟→30分钟、周线→月线），走已有的 `bpOpenAnalysis`，不新增取数逻辑。⑤真实量化（123 份 CSV，日线，窗口 20）——这里是本轮最硬的结论：<b>升级中枢只有 3 座、只出现在 3 份样本里</b>（每座都由 3 座本级别中枢合成），而 <b>33 条笔内背驰全部落在「构不出上一级别中枢」的样本上</b>（upperN 全为 0）。也就是说：日线尺度上「内部升一级」几乎无解，笔内背驰的出路只能是周期升一级——这正是加那个入口的理由，不是文案装饰。性质分布与 v434 完全一致：底 <b>20 / 87 / 15</b>、顶 <b>27 / 76 / 18</b>。⑥断言：升级中枢结构合法（level_offset=1、src_n≥3）、区间与三座交集独立复算 0 不一致、笔内 33 条全带「上一级别中枢 N 座，复核：」、不足 2 座必写原因、笔内徽标带入口且趋势/盘整不带、周期映射四条全对。专项 <b>12/12</b>。⑦chan.js 本轮改动，engine_hash B6CB5F5480E0 → <b>1117B0F8EE50</b>（基准文件与 v410 断言同步）；golden 5/5。</span><br><span style="color:#8e0000">v1.60.434 <b>「笔内背驰」说清为什么，并给一条出路</b>：①问题：v1.60.433 之后笔内背驰从 9 条涨到 33 条（底 15 / 顶 18），但文案只有「无中枢」／「仅有的中枢仍在延伸」两句，用户看不出是「真没有中枢」还是「有中枢但还没走完」，也不知道下一步该看什么——很容易把笔内震荡当成趋势末端的买卖点。②改法（app.js `divKindOf` 的无已确认中枢分支）：文案改成「笔内背驰（本级别中枢不足 2 座（此前共 N 座，N 座仍在延伸未确认）／此前 0 座）；本级别判不出趋势，升一级周期再看）」，并把 `prevN`（此前中枢座数）作为字段透出。**只改文案与字段，判定结果一个字没动。**③选股行（cards.js）：笔内背驰也给徽标（灰蓝 `#44546a` ／ 底 `#eef2f7`），气泡（`title`）带完整成因——以前只有趋势/盘整有徽标，笔内是空白，等于在最弱的那一档上不给任何提示。④真实量化（123 份 CSV，日线，窗口 20）：笔内背驰共 <b>33 条</b>，其中 <b>13 条</b>是「此前 0 座」（真没有中枢）、<b>20 条</b>是「此前 1 座且仍在延伸未确认」（有中枢但没走完，随时会被新数据改写）；性质分布与 v433 完全一致：底背 <b>20 / 87 / 15</b>、顶背 <b>27 / 76 / 18</b>。⑤断言：每条笔内文案都带「本级别中枢不足 2 座」与「升一级周期再看」、`prevN&gt;0` 必写「仍在延伸未确认」、`prevN=0` 必写「此前 0 座」、文案座数与 `prevN` 逐条一致且永不出现 ≥2 座、选股行笔内徽标与气泡渲染、公式卡判据小字同步。专项 <b>11/11</b>。⑥明确不做：自动「升一级改判」（要动级别链，留待下一轮 A/B）；趋势背驰提仓（仍无回测证据）。chan.js 未动，engine_hash 仍 <b>B6CB5F5480E0</b>。</span><br><span style="color:#8e0000">v1.60.433 <b>背驰性质必须用背驰自己的中枢口径：本级别背驰不再拿次级别中枢解释</b>：①问题：v1.60.431 起引擎主口径是段中枢（本级别），背驰也在段口径上算（`divergence_basis` 写明 seg / pen / pen_fallback）；但判「趋势背驰/盘整背驰」的 <b>divKindOf 一律读 a.pivots（笔中枢＝次级别）</b>，等于拿次级别中枢去解释本级别背驰，与原文「背驰比较的是本级别走势里的中枢」相违。实测 123 份里 <b>95 份</b>背驰 basis 是 seg，却全部在笔中枢上判性质。②改法（双处对齐，不改任何中枢列表）：chan.js 的段中枢 `buildPivotsSeg` 补 <b>confirmed / confirm_n / tail_live</b>（与笔口径同一套确认判据，按 pen_start..pen_end 覆盖笔是否确认），并透出到 `pivots_seg`、`pivots_main`（主口径投影补 start_date/end_date/确认三字段）；app.js 新增 <b>`chanPivotsForKind(a)`</b>——basis 以 seg 开头取 `pivots_main`，否则取笔中枢，选股评估（`bpEvalOnKl` / `bpScanParse`）与复盘两处 `niuniuCore` 全部改走它。③真实量化（123 份、pivotMode=seg、窗口 20，同源 A/B，A=一律笔中枢即 v432 基线）：底背 A <b>趋势 20 / 盘整 93 / 笔内 9</b> → B <b>趋势 20 / 盘整 87 / 笔内 15</b>；顶背 A <b>趋势 15 / 盘整 97 / 笔内 9</b> → B <b>趋势 27 / 盘整 76 / 笔内 18</b>；<b>60 份</b>判决发生变化。顶背趋势 15→27 是因为段口径链上中枢多为 level 0、同级别成立的比例更高；笔内 9→15/18 是段中枢只有 432 座（笔中枢 2053 座），本级别前序中枢确实常常不够，属如实反映而非漏判。④确认制也在本级别生效：432 座段中枢中 <b>44 座</b>含进行中笔（即 `confirmed=false`），确认标记与构成笔状态 <b>0 不一致</b>；`pivots_main` 446 座三字段齐全。⑤不伤信号：性质仍只做标注，A/B 两侧买卖点命中总数一致（15 / 15）。⑥断言：段中枢字段无缺、确认与笔一致、含进行中笔 &gt;0、主口径字段齐全、basis 与中枢口径 <b>0 错配</b>（seg 95 / 笔与回退 28 全部对上）、A 精确回到 v432 基线、B 分布一致、命中数相等、选股行仍渲染徽标。专项 <b>14/14</b>。⑦chan.js 本轮改动，engine_hash 9C519FAAE0FC → <b>B6CB5F5480E0</b>（基准文件与 v410 断言同步）；golden 5/5 仍全过（中枢数值未变，只多标注字段）。</span><br><span style="color:#8e0000">v1.60.432 <b>趋势必须是同级别中枢：跨级别不再拼成趋势</b>：①问题：v1.60.430/431 判趋势只用「相邻中枢区间不重叠 + 同向」，<b>没管级别</b>——一座只有 5 笔的次级别中枢（level_offset −1）和一座 12 笔的本级别中枢（0）被当作 a+A+b+B+c 里的 A 和 B，拼出一条本来不存在的「趋势背驰」。②原文依据：趋势是「至少两个<b>同级别</b>中枢依次同向」，级别不同只能算盘整／更高级别的事。③改法（app.js `divKindOf`）：沿链往前的每一步先比 <b>level_offset</b>，两边不同直接断链，文案写明两边级别（例：「盘整背驰（相邻中枢跨级别（本级别（9–26 笔） vs 次级别（3–8 笔）），不构成同级别趋势；期间合并 2 个扩张中枢）」）；级别相同才继续比方向。级别过滤排在中枢扩张合并之后、方向比较之前，扩张合并的语义一字未改。④真实量化（123 份 CSV，日线，窗口 20，同源 A/B 开关 `__noLevelFilter`）：关过滤（=v431 基线）底背 <b>趋势 53 / 盘整 60 / 笔内 9</b>、顶背 <b>趋势 40 / 盘整 72 / 笔内 9</b>；开过滤后底背 <b>趋势 20 / 盘整 93 / 笔内 9</b>、顶背 <b>趋势 15 / 盘整 97 / 笔内 9</b>。共 <b>58 处翻转（−33 底 / −25 顶），全部是 trend→cons，没有一处反向</b> —— 也就是说原来 93 处「趋势背驰」里 <b>58 处（62%）</b>是跨级别拼出来的。触发 <b>59 处 / 59 份</b>（盘整原因里「级别不同」底 34 / 顶 25）。⑤不伤信号：背驰性质只做标注，一买/二买/三买与卖侧命中的判据不看它，A/B 两侧买卖点命中总数完全一致（15 / 15）。⑥顺手清掉两笔旧账：选股结果新增第四栏「<b>无公式命中（只有结构，观察用不据此下手）</b>」，以前这些行被静默丢弃、只在头行给个「结构候选 N 只」；分榜四分现在合计＝输入行数。回看窗口<b>手改后按周期记住</b>（localStorage `bpWin:周期`，10–600 有效，非法值不写入也不覆盖旧值，清掉回默认 20/40），换回该周期仍是你那档。⑦明确不做（本轮裁定）：盘整不设「最近两个中枢同向即可」的宽松档——原文没有这一档，且宽松档会让 58 处跨级别「趋势」复活；趋势背驰<b>不</b>提一档仓位（性质是标注不是加仓依据，仓位仍按一买 20–30 / 二买 50–60 / 三买与重合 70–80 走）；分钟级不再细分档、日线不设一键 40 根、重合仓位不按级别浮动。⑧断言：123 份全合法性质、级别过滤真触发且文案带两边级别、A/B 关掉精确回到 53/40、58 处翻转零反向、命中数两侧相等、扩张合并关闭时仍 29 个=v431 基线、分榜四分合计＝输入、noHit 空时不渲染、窗口持久化往返/非法值/跨周期隔离/清空回落全过。专项 23/23；v431 13/13、v430 13/13、v429 12/12、v428 15/15、v427 12/12、v426 13/13、v425 12/12、v424 13/13、镜像 123/123、golden 5/5（chan.js 未动，engine_hash 仍 <b>9C519FAAE0FC</b>）。</span><br>
+<span style="color:#8e0000">v1.60.431 <b>中枢确认制：不再拿「还在走的中枢」当趋势证据</b>：①问题：v1.60.430 判趋势时用的是「最后一笔还没走完」的中枢——最后一笔随时可能被新数据改掉，等于拿半成品当 a+A+b+B+c 里的 B。②改法（原文第 20/33 课同一要求）：chan.js 给每座中枢标 <b>confirmed / confirm_n / tail_live</b>——构成+延伸区间里每一笔都已确认才算 confirmed，吃到进行中的笔就标 tail_live；<b>只标注不改中枢列表</b>，中枢表、三买、回测等老消费者行为逐字节不变。判据侧（app.js）只拿已确认中枢当趋势证据，末座仍在延伸的不计入证据链，并在文案里写「末中枢仍在延伸未计入」，不悄悄扔掉也不硬凑。③真实量化（123 份 CSV）：中枢 <b>2053 座</b>，其中含进行中笔 <b>86 座 / 86 份</b>；底背 <b>趋势 53 / 盘整 60 / 笔内 9</b>，顶背 <b>趋势 40 / 盘整 72 / 笔内 9</b>；<b>78 份</b>判定带「末中枢仍在延伸未计入」的如实说明。顶背趋势从 53 降到 40——那 13 份原本是靠未确认中枢撑起来的趋势，属口径纠正不是掉数据。④断言：中枢总数 &gt;1000、字段无缺、confirmed 与构成笔实际状态 0 不一致、含进行中笔的中枢 &gt;0、只用已确认中枢独立复算趋势逐级同向 0 违规、延伸说明确实出现。专项 13/13。⑤chan.js 本轮首次改动，engine_hash 28CC9D64EF52 → <b>9C519FAAE0FC</b>（基准文件与 v410 断言同步）；golden 5/5 仍全过。</span><br>
+<span style="color:#8e0000">v1.60.430 <b>中枢方向改取「起始笔方向」，中枢扩张合并后不再错杀趋势</b>：①来源：本轮自主进化分析开源仓库 jerrypps3-glitch/chanlun-engine（单文件 Python 缠论引擎 V2，AGPL-3.0），只吸收算法口径（<b>方向取中枢起始段/笔方向 edir_from_prev、同级别前中枢 prev_same_level、扩张区 in_expansion</b>），<b>未复制其任何代码，也未使用其水印</b>——该仓库是 AGPL-3.0，直接拷代码进本 APK 属违约，故全部独立重写。②问题：v1.60.429 判趋势只看 [ZD,ZG] 高低，中枢一旦被大量延伸（区间收窄），方向判断会被「延伸后的窄区间」带偏；更严重的是相邻中枢只要有一点重叠就被判「与更早中枢重叠」直接断链——但重叠在原文里是<b>中枢扩张</b>（同一个中枢变大），不是趋势结束。③改法：方向优先取最后一个中枢的<b>起始笔方向</b>（取不到才退回区间比较），起始笔方向与背驰方向相反的直接判盘整并写明「末中枢起始笔方向为上/下」；重叠中枢按<b>扩张合并</b>跳过继续向前找同级别前中枢，合并后仍不足 2 个才判盘整，文案写「中枢扩张」。④真实量化（123 份 CSV，窗口 20）：底背 <b>趋势 52 / 盘整 65 / 笔内 5</b>，顶背 <b>趋势 53 / 盘整 61 / 笔内 7</b>；其中扩张中枢被合并的真实样本 <b>20 份、共 22 个</b>（按 v429 会被错判成盘整）；「起始笔方向」与「纯价格比较」在真实数据上不一致 <b>190 处</b>（样本 sh601398 第 3 个中枢：笔 down、区间 flat），说明口径切换不是文案改动。⑤交叉验证：盘整里 55 份原因是「末中枢起始笔方向与背驰方向相反」，与 v429 判「方向不符降级」的 51 份基本同一批，两套独立判据互相印证。⑥硬断言：123 份全合法性质、趋势方向全对、链长 ≥2、合并扩张后独立复算逐级同向 0 违规、扩张合并 >0、口径分歧 >0、选股行徽标与公式卡判据仍正常。专项 13/13。</span><br>
+<span style="color:#8e0000">v1.60.429 <b>趋势背驰加「同向」约束，选股行直接标背驰性质</b>：①问题：v1.60.428 只按「相邻中枢不重叠」判趋势，长历史里中枢一上一下交替抬升/下降也算趋势链，结果 123 份真实行情里 101 份被判「趋势背驰」，标签通胀、失去区分意义。②改法：按原文区分方向——<b>底背驰发生在下跌趋势末端，中枢必须逐级下移</b>（后一中枢 [ZD,ZG] 整体低于前一中枢，至少 2 个）；顶背驰对称，中枢逐级上移。只「不重叠」但方向来回摆的，一律降级为<b>盘整背驰</b>，并在文案里写明原因（「最近两个中枢不重叠，但方向不下移」）。③真实量化（123 份 CSV，日线口径，窗口 20）：比例从 v428 的 101/16/5 修正为 <b>趋势 50 / 盘整 67 / 笔内 5</b>（底背）；顶背 <b>52 / 62 / 7</b>。其中因「不重叠但方向不一致」被降级的真实样本 <b>51 份</b>——这就是约束真正生效的证据，不是文案装饰。样本 sh601398 日线：底背「盘整背驰（最近两个中枢不重叠，但方向不下移）」、顶背「趋势背驰（前 2 个同向上移中枢）」。④选股行可用：一买/类一买、一卖/类一卖命中时，行上直接挂「趋势背驰」/「盘整背驰」小徽标（趋势=红/绿实色、盘整=浅黄），不用点进复核页才看得到力度；`bpMatchTypes` 的命中对象新增 divKind 字段透传。⑤硬断言：每份合法性质 0 异常、趋势必带正确方向 0 异常、趋势链长 ≥2 0 违规、用原始 pivots 独立复算「末 N 个中枢逐级同向」0 违规、无中枢样本 0 判趋势、选股行确实渲染出徽标、公式卡判据小字写出同向/下移。专项 12/12；v428 15/15、v427 12/12、v426 13/13、v425 12/12、v424 13/13、v423 10/10、v422 11/11、镜像不变性 123/123、v421 8/8、v420 8/8、v419 15/15、v410 引擎哈希 17/17（chan.js 未动）。</span><br>
+<span style="color:#8e0000">v1.60.428 <b>背驰分性质：趋势背驰 / 盘整背驰 / 笔内背驰，公式卡与选股同一口径</b>：①问题：以前只看「背驰多少根前」，把趋势末端的大级别背驰和中枢震荡里的小级别背离混成一个数字——同样是「底背 2 根前」，趋势背驰是能翻多的转折，震荡里的背离往往只是回抽。②判据（原文）：趋势＝两个同级别中枢区间<b>不重叠</b>（a+A+b+B+c），中枢重叠＝震荡。从背驰点往前倒推，只有「相邻中枢 [ZD,ZG] 互不重叠」才计入趋势链，一重叠就断：链长 ≥2 → <b>趋势背驰</b>；链长 1（与更早中枢重叠）→ <b>盘整背驰</b>；背驰点之前一个走完的中枢都没有 → <b>笔内背驰</b>。中枢用 pen_end 记笔下标、背驰点用 K 线下标，先把 K 线换算成「已走完的笔数」再比，不混两种下标。③两个落点都标：一买/类一买按「这一笔自己的背驰落点」算性质；一买形态没命中时，另取全局最后一处底背驰算，保证卡片上永远有性质可读；顶背（一卖/类一卖）同规则镜像。④真实量化（123 份 CSV，日线口径，窗口 20）：底背 趋势 <b>101</b> / 盘整 <b>16</b> / 笔内 <b>5</b> / 未识别 1；顶背 趋势 <b>101</b> / 盘整 <b>13</b> / 笔内 <b>7</b> / 未识别 2。样本 sh601398 日线 1023 根（8 个笔中枢）：底背、顶背同为「趋势背驰（前 8 个不重叠中枢）」。⑤规则可复现：同一份真实 K 线同一套笔，只把 6 个中枢改成互不重叠 → 判趋势背驰（链长 6）；改成全部重叠于 10–12 → 判盘整背驰（中枢 1）。⑥硬断言：每份都出合法性质 0 份异常、性质文本 0 份空、无中枢样本 0 份被判趋势、趋势链长 <2 的 0 份、盘整非单中枢 0 份、卖侧 hist 全带 divKind、公式卡渲染出「背驰性质」与判据小字。专项 14/14；v427 12/12、v426 13/13、v425 12/12、v424 13/13、v423 10/10、v422 11/11、买卖镜像不变性 123/123、v421 8/8、v420 8/8、v419 15/15、v410 引擎哈希 17/17（chan.js 未动）。</span><br>
+<span style="color:#8e0000">v1.60.427 <b>回看窗口按周期分档：分钟级默认 40 根、日线及以上保持 20 根，换周期自动跟随</b>：①问题：v1.60.426 把默认窗口统一提到 20 根，日线刚好（20 个交易日），但<b>分钟级 20 根只覆盖 1–2 个交易日</b>——30 分钟 20 根≈2 天、5 分钟 20 根≈半天，回抽确认还没走完窗口就已经划过去了。②改法：新增 <b>bpDefaultWin(period)</b>——5/15/30/60 分钟 → 40 根，日线/周线/月线及以上 → 20 根；选股页周期下拉一换就自动把窗口填成该档默认；<b>用户手动改过一次窗口后（bpWinTouched）不再被覆盖</b>，避免把手调好的值顶掉。`bpSearch` 的空值兜底与 `bpWindowFor()` 也同步按周期取默认（复核页不再一律 20）。③真实量化（123 份 CSV，分钟级 52 份 / 日线及以上 71 份，六类买点＋六类卖点全勾）：分钟级 窗口 20 根 买 22 / 卖 9、类三买+类三卖 4 条 → 窗口 <b>40</b> 根 买 <b>27</b> / 卖 <b>12</b>、类三买+类三卖 <b>5</b> 条；窗口 60 根与 40 根<b>完全相同</b>（说明 40 根已覆盖全部命中，再扩只增加过期信号）。日线及以上 窗口 20 买 25 / 卖 20 → 窗口 40 买 31 / 卖 25，这一档仍默认 20：日线 40 根≈2 个月，把两个月前的信号当机会是错的。④不覆盖用户输入：改周期只在「从未手改」时自动填值，手改后标记保持，切周期不动输入框。⑤硬断言：分档函数对 5/15/30/60 分钟一律 40、对日线/周线/月线一律 20；周期切换后输入框等于该档默认；手改后再切周期输入框保持手改值；`bpWindowFor` 在有 level 时按 level 取档、无 level 时回落到日线 20。</span><br>
+<span style="color:#8e0000">v1.60.426 <b>选股结果拆「买点榜 / 卖点榜 / 买卖同时」三段，默认回看窗口 10→20</b>：①问题：v1.60.425 加上卖点后，结果是一张按年龄混排的列表，买点行（红）和卖点行（绿）夹在一起，想只看能减仓的票得自己一行行挑；而且默认窗口 10 根时<b>类三卖一条都出不来</b>（v425 实测 0 条），卖点谱系天然缺一类。②改法：结果区改成三段——「买点榜」（有买点命中，进出场看这里）、「卖点榜（只有卖点，用于减仓 / 回避）」、「买卖同时命中（按买点先看，卖点只作减仓提示）」；分段由 <b>bpSplitBoards</b> 判定、<b>bpBoardsHtml</b> 渲染，三段互斥且并集＝全部命中行，不重复渲染也不漏行；无公式命中的结构候选单独计数，不进公式榜。默认回看窗口 10 → <b>20</b> 根（选股页输入框、bpSearch 兜底值、复核聚焦默认值、页面说明四处同步）。③真实量化（123 份真实 CSV、六类买点+六类卖点全勾）：窗口 10 根 买点 29 条 / 卖点 15 条；窗口 <b>20</b> 根 买点 <b>47</b> 条 / 卖点 <b>29</b> 条。窗口 20 根按类分布：一买 1 / 二买 7 / 三买 10 / 类一买 17 / 类三买 3 / 类二买 9 ｜ 一卖 7 / 二卖 3 / 三卖 11 / 类一卖 4 / <b>类三卖 2</b> / 类二卖 2。④类三卖直接证据：窗口 10 根命中 <b>0</b> 条，窗口 20 根命中 <b>2</b> 条——这就是把默认窗口提到 20 的理由，如实披露，不靠放宽判据伪造信号。⑤硬断言：三段互斥且并集＝全部行 0 份异常、分榜不打乱原顺序 0 份、同一行不在两段重复 0 份、三段标题只数与期望逐项相等 0 份异常、空输入/null 不抛异常。专项 13/13；v425 12/12、v424 13/13、v423 10/10、v422 11/11、买卖镜像不变性 123/123、v421 8/8、v420 8/8、v419 15/15、v410 引擎哈希 17/17（chan.js 未动）。</span><br>
+<span style="color:#8e0000">v1.60.425 <b>搜索选股补上「卖点六类」——一卖/二卖/三卖/类一卖/类三卖/类二卖都能搜，勾了按「买点或卖点」入选</b>：①缺口：v1.60.422 把卖点族做成买点族的镜像后，卖点六类在公式卡上已经齐全，但选股页只有买点六芯片，镜像族等于白造——想按三卖/类一卖筛票只能逐个点进去看。②改法：卖点芯片独立一组（默认不勾＝不筛卖点），键统一带 s: 前缀进同一个类型数组，判定走卖侧；一个都没勾仍保持老语义「六类买点都算」，只勾卖点则只搜卖点、不偷偷补买点。③结果行区分方向：买点红系、卖点绿系；卖点行追加「卖分」，二卖+三卖重合徽标写「按三卖档 70–80%」（与建仓分档同源，买侧仍写「按三买仓位」）；只有卖点时不再假说有结构买点，改提示「卖点行按卖侧中阴门禁看（下跌趋势中一卖/二卖只作回溯）」。④真实覆盖（123 份 CSV、窗口 10 根）：卖点命中合计 15 条，按类分布 一卖 4 / 二卖 2 / 三卖 5 / 类一卖 3 / <b>类三卖 0</b> / 类二卖 1——类三卖在窗口 10 根内为 0，如实披露，不虚构。⑤硬断言：s: 映射无串味 0 处、并集按年龄升序 0 处乱序、只勾卖点不混买点 0 份、买点行不误显示卖分 0 处。专项 12/12；v424 13/13、v423 10/10、v422 11/11、v421 8/8、v420 8/8、v419 15/15。</span><br>
+<span style="color:#8e0000">v1.60.424 <b>全局「底背/顶背 N 根前」统一到「该段极值 K 线」口径——消掉同一张卡上「一卖 6 根前」与「顶背 3 根前」的打架</b>：①问题：v1.60.423 只把一买/一卖的背驰落点挪到了极值 K 线，全局那两栏仍按金叉/死叉计，于是卡片上「卖点＝一卖 15 根前」「MACD 面积背驰＝顶背 12 根前」同时出现——两句话量的是同一件事的两根不同 K 线，用户只能二选一才自洽。②改法：对外字段 bottomDivAge/topDivAge 直接换成极值口径（底背＝上个死叉→本次金叉区间最低价那根，顶背＝上个金叉→本次死叉区间最高价那根），旧的金叉/死叉计时保留为 bottomDivAgeGold/topDivAgeGold 只作对照；同时把一买「当前触发」的门槛从全局一刀切改成吃<b>这一笔自己的 divAge</b>——跨级别本来就不该用日线全局的年龄判这一笔。③量化代价（123 份真实 CSV、窗口 20 根）：两种口径的年龄在 119 份里数值不同，「≤3 根还算新鲜」的判定有 <b>5 份</b>翻转且全部是降级（兴业日线、工行 5 分钟、招行 30 分钟 scan、混合演示、临时扫描）；落到最终等级只有 <b>3 份</b>真正变化（观察·底背/做T窗口 22→19、无共振 85→88），另 2 份被更强的「卖点结构/仅结构买点」分支盖住；「旧鲜新陈」5 份、「旧陈新鲜」0 份——极值必然早于金叉，新口径只可能让背驰显得更旧，绝不会凭空造出新信号。④自洽验证：招行日线现在一卖 15 根前对应顶背 15 根前（旧口径 12 根前）；全量 123 份里凡有「一卖 N 根前」的样本，顶背根前数全部等于 N，打架 0 处。⑤当前触发实况：一卖 1 份（兴业日线 age3 @20.65，强共振·卖），一买 0 份（形态命中都在更早的笔上，自身背驰也已过期，按原文该降级成类一买）。⑥未受损：类一买 17 / 类一卖 5 不变，买卖镜像不变性仍 123/123 六类全等，二买 7/三买 10/二卖 3/三卖 11 不变。专项 13/13；v423 10/10、v422 11/11、v421 8/8、v420 8/8、v419 15/15。</span><br>
+<span style="color:#8e0000">v1.60.423 <b>背驰落点从「金叉/死叉那根」迁到「该段极值 K 线」——一卖由 1 条变 7 条、一买从 0 条复活</b>：①发现：面积背驰一直记在 MACD 金叉（底背）／死叉（顶背）那根 K 线上，而一买/一卖的笔端点是本段最低/最高点，低点必然在金叉之前——「笔端点 − 背驰点」于是恒为十几到三十几根的正数，第一类买卖点（要求 BARSLAST(背驰)≤3）在 123 份真实行情里几乎永不成立，形态全被降级成「类一买/类一卖」。②修法：按原文「背驰发生在该段的极值处」，另存一份落在极值 K 线的背驰下标（底背=上个死叉→本次金叉区间内最低价那根，顶背=上个金叉→本次死叉区间内最高价那根），一买/一卖的新鲜度判定改用它；旧的 bottomDiv/topDiv（金叉语义）原样保留，全局共振等级与回测口径不动。③真实结果（123 份 CSV、窗口 20 根）：一卖 1 条 → <b>7 条</b>（招行日线 age6 @44.16、招行长周期 age7 @44.16、兴业日线 age3 @20.65、招行 30 分钟 age13 @42.86、招行日线 day age15 @44.16、招行扫描 age6 @44.16、上涨合成样本 age19 @19.08），背驰落点 divAge 全部 =1，即背驰就落在该段最高点；一买 0 条 → 1 条（北交所日线 age11 @3.59，divAge=1）；类一卖 11 → 5、类一买 18 → 17（本来就该留在「类」的保持不变）。④硬断言：一买/一卖所有样本的 divAge 全部落在 1–3 根内、0 处越界，且不会晚于笔端点。⑤公式卡口径栏补一行「背驰落点记在该段极值 K 线上，不是金叉/死叉那根」，避免把「底背 N 根前」误读成金叉位置。专项 10/10；v422 11/11、v421 8/8、v420 8/8、v419 15/15、v418 21/21、v417 40/40、v410 17/17；买卖镜像不变性仍 123/123 全等；v412 扫描 60 份仍是候选 322 / 有区间 252（chan.js 未动）。</span><br>
+<span style="color:#8e0000">v1.60.422 <b>卖点族改为「买点族的镜像」＋ 卖侧回看窗口对称 ＋ 重合仓位写死成数</b>：①根因：v1.60.421 为卖侧手写的通达信形态组（三卖A–E、类二卖）在本套 D/G 端点数组上索引差一位，124 份真实行情、8872 个向上笔里标准三卖 0 命中、类二卖 0，公式层卖点形同虚设。本版不再手写——把价格取反、低点↔高点互换（低点数组取 −G、高点数组取 −D），用同一套买点公式跑出方向相反的卖点形态，索引由镜像保证，逐条对应原文「卖点与买点完全对称」。②对称不变性硬验证（真实数据）：把 123 份真实 CSV 的价格整体取反（高↔低互换）后重算，取反行情的买点数与原行情的卖点数六类全等，123/123 份逐类精确相等——这是「卖点与买点完全对称」的可计算等价命题，不是构造样本。③修掉一处不对称：旧版卖侧只回看 min(8,窗口) 根，买侧是 min(26,max(窗口,10))，同一份行情里卖点历史被砍掉 9–20 根，看起来「卖点永远比买点少」；本版两侧同窗口。④真实产出（123 份 CSV、窗口 20 根）：三卖 11 条、类一卖 11 条、类三卖 2 条、二卖 3 条（v1.60.421 对应为 0/6/0/0）；旧手写组保留计算但只作对照（命中 4 处），公式卡如实标注「仅作对照不进结论」。⑤重合处仓位写死成数：二买+三买、二卖+三卖重合统一写「按三买/三卖档 70–80%」（参考文档《缠论实战技巧》§4，与建仓仓位分档同源），不再只写「按三买仓位」这种含糊话。专项 11/11；v421 8/8、v420 8/8、v419 15/15、v418 21/21、v417 40/40、v410 引擎哈希 17/17；v412 扫描 60 份仍是候选 322 / 有区间 252（chan.js 未动）。</span><br>
+<span style="color:#8e0000">v1.60.421 <b>卖侧按原文补齐对称口径：类一卖、卖侧中阴门禁、二卖与三卖重合机制</b>：①原文的卖点定义与买点完全对称，本版把买侧三件套镜像到卖侧——一卖形态成立、也创了新高，但顶背驰已过期（BARSLAST(顶背)>3）→ 不算第一类卖点，降级为「类一卖」，进卖点窗口；②二卖与三卖重合在卖侧同样是唯一重合情形，两侧同打「重合」标记、文案写明按三卖仓位（本版机制先落地）；③卖侧中阴门禁：本级别「下跌趋势」已成且非中阴时，按原文不应再有一卖/二卖，只可能有三类卖点（含类三卖），结论卡出绿字提示，一卖/二卖只作回溯。④真实统计（124 份 CSV、窗口 20 根）：类一卖 7 条（苹果日线 age4 @360.83、中行长周期 age7 @7.57、招行日线 age6 @44.16 等）；卖侧中阴门禁触发场景按下跌趋势样本实测有命中；一卖与二卖、一卖与三卖同日冲突 0 处。⑤如实披露一条限制：公式层「类三卖」在 124 份样本窗口内 0 条（现有三卖形态在这批数据里本身极少命中），类三卖目前由引擎结构层的「类三卖候选」供给，不虚构命中。专项 8/8；v420 8/8、v419 15/15、v418 21/21、v417 40/40、v412 扫描 60 份仍是候选 322 / 有区间 252。</span><br>
+<span style="color:#8e0000">v1.60.420 <b>按原文补两条买卖点判据：二买与三买重合（唯一重合情形，按三买仓位）＋ 中阴门禁（上涨趋势确立后不再有一买/二买）</b>：①重合：同一次回抽低点同时满足二买与三买形态（同日、根数差 ≤1）时双方都打「重合」标记，结论卡新增一行写明「原文唯一重合情形、V 型反转、力度最强，按三买处理、仓位按三买」；选股结果行同步出一枚绿色「二买+三买重合 · 按三买仓位」标签。②原文一致性硬断言：一买与二买、一买与三买不可能重合——124 份真实 CSV 全量复核为 0 处冲突（引擎按「新低/更高低点」互斥，结构上就排除了同点双标）。③中阴门禁：原文只有在中阴状态（回升过程中）才有第一、二类买点；上涨趋势确立后只可能有三类买卖点（含类三买）。结论卡在本级别「上涨趋势」且非中阴时给出红色提示，把一买/二买标注为「只作回溯、不作操作依据」——不静默删信号。④真实统计（124 份 CSV、窗口 20 根）：二买+三买重合 2 份（中信用 5 分钟 age10 @25.51、港股月线 age6 @411）；中阴门禁触发场景 34 份（2 中枢抬升 28 / 3 中枢 4 / 4 中枢 1 / 5 中枢 1）。专项 8/8；v419 15/15、v418 21/21、v417 40/40、v412 扫描 60 份仍是候选 322 / 有区间 252（引擎未动）。</span><br>
+<span style="color:#8e0000">v1.60.419 <b>搜索选股补齐「类一买 / 类三买」两类买点（原来只有一买/二买/三买/类二买）</b>：①搜索选股·买点类型变成六个芯片，默认全勾：一买 / 二买 / 三买 / 类一买 / 类三买 / 类二买；「全部不选＝六类都算」的文案同步改。②类一买按原文第 15 课 MACD 定律降级：一买形态成立、也创了新低，但底背驰已过期（BARSLAST(底背)>3）→ 不算第一类，只给类一买。③类三买单列一条公式形态：向上离开过中枢（五段上涨、前高被突破），回抽却跌回中枢上沿之下、仍在「中枢最低点」之上——参考文档 L60 的类三买；三买 A/B/C/D 都要求回抽高过某个上沿，所以这一支必须单独成形态，挂在标准三买上永远出不来。④双源合并：公式层形态 ＋ 引擎结构层报的「类一买候选 / 类三买候选」按日期去重，同一根已有标准一买/三买时不重复报「类」。⑤真实覆盖（124 份 CSV）：窗口 10 根时类一买 14 份、类三买 2 份、标准三买 5 份（标准一买 0 份——都被降级成类一买）；窗口 60 根类一买 22 份、类三买 4 份。专项 15/15；v417 40/40、v418 21/21、v370 10/10、v376 22/22、v400 17/17、v401 17/17、v402 21/21、v403 23/23、v405 22/22、v406 14/14、v407 17/17、v408 17/17、v409 9/9、v410 17/17、v412 14/14、v413 12/12、v414 14/14、v415 15/15、v416 16/16、v389 12/12 全绿。</span><br>
+<span style="color:#8e0000">v1.60.418 <b>三件事按你的裁定全做：选股默认按买点筛、名称缺失写明「名称未取到」、拦截记录上诊断页</b>：①选股「买点筛选」默认六类全勾（一买/二买/三买/类一买/类三买/盘整背驰买点），首次打开即按缠论买点筛票；点「不限」是明确选择，会被记住并恢复只看涨幅/资金的老口径。②记录列表取不到名字时显示「代码 + 名称未取到」，不再静默只给代码；同时把兜底名的归属判定从「只查缓存」扩到「缓存 + 内置表 + 标的池 + 通达信导入」——否则内置表里的工商银行（601398）不在缓存，别的代码冒用这个名字时判不出来（这是本轮测试逼出来的）。③被拒的「代码←名字」配对落盘（最多 40 条，同一配对只更新时间），「更多 → 诊断与修复」新增一张表：时间/代码/被拒名字/归属或原因（同名换代码、快照代码不符），可一键清空。专项 21/21；v417 名称+筛选 40/40；v370 10/10、v376 22/22、v406 14/14、v410 17/17、v413 12/12、v416 16/16、v389 12/12 全绿。</span><br>
+<span style="color:#8e0000">v1.60.417 <b>记录列表股票名错乱按「名随代码走」修死，选股补类一买/类三买筛选</b>：根因是名称缓存没有唯一性校验——一个名字被写到两个代码（截图里 688256 显示成 605186 的名字），之后每次渲染都复用这份错缓存。<b>三道闸</b>：①行情快照自证，返回包里的代码字段必须等于请求代码，否则拒收；②落库前同一市场同名只认一个代码，第二个代码来认领直接拒并留痕；③启动审计，历史里同名绑两码的全部清掉重取。显示名统一走「代码→名」，记录里的名字只当兜底，且兜底名被别人占用时一律不用（宁可显示代码也不错名）；老记录里的错名由同步修名流程改成正确名，且不再被「在线补名进行中」的互斥标记挡住。<b>选股筛选</b>新增 6 个买点开关（一买/二买/三买/类一买/类三买/盘整背驰买点），勾选后只留含该类候选的票，筛选在建库之前生效，记录与筛选条件一致；默认「不限」保持老口径。60 份真实 CSV：217 条有价候选里 一买 10 / 二买 15 / 三买 26 / <b>类一买 4</b> / <b>类三买 9</b> / 盘整背驰 10，30 份文件至少有一类买点。专项 40/40，v370–v416 全绿。</span><br>
+<span style="color:#8e0000">v1.60.416 <b>二买买区按原文三种情况拆开，「一买与二买不可能重合」被误读成「买区不许相交」</b>：原文 L68 说的是同一个点、同一时刻（前后出现），而 L43 明写「第二类买点跌破第一类买点…这是完全可以的」。旧版 v413 把二买下沿一律压到一买低点，导致「二买高于一买」的一般形态整段压进一买区（v414 审计报的 14 条重叠）。现在分三档：最弱（跌破一买）区间=二买低点+2%、与一买区相交合法；2% 容忍带内视为同一价位带；一般形态下沿抬到一买买区上沿之上、两区不相交。二卖补 base_high 做完全镜像（真实 8 对里有 2 对是最弱二卖）。60 份真实数据：买侧 14 对里 7 对同一价位带、7 对一般形态、0 对跌破一买，严格违规 0；专项 16/16，历史回归全绿。</span><br>
+<span style="color:#8e0000">v1.60.415 <b>比较基准按原文补齐：第 7 条② 比的是「前面向上离开的顶背驰高点」，第一次离开也算「前面」，旧版只跟上一轮力度衰减的那一条比</b>：北汽 5m 5.35 的前极值从 6.36 改成全局极小 4.81（原来被误判成「创新低可介入」，实际没破前极值）；创业板指日线 1756.64 打穿 2122.32 才是真 new_extreme。同时类三买/类三卖窄带宽度 &gt;20% 标「只作结构提示」（真实样本 cmb_long 40%、cyb_long 39%）；候选卡顶部加一句「当下有没有活信号」——60 份真实数据 322 条候选里当下活信号只有 4 条，57 份干脆没有，历史位置不许冒充可买；选股补录优先取 is_current 那条。专项回归 15/15，历史回归全绿。</span><br>
+<span style="color:#8e0000">v1.60.414 <b>原文第 7 条①②落地：向下离开中枢的底背驰、向上离开的顶背驰，原来一条信号都没有</b>：60 份真实 CSV 实测，<b>21 条「盘整背驰 + 向下离开中枢」只有 2 条产出候选、25 条「顶背驰 + 向上离开中枢」只有 1 条</b>——因为旧版候选只认趋势背驰（≥2 个同向中枢），盘整背驰全被丢了。现在补成两类新候选：<b>盘整背驰买点候选 = 向下离开中枢出现底背驰就可介入（第 7 条①）</b>、<b>盘整背驰卖点候选 = 回拉顶背驰没超前一次向上离开的顶背驰高点就必须走（第 7 条②）</b>，并把「有没有超前一次的背驰极值」做成硬判据（no_new_low / new_extreme / no_new_high）。60 份样本候选 <b>308→322</b>（10 买 4 卖）、有区间 238→252；买区=[背驰低点, +2%]、卖区=[-2%, 背驰高点]；仓位单列轻仓档 <b>15%–20%</b>（第 24 课：盘整背驰只按反弹做、不当反转）；北汽 5m 真实样本 6.28 那条写明「没跌破前一次 5.35 → 不创新低即可介入」。专项 14/14，v396–v413 全绿。</span>
+<span style="color:#8e0000">v1.60.413 <b>类三买/类三卖终于报出来了 + 记录不再丢</b>：①引擎按原文补「类三买/类三卖」——上穿 ZG 后回试段跌回中枢区间但没跌破中枢最低点 DD（L60），旧版这条分支什么都不输出，所以 60 份真实 CSV 里一条都没有；补完后 <b>60 份样本 284→308 个候选，其中类三买/类三卖 24 条</b>，区间 [DD, ZD] / [ZG, GG] 全部可算（601398 日线 4.72~4.97、创业板指日线 1647.29~2474.70）。②<b>「选股/复盘筛出来的票没进记录」根因修掉</b>：落库调用原来排在 rvHotSave / rvSaveUni 之后，那两步一抛错（本地存储满、结构图太大）就把落库静默跳过——页面照显示一屏票，记录列表空。现在<b>先落库再渲染</b>，并加「已写入 N 条 / 本地落库回执」；真跑复盘 10/10 落库、选股 2/2 落库、刷新后仍在。③选股补录类一买/类三买进记录池（每只取最近一条，带区间）。④二买买区下沿改成<b>一买低点</b>（原文允许跌破二买价、属最弱二买，真失效要等一买低点被破）：北汽 15m 二买 6.95~7.42。⑤类三买仓位=标准三买一半（日线 26%–30% vs 53%–60%），不再与标准三买同档。专项 12/12，v396–v412 全绿。</span>
+<span style="color:#8e0000">v1.60.412 <b>买卖点也统一成区间口径</b>：①一买/二买不再只给一个点——买点就是那个低点，跌破即失效，所以买区下沿=候选价本身、上沿=低点+2%（成交容忍，卡上写明「不是结构位」）；卖点镜像为高点-2%~高点；②三买/三卖买区按中枢给：三买 [ZG, ZG+半箱高]、三卖 [ZD-半箱高, ZD]，与 v1.60.410 的建议层同源；③<b>类三买单列成可交易区间 [DD, ZD]</b>（原文 L60：回抽跌进中枢但没跌破中枢最低点 DD），类三卖 [ZG, GG]，并在卡上标「强度弱于标准三买」；④实时候选卡新增一行「买区 a~b / 卖区 a~b」，附带口径原因；⑤真实日线验证：601398 三买候选锚 5.47~5.88（中枢 4.65~5.47）、一卖 7.74~7.9、二卖 7.45~7.6；600519 二卖 1714.59~1749.58；专项回归 14/14，v396–v411 全绿。</span>
+<span style="color:#8e0000">v1.60.411 <b>买区上沿加「离开段前高」封顶</b>：v1.60.410 的上沿用的是「上沿+半个箱高」，这个系数原文没给，属工程约定；本版再加一道硬约束——上沿还要压到<b>最近三笔的最高点</b>以下，因为买在离开段前高之上不是回抽买点，而是追新高。真实日线全样本（13 份 CSV / 9 条可给买区）：封顶生效 <b>0 条</b>（前高都在半箱高之上，护栏没改写任何一条），区间退化 0 条，601398 仍是 8.27~8.48。口径优先级：下沿=ZG（原文 L56，不可改）→ 上沿=min(上沿+半箱高, 离开段前高)。</span>
+<span style="color:#8e0000">v1.60.410 <b>买区改区间（按原文，不再给单点）</b>：①旧版记录只写一个入场价（结构 entry），手机上没法照着挂单，也没容错；本版按 <b>chan-buy-sell-points.md L51–60</b> 的原文定义给区间——三买是「次级别回抽最低点始终不跌破 ZG」，所以买区下沿=<b>中枢上沿 ZG 本身</b>（跌破就不成立）、上沿=上沿+<b>半个箱高</b>（再往上已不是回抽而是追高）；②中枢内按「下沿买、上沿卖」只给下沿上方 <b>1/4 箱高</b>，中枢中部不买；③中枢下方（结构不支持做多）<b>不给买区</b>，记录标观察，不再把 entry 写成像能买的价；④选股/复盘/战法/股评/分析五条记录路径全部落 lo~hi，记录卡显示「买区 8.27~8.48」，basis 写明下沿与上沿的原文理由；⑤真实日线验证：601398 日线中枢 7.85~8.27、现价 9.10 → 买区 <b>8.27~8.48</b>（下沿=ZG，上沿=ZG+0.5×箱高），600036 现价 42.4 在中枢下方 43.35~43.79 → 不给买区标观察；专项回归 17/17，v396–v409 全绿，chan.js 未改（SHA256 80126CC1A1CA）。</span>
+<span style="color:#8e0000">v1.60.409 <b>选股/复盘「命中即落库」+ 全部记录合并</b>：①旧版选股只记「算出结构建议」的票（<code>filter(!!st.adv)</code>），复盘只记 <code>byStruct &amp;&amp; adv</code> 的票，取数失败 / 无中枢 / 次级别缺失的票被静默丢掉——扫了一屏票，记录列表一条没有；本版两条路径都改成「命中即落库」，没算出结构位的票标<b>观察 + 无结构位</b>并写明原因（有效K线不足10根 / 无中枢 / 取数超时）；②记录卡新增「全部记录 N」，选股 / 复盘 / 战法 / 股评 / 分析的命中票可在任一张卡里合并查看，每行标来源模块；③上限 600→900，单次扫描 40 条不再两天滚掉旧记录；④真实日线验证（601398 / 600036 真实 CSV + 1 只坏数据）：复盘 3/3 全部落库、2 只有结构位，专项回归 9/9。</span>
+<span style="color:#8e0000">v1.60.383 <b>吸收 v352 两个方法：防狼术双线 + 成本后 walk-forward</b>：①防狼术从“只看 DIF”改成原文双线——DIF 与 DEA 同时在 0 轴下才封多，跨轴混合（只 DIF<0 或只 DEA<0）只标注不封杀；仓位计划、结构卡、三买过滤三处同源；②新增“成本后回测”：每 5 根只用截至当下 K 线重算，t 收盘信号 → t+1 开盘入场，计 T+1、双边滑点 0.10%、手续费 0.03%、持仓锁、止损 5%/目标 10%，输出胜率/平均净收益/盈亏比/最大回撤，样本 <30 一律标“只作描述”；③新增 golden fixture 门禁：5 份样例冻结笔/中枢/线段/候选/回测笔数，构建前自动跑，漂移直接停；④真实数据验证：30 分钟 601398 的 DIF<0、DEA≥0 跨轴段，旧口径建仓 0 成，新口径按结构给 35%–40%；000001 日线 2 个可回测买点，成本后 2 笔、均正、平均净收益 1.56%，样本不足只作描述；⑤结构口径不变，未把 v352 的笔/中枢/中阴代码搬进来。</span>
+<span style="color:#8e0000">v1.60.382 <b>最弱二买回归原文：跌破一买不再静默拦掉</b>：①旧 M29 把「跌破一买低点且回调段无盘整背驰」直接不输出，原文第 17 课课后回复明确「跌破一买本身合法，属最弱二买」，本版默认按原文输出，标「无盘整背驰（原文允许）」；②传 <code>m29Original:false</code> 可复现旧拦截口径做 A/B；12 组真实数据（10 日线 + 2 只 5 分钟 8 万根）对照只多 1 条候选（000001 2026-03-23 @10.43，面积比 3.082，DIF 未上 0 轴），不是候选爆炸；③候选卡新增黄色说明，写清跌破一买、面积比、原文依据；④最弱二买失效线改用它自己的回调低点，不再拿已被跌破的一买低点当失效价；⑤结构自检两口径均 7/7。</span>
+<span style="color:#8e0000">v1.60.381 <b>笔口径可执行化：严格旧笔 / 新笔不再共用一套笔</b>：①旧版把「合并后索引差≥3」写死，minGap 再小也画不出严格旧笔，所谓双口径实际是同一套笔；本版把索引差参数化：严格旧笔=顶底之间至少 1 根独立 K，新笔=至少 3 根；②按讲义分级默认：1/5 分钟用严格旧笔，30 分钟及以上用新笔，调用层可显式覆盖；③口径卡新增「笔口径」一行，写明当前用哪套、依据哪条原文；④20 只真实标的结构自检 7/7 全过；5 分钟严格笔下 601398 笔数 1340→2210、北汽 3062→5488，候选 7→15、64→94，结构未破；⑤参考文档 4 个旧案例复跑全部对不上，原因是旧版记录/旧数据窗口，不能当回归基准，已单独出复核表。</span>
+<span style="color:#8e0000">v1.60.380 <b>数据与证据体检</b>：①分析结论前新增「数据与证据体检」卡，并排显示本级别根数与起止日期、次级别窗口与覆盖百分比、严格中枢是否可用及单位、候选总数/有证据/历史不可验证；②结论按证据给话：本级别偏短、未接次级别、次级别覆盖不足、无有证据候选分别给出明确读法，避免把数据缺口读成引擎否决；③次级别覆盖低于 50% 时直接标红，写明窗口外候选只能算「历史不可验证」，不能读成当前不可交易；④四价不自洽时本级别栏直接写「四价不自洽」，不再显示「可用」。</span>
+<span style="color:#8e0000">v1.60.379 <b>严格中枢对照 / 深度递归 / 信号分级拆开</b>：①口径卡新增「严格中枢对照（另算一遍，不改主口径）」，并排显示主口径与严格口径的中枢数、趋势、候选数及重合/独有差异，默认不切；②严格审计缺次级别时，新增「深度递归」按钮，按需补下一级（30分钟补5分钟、日线补30分钟、5分钟补1分钟）再算，按钮明写多一次取数，不静默拉；③信号分级把「历史不可验证（候选在次级别窗口外）」与「当前不可交易（窗口内观察/待确认/降级）」分开显示；④无有证据候选时，可交易率显示「—（无有证据候选）」，不再显示 0% 或空白；⑤选股结果头拆成「公式命中 N 只 / 结构候选 M 只（同向 K）」，不再把两套口径合成一句。</span>
+<span style="color:#8e0000">v1.60.378 <b>真实行情引擎体检后的三处精度修正</b>：①窗口外候选不再写「低级别未确认 / 次级别背驰不成立」，统一改成「低级别未验证（候选早于/晚于次级别数据窗口）」，原话保留在 lower_confirm_raw；覆盖审计改到三态补齐之后算，误标数只统计真误标；②精度清单 c8 不再把「观察态」按已触发买点要求锚点（观察只看类型/方向/说明），c10 只对一买/二买检查「目标 ZG > 触发价」，三买触发时价格本就在 ZG 上方，不再误报；③20 只真实标的复算：c8 误报 2→0、c10 误报 1→0、窗口外误标 2→0，结构审计 invalid/extreme/gap 仍全 0。附：10 只票 600 根走步前向只出 2 个可回测买点，样本不足，不能据此宣称胜率或收益。</span>
+<span style="color:#8e0000">v1.60.377 <b>实验室「怎么看」改为级别梯</b>：①周期链从日线/5分钟/1分钟三窗改为 年→月→周→日→30分钟→5分钟→1分钟，补上被跳过的 30 分钟；②30分钟由 5分钟×6（无5分钟时 1分钟×30）合成，周/年由日线聚合，在线月线走腾讯不复权月线，年线由月线聚合；③同屏只画相邻三级别，可切「大→小 / 小→大」（反向时图表顺序也反转）、点级别梯、上钻/下钻；④新增父段→子段区间套校验：父线段/父笔方向、子级别在父段内形成的中枢数、父中枢位置、父子趋势同向/逆向，明确标注这不是全链递归结论；⑤不再把日线直接跳 5 分钟冒充级别递归。</span>
+<span style="color:#8e0000">v1.60.376 <b>复盘实验室迁入「更多」+ 在线拉取</b>：①实验室从复盘页独立到「更多 → 复盘实验室」，复盘页只留复盘筛选记录，返回按钮回「更多」；②新增在线拉取：输入 600519/sh601398/00700/AAPL，直接拉日线 1023 + 5分钟 1023 + 1分钟 1023，复用新浪 → 东财 → 腾讯兜底，失败不清空已载入数据；③每个周期记录真实来源与复权口径，同屏/回放标注「在线 · 新浪/东财/腾讯」，不再一律写「通达信本地」。</span>
+<span style="color:#8e0000">v1.60.375 <b>复盘实验室：怎么看 / 怎么复盘 / 怎么练</b>：①「怎么看」导入通达信 vipdoc 后同屏对比日线/5分钟/1分钟，日线定方向、分钟找段；②「怎么复盘」逐根回放，每一步只用当前 N 根重算，未来不偷看，并输出中枢成立/候选变化/走势变化事件流；③「怎么练」用当前中枢 ZG/ZD 出题，答完揭晓 20 根，自动计分。纯 JS 解析 .day/.lc1/.lc5，不接原生 DLL；本版不复权，界面明确标注。</span>
+<span style="color:#8e0000">v1.60.374 <b>吸收 chanlun-trading-system 口径契约</b>：引擎判定不动，新增 「skill_contract」 八门自检、definition_mode / structure_completeness / approximation_loss 三项口径字段；每个买卖候选补 invalidation（复用已有失效价）与 next_observation、action。分析页新增「Skill 口径契约」卡，候选卡显示行动级与下一观察点。全部由真实日线 320 根验证，不把观察态冒充可执行买点。</span>
+<span style="color:#8e0000">v1.60.373 <b>选股 / 分析口径对齐 + 战法文案改口</b>：①「战法请用上方独立按钮」是战法迁到独立页之前的旧文案，改为「战法已独立到『战法』页」。②选股页日线默认 600 根、分析页直接进入默认 320 根，同一只票拿到的历史长度不同；现在两页共用一张自动根数表（日线 600 / 分钟 800 / 月 300 / 季 600 / 年 1000），填了根数仍以输入为准。③选股每行新增「结构初判」：同一次 analyze 的买卖点候选与公式命中并排，候选（观察）标「未确认」，不同向直接写「需点复核›加次级别确认」，不再让公式命中冒充结构结论。④从选股「复核›」进入分析页锁定单级别，不再多拉次级别；直接分析拉次级别最多等 12 秒，拉不到只标「未接次级别」，不拖住整页。</span>
+
+<span style="color:#8e0000">v1.60.372 <b>「买入价」改回扫描当时价：不再用买区中值冒充</b>：上一版把「买入价」写成买区中值，真机出现“现价 1513、买入价 1344”这种把建议买点当成交价的问题。本版「买入价」直接取扫描那一刻记录的现价（r.price），小字标「扫描时」；买区中值只保留给「加入持仓」登记成本，避免持仓成本与止损止盈脱节。老记录不改写，重渲染即按已存 price 显示；缺 price 的老记录显示「— / 未记录」，不猜。</span>
+
+<span style="color:#8e0000">v1.60.371 <b>记录列表加「买入价」列</b>：拆出独立列，原意是让筛选当时的价位一眼可见；买区、止损、止盈仍在同一格。此版口径已由 v1.60.372 修正。</span>
+
+<span style="color:#8e0000">v1.60.369 <b>空 catch 不再静默 + 触控 30px + 无信号归因</b>：95 处空 catch 接入诊断环，存储写入回读校验，设置页可看异常；战法展开 25→30px、chip 26→32px；段中枢 <2 座直接写「未构成趋势」；失败按网络/接口/格式/引擎分型。</span>
 
 <span style="color:#8e0000">v1.60.370 <b>股票名自动补全：记录不再只显示代码</b>：扫描只给数字代码时，记录名留空被写成代码；本版加三层名称层（本地缓存 / 内置 40 只+标的池+持仓 / 腾讯 smartbox 在线兜底），老记录渲染即补名并回写，未知代码每轮最多 6 只、650ms 间隔，取不到不乱猜。</span>
 
@@ -861,8 +1021,8 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
 <span style="color:#8e0000">v1.60.352 <b>战法15 情绪周期·龙头剖析 + 战法16 蚂蚁上树 + 内置时刻表</b>（上一版）：按书 P43—P61 新增 w15（九阶段定性圆环落成上证日线的量价代理，判定顺序 9→…→2 命中即止）与 w16（10 步：寻底→缩量→5 连小阳→收复失地→放量大阳→突破 10 日线→回调加仓→走软减仓）；战法页新增「情绪周期」面板与时刻表，分时段操作全部内置成定时任务（只可关不可删）。明细见 changelog。</span>
 
-<span style="color:#8e0000">v1.60.351 <b>战法10 按书页 P23—P24 重做 + 战法指南 ⑳</b>：书页四条（涨幅 3%~5%、量比 ≥5、流通股 ≤10 亿股、外盘>内盘）回硬判主链；9:15 试盘 / 9:25 高开 / 机构特征降为扩展口径；补「题材形态优中选优」「分仓买入」两步；指南 ⑳ 7 节。  版本：<b>Chan-Theory v1.60.370</b>（versionCode 554）</span>
-      包名：com.chantheory.app · minSdk 24 / target 34<br>
+<span style="color:#8e0000">v1.60.351 <b>战法10 按书页 P23—P24 重做 + 战法指南 ⑳</b>：书页四条（涨幅 3%~5%、量比 ≥5、流通股 ≤10 亿股、外盘>内盘）回硬判主链；9:15 试盘 / 9:25 高开 / 机构特征降为扩展口径；补「题材形态优中选优」「分仓买入」两步；指南 ⑳ 7 节。</span>
+      包名：com.chantheory.app · minSdk 24 / target 34 · 版本：<b>Chan-Theory v1.60.383</b>（versionCode 567）<br>
 开发者：<b>情殇</b>（独立开发 · 引擎/页面/验收全部自研自测）<br>
       签名 SHA-256：c08656ac25631d5a06b461d898e6c3e22795dbcfb66a4f1bb86dcb03e157fa91<br>
       数据来源：新浪 / 东财 / 腾讯（免费公开接口，失败自动切换）· 通达信 MCP（用户自填 Key）
@@ -906,27 +1066,88 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 <script src="guide.js"></script>
 
 <div id="viewCj" style="display:none"></div>
+<div id="viewCb" style="display:none">
+  <!-- v1.60.544：静态兜底。cb.js 没跑起来时这里也不会是空白，至少能看到标题与提示 -->
+  <div class="card"><h2>可转债 · 本周预上市</h2>
+  <div class="cb-boot" id="cbBoot">正在加载可转债模块…如果一直停在这行，说明 cb.js 没有执行（可在设置页把显示密度调回「舒适」后重进）。</div></div>
+</div>
+<div id="viewQc" style="display:none">
+  <div class="view-hero hero-more">
+    <div class="vh-badge"><b>检</b><small>口径</small></div>
+    <div class="vh-copy">
+      <div class="vh-kicker">外检读数 · 逐格</div>
+      <div class="vh-title">口径体检</div>
+      <div class="vh-desc">买点前 5 根的跳空与量比触发一笔交易，按牛/震/熊三态分类后看<b>毛超额</b>（不扣成本）是否都显著为负——成本只决定能不能做，不参与判定。40 格 = 5 个市场阈值 × 8 个回看窗口；深色格才叫「通过」。</div>
+      <div class="vh-steps"><span>标的选择</span><span>口径</span><span>40 格</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>标的</h2>
+    <div class="qc-chips518" id="qcCells518"></div>
+    <h2>口径</h2>
+    <div class="qc-sec-h518">成本档 · 仅作对照</div>
+<div class="qc-chips518" id="qcCost518"></div>
+<div class="qc-chips518" id="qcVars518"></div>
+    <div class="qc-axis518">列：市场阈值（6%–14%）· 行：回看窗口（30–100 根）</div>
+    <div class="qc-grid518" id="qcGrid518"></div>
+    <div class="qc-close518" id="qcClose518" style="display:none"></div>
+<div class="qc-sum518" id="qcSum518"></div>
+    <div class="qc-legend518"><i class="on"></i>通过（三态均值全负且 |t|≥2）<i></i>未通过</div>
+    <div class="qc-oos523" id="qcOos523Wrap">
+      <div class="oos-h523"><b>样本外复核</b><small id="qcOos523Sub"></small></div>
+      <div class="oos-list523" id="qcOos523Tbl"></div>
+      <div class="oos-verdict523" id="qcOos523Verdict"></div>
+      <div class="oos-foot523" id="qcOos523Foot"></div>
+    </div>
+    <div class="qc-oos523 roll524" id="qcRoll524">
+      <div class="oos-h523"><b>逐年滚动外推</b><small>训练期选格 · 之后两年验收</small></div>
+      <div class="roll-stat524" id="qcRollStat524"></div>
+      <div class="roll-list524" id="qcRollTbl524"></div>
+      <div class="oos-foot523" id="qcRollFoot524"></div>
+    <div class="aud525" id="qcAud525Wrap">
+      <div class="aud525-head"><b>原文级全量自测</b><small>v1.60.626 · 39/40 零违规 · 独立复算</small></div>
+      <div id="qcAud525"></div>
+    </div>
+    </div>
+    <div class="qc-note518" id="qcNote518b">判据固定：同一格要求牛/震/熊三态超额均值都 &lt; 0 且 |t| ≥ 2、每态样本 ≥ 10 笔。任一态不满足即整格不通过。超额 = 建仓后第 6 根开盘 / 建仓开盘 − 1 − 同期等权市场收益，<b>不扣成本</b>（v1.60.522 起改毛口径：成本只决定能不能做，不参与显著性判定——把它减进超额，等于给每笔样本减同一个常数，t 会随之变大，成本越高越容易「通过」）。北交所也统一用主板等权代理（改用自建代理时全样本是 7/40，v1.60.514 判为风格差，不进口径）。可成交过滤 = 建仓那根开盘涨幅已达该板块涨停幅度（主板 9.5%、创业板/科创 19.5%、北交所 29.5%）即视为买不到，整笔剔除。可卖出过滤 = 出场那根开盘跌幅已达跌停幅度即卖不掉；双向过滤 = 买卖两侧都查。北交所另有 3 笔出场开盘跳空 −45%~−91%，核实为除权/复权断点（不是跌停），同样按不可成交剔除。</div>
+  </div>
+</div>
+
 <div id="viewMore" style="display:none">
   <div class="view-hero hero-more">
     <div class="vh-badge"><b>多</b><small>更多</small></div>
     <div class="vh-copy">
       <div class="vh-kicker">帮助 · 参数 · 状态</div>
       <div class="vh-title">更多</div>
-      <div class="vh-desc">指南、3号用法、自主进化、设置和关于都收在这里；日常交易主要走前七页：分析 / 选股 / 战法 / 股评 / 持仓 / 复盘 / 台账。</div>
-      <div class="vh-steps"><span>指南</span><span>3号</span><span>进化</span><span>设置</span></div>
+      <div class="vh-desc">指南、复盘实验室、3号用法、自主进化、设置和关于都收在这里；日常交易主要走前七页：分析 / 选股 / 战法 / 股评 / 持仓 / 复盘 / 台账。</div>
+      <div class="vh-steps"><span>指南</span><span>实验室</span><span>3号</span><span>进化</span><span>设置</span></div>
     </div>
   </div>
+
+  <div class="dense-quick531" id="denseQuick531" role="button" tabindex="0">密度：自动（此刻 舒适）</div>
 
   <div class="card">
     <h2>常用入口</h2>
     <div class="more-grid">
+      <button class="more-link" data-sub="lab"><b>复盘实验室</b><small>本地通达信 / 在线拉取，多周期同屏、逐根回放、练习</small></button>
       <button class="more-link" data-sub="guide" data-anchor="g19"><b>⑲ 完整流程</b><small>从选股到买卖点，第一次用先看这页</small></button>
       <button class="more-link" data-sub="guide" data-anchor="g1i7"><b>① 3号怎么用</b><small>分析页点入口、自动拉取、弹面板、四段与边界</small></button>
       <button class="more-link" data-sub="guide" data-anchor="g18"><b>⑱ 结论词典 · 固定目录</b><small>6 类结论，吸顶目录点一下直达</small></button>
       <button class="more-link" data-sub="guide" data-anchor="g0"><b>全部知识 · 18 节</b><small>白话、定义、定理、量能、公式与四家理论</small></button>
       <button class="more-link" data-sub="more" data-anchor="evoHome"><b>自主进化</b><small>审计、模型复核、结果打分、进化包与回滚</small></button>
+      <button class="more-link" data-sub="cb"><b>可转债 · 本周预上市</b><small>真实正股价 + 同评级溢价中位数 → 上市首日合理价、一手收益与 A/B/C/D 评级</small></button>
+      <button class="more-link" data-sub="qc"><b>口径体检 · 40 格</b><small>逐格看清哪一格真的通过：股本 ±20%、停牌 5/10/20、北交所</small></button>
       <button class="more-link" data-sub="settings"><b>设置与关于</b><small>授权、数据源、原文阈值、版本与更新日志</small></button>
     </div>
+  </div>
+
+  <div class="card" id="wfChain476Card">
+    <h2>外检记账 · 版本链</h2>
+    <div style="font-size:11.5px;color:#5f6368;line-height:1.6;margin:0 0 8px">
+      每版发布记一次「逐笔指纹」（3,876 笔买点命中按 key 排序后 sha256）。链上相邻两格相同 = 这几版没有动过买点判据与命中集合；一旦不同，就说明中间那版改过口径，需按报告逐版核对。
+    </div>
+    <div id="wfChain476Box"></div>
   </div>
 
   <div class="card more-jump-card" id="moreGuideNav">
@@ -1076,7 +1297,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   </div>
 
   <div class="card" id="evoHome">
-    <h2>自主进化 · 审计与复核 <span id="evoRuleVer" style="font-size:10px;color:#999;font-weight:400">r0</span></h2>
+    <h2>自主进化 · 审计与复核 <span id="evoRuleVer" style="font-size:10px;color:#6b7078;font-weight:400">r0</span></h2>
     <div id="evoSummary" style="font-size:12px;line-height:1.8;color:#333">审计 0 条</div>
     <div class="evo-actions">
       <button class="mini-btn" id="evoReviewLast">复核最近一次</button>
@@ -1089,7 +1310,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <div id="evoProposal"></div>
 
     <details class="evo-fold" id="evoCfgBox">
-      <summary>复核配置 <span id="evoCfgState" style="font-size:10px;color:#999;font-weight:400">未配置 · 仅本地审计</span></summary>
+      <summary>复核配置 <span id="evoCfgState" style="font-size:10px;color:#6b7078;font-weight:400">未配置 · 仅本地审计</span></summary>
       <div class="evo-body">
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <div style="flex:1 1 100%"><label class="fld">模型（下拉选择，自动带出默认端点）</label>
@@ -1144,7 +1365,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <h2>诊断与修复</h2>
     <div id="agStatus" style="font-size:12px;line-height:1.9"></div>
     <div id="setStoreInfo" style="font-size:11px;color:#5f6368;line-height:1.8;margin-top:6px"></div>
-    <div id="vpInfo" style="font-size:10.5px;color:#9aa0a6;line-height:1.6;margin-top:6px"></div>
+    <div id="vpInfo" style="font-size:10.5px;color:#70767e;line-height:1.6;margin-top:6px"></div>
     <button class="mini-btn" id="netSelfChk" style="margin-top:6px">取数链路自检（6 条接口逐条测）</button>
     <div id="netSelfOut" style="font-size:11px;color:#5f6368;line-height:1.7;margin-top:5px"></div>
     <button class="mini-btn ghost" id="setSyncBtn" style="margin-top:8px">重建设置镜像（同步到原生存储）</button>
@@ -1152,7 +1373,49 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn ghost" id="setClearCoolBtn" style="margin-top:6px">重置数据源冷却（网络恢复后立刻重试）</button>
     <div id="setHint" style="font-size:10px;color:#8a8a8a;margin-top:5px;line-height:1.6"></div>
     <div id="diagBox" style="font-size:11px;line-height:1.7;margin-top:8px"></div>
+    <!-- v1.60.513：结构自检只看最近一次分析的笔/段/中枢自洽性，不重算、不改判据 -->
+    <button class="mini-btn ghost" id="structChk513" style="margin-top:6px">结构自检（最近一次分析）</button>
+    <div id="structChkOut513" style="font-size:11px;line-height:1.7;margin-top:6px"></div>
+    <!-- v1.60.517：把市值口径三层体检的结论钉在诊断卡里，免得到处翻报告 -->
+    <div class="qc-note517" id="qcNote517">市值口径体检（v1.60.516）：股本 ±20% 下带内 40 格全 0；停牌 5/10/20 日剔除后最多剩 1 格、无跨阈值稳健格；北交所 241 只补测 0/40。结论：v503 的正超额属口径噪声，不进选股条件。</div>
+    <div id="nameDropBox" style="font-size:11px;line-height:1.7;margin-top:10px"></div>
     <div class="more-note">这里只做诊断和修复：数据源健康、本地存储、设置镜像、冷却重置。运行日志已去掉，全 App 只保留「版本修复日志」这一份变更记录。参数口径在「设置」里改。</div>
+  </div>
+
+  <div class="card" id="chainSwCard">
+    <h2>口径实验（背驰判定）</h2>
+    <div class="more-note" style="font-size:11px;color:#5f6368;margin-bottom:6px">
+      内置 WebView 打不开控制台，所以把三个 <code>window</code> 开关搬到界面。默认<b>全不勾</b>＝出厂口径（130 份真实 CSV 全量趋势 168,602 对）；勾上后回到「分析」页<b>重跑一次</b>才按新口径算，不在本页直接改数。
+    </div>
+    <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.6;margin:3px 0">
+      <input type="checkbox" id="chkChainDone" style="margin-top:2px">
+      <span>链只认「c 之前已走完」的枢<br><span style="color:#8a8a8a;font-size:10.5px">剔除 c 自己所在、还在延伸的末位枢。实测趋势 168,602 → 190,888（+22,286，13.2%），双向翻，未采用为默认</span></span>
+    </label>
+    <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.6;margin:3px 0">
+      <input type="checkbox" id="chkChainConf" style="margin-top:2px">
+      <span>链剔掉还没走完的中枢<br><span style="color:#8a8a8a;font-size:10.5px">只留下已定形的枢。实测趋势 168,602 → 171,179（+2,577，1.5%）；与上一项同开时取交集，结果与「已走完」完全相同</span></span>
+    </label>
+    <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.6;margin:3px 0">
+      <input type="checkbox" id="chkSegConf" style="margin-top:2px">
+      <span>段口径确认：构成线段必须全部封口<br><span style="color:#8a8a8a;font-size:10.5px">段中枢的 confirmed 只查「构成它的笔走完」，可中枢的构成单位是线段，末段永远还在走。按「线段全部封口」再数一遍：432 座段中枢里 388 座按笔确认、只有 368 座线段也封口（严 20 座）。实测趋势 168,602 → 170,490（+1,888，但相对 conf 档降 689，30 份样本双向翻）——不单向收紧，所以只做实验档，默认关</span></span>
+    </label>
+    <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.6;margin:3px 0">
+      <input type="checkbox" id="chkChainNoLevel" style="margin-top:2px">
+      <span>关掉级别过滤（<b>不推荐</b>）<br><span style="color:#8a8a8a;font-size:10.5px">默认只认本级与升级枢；关掉后次级别枢也算同级别证据，趋势占比会明显升高</span></span>
+    </label>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+      <button class="mini-btn" id="chainSwApply">按当前勾选重算分析页</button>
+      <button class="mini-btn ghost" id="chainSwReset">恢复默认（全不勾）</button>
+    </div>
+    <!-- v1.60.467：四档勾选框能逐个点，但组合档要同时勾两个，手点容易漏。
+         这里给三个显式组合键，一点即把两个勾选框同时设好（不是隐藏的第二套逻辑，仍走同一个 sync）。 -->
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
+      <button class="mini-btn ghost" id="chainSwBoth">组合①　已走完 + 已确认（both）</button>
+      <button class="mini-btn ghost" id="chainSwSegConf">组合②　已确认 + 段口径（conf+segconf）</button>
+      <button class="mini-btn ghost" id="chainSwSegOnly">组合③　只开段口径（segconf）</button>
+    </div>
+    <div style="font-size:10px;color:#8a8a8a;margin-top:4px;line-height:1.7">组合键＝把两个勾选框一起设好再走同一次保存与重算，不存在第二套判据；实测读数见各项说明。</div>
+    <div id="chainSwHint" style="font-size:10.5px;color:#8a8a8a;margin-top:6px;line-height:1.7"></div>
   </div>
 
   <div class="card">
@@ -1165,9 +1428,102 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   </div>
 </div>
 
+<div id="viewLab" style="display:none">
+  <div class="sub-head"><button class="sub-back" data-back="more">← 返回更多</button><span class="more-note" style="margin:0">复盘实验室 · 本地 / 在线</span></div>
+
+  <div class="view-hero hero-more">
+    <div class="vh-badge"><b>验</b><small>实验室</small></div>
+    <div class="vh-copy">
+      <div class="vh-kicker">数据 · 结构 · 训练</div>
+      <div class="vh-title">复盘实验室</div>
+      <div class="vh-desc">本地通达信或在线行情，按年→月→周→日→30分钟→5分钟→1分钟的级别梯同屏看，逐根回放不偷看、用中枢上下沿做题；只练结构，不预测涨跌。</div>
+      <div class="vh-steps"><span>怎么看</span><span>怎么复盘</span><span>怎么练</span></div>
+    </div>
+  </div>
+
+<div class="card" id="labCard">
+    <h2>怎么看 / 怎么复盘 / 怎么练</h2>
+    <div style="font-size:10.5px;color:#5f6368;line-height:1.65;margin-bottom:6px">
+      本地导入通达信 <b>vipdoc</b>（只读，不上传、不改原文件），或直接输代码在线拉取；先有数据，再选「同屏看」「逐根回放」「练习」。级别梯固定为 年→月→周→日→30分钟→5分钟→1分钟，30分钟由 5分钟×6 合成，周/年由日线聚合。
+    </div>
+    <div class="lab-import">
+      <button class="mini-btn accent" id="labPickDir">选择通达信目录</button>
+      <button class="mini-btn" id="labPickFiles">选择 .day / .lc1 / .lc5</button>
+      <input type="file" id="labDirInput" webkitdirectory multiple style="display:none">
+      <input type="file" id="labFileInput" multiple accept="*/*" style="display:none">
+      <span id="labImportHint" style="font-size:10px;color:#6b7078">支持 sh/sz/bj 的 lday、minline、fzline；30分钟自动由 5分钟×6 合成，周/月/年自动由日线聚合。目录里没有 1 分钟线时只能看到日线/5分钟/30分钟。</span>
+    </div>
+    <div class="lab-online">
+      <div class="lab-online-head"><b>在线拉取</b><span>直接拉日线 1023 根 + 月线 1000 根 + 5分钟 1023 根 + 1分钟 1023 根；30分钟、周线、年线本地自动合成，复用新浪 → 东财 → 腾讯兜底。</span></div>
+      <div class="lab-online-row">
+        <input id="labOnlineCode" type="text" placeholder="600519 / sh601398 / 00700 / AAPL" autocomplete="off" spellcheck="false">
+        <button class="mini-btn accent" id="labOnlineFetch">拉取</button>
+      </div>
+      <div id="labOnlineHint" style="font-size:10px;color:#6b7078;line-height:1.6;margin-top:3px">复权口径以实际返回源为准（新浪通常不复权，腾讯日线前复权）；港美股 1 分钟可能不足。</div>
+    </div>
+    <div id="labDataSummary" style="font-size:11px;color:#5f6368;line-height:1.7;margin:4px 0 6px"></div>
+
+    <div class="lab-tabs" id="labTabs">
+      <div class="lab-tab on" data-lab="look">怎么看</div>
+      <div class="lab-tab" data-lab="replay">怎么复盘</div>
+      <div class="lab-tab" data-lab="practice">怎么练</div>
+    </div>
+
+    <div class="lab-pane" id="labLook">
+      <div class="lab-levelbar" id="labLevelBar"></div>
+      <div class="lab-toolbar">
+        <label class="fld">标的</label>
+        <select id="labCodeSel"></select>
+        <button class="mini-btn" id="labLookBtn">同屏看</button>
+      </div>
+      <div class="lab-toolbar">
+        <label class="fld">起点</label>
+        <select id="labLevelSel"></select>
+        <button class="mini-btn" id="labDirBtn">大→小</button>
+        <span style="font-size:10px;color:#6b7078">相邻三级别，支持上钻/下钻</span>
+      </div>
+      <div id="labLookGrid" class="lab-look-grid"></div>
+      <div id="labLookLink" class="lab-link-box"></div>
+      <div id="labLookNote" style="font-size:10px;color:#6b7078;line-height:1.6;margin-top:4px"></div>
+    </div>
+
+    <div class="lab-pane" id="labReplay" style="display:none">
+      <div class="lab-toolbar">
+        <label class="fld">数据</label>
+        <select id="labReplaySel"></select>
+        <button class="mini-btn" id="labReplayStart">从头回放</button>
+        <button class="mini-btn" id="labReplayPlay">播放</button>
+        <button class="mini-btn" id="labReplayStop">暂停</button>
+      </div>
+      <div class="lab-slider-row">
+        <span id="labReplayPos" style="font-size:10px;color:#666;min-width:64px">—</span>
+        <input type="range" id="labReplayRange" min="60" max="100" value="60" step="1">
+        <button class="mini-btn" id="labReplayBack5">−5</button>
+        <button class="mini-btn" id="labReplayBack1">−1</button>
+        <button class="mini-btn" id="labReplayFwd1">+1</button>
+        <button class="mini-btn" id="labReplayFwd5">+5</button>
+      </div>
+      <div class="chart" id="labReplayChart" style="height:250px"></div>
+      <div id="labReplayInfo" style="font-size:11px;color:#5f6368;line-height:1.7;margin:4px 0"></div>
+      <div style="font-size:11px;font-weight:700;color:#c62828;margin:8px 0 2px">结构事件雷达</div>
+      <div id="labRadar" style="font-size:11px;line-height:1.65;max-height:170px;overflow:auto"></div>
+    </div>
+
+    <div class="lab-pane" id="labPractice" style="display:none">
+      <div class="lab-toolbar">
+        <button class="mini-btn accent" id="labPracticeStart">开始练习</button>
+        <span id="labPracticeScore" style="font-size:10px;color:#666"></span>
+      </div>
+      <div class="chart" id="labPracticeChart" style="height:230px"></div>
+      <div id="labPracticeBody" style="font-size:11.5px;line-height:1.7;margin-top:4px"></div>
+    </div>
+  </div>
+</div>
+
 <footer>算法源自 chan_core.py v352.0 确定性核心 · 多级别联立（2~8 级，按分析页勾选，各级跑同一套结构分解），JS 移植与 Python 基准逐字段回归一致（含级别联立区间套）。在线行情来自新浪财经公开接口，仅限个人分析。仅技术结构分析，不构成投资建议。开发者：情殇。</footer>
 
 <script src="chan.js"></script>
+<script src="ths.js"></script>
 <script src="lic.js"></script>
 <script src="gp.js"></script>
 <script src="echarts.min.js"></script>
@@ -1177,8 +1533,14 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 <script src="gpui.js"></script>
 <script src="wf.js"></script>
 <script src="cards.js"></script>
+<script src="risk.js"></script>
+<script src="wfledger475.js"></script>
+<script src="wfchain476.js"></script>
+<script src="track.js"></script>
+<script src="core.js"></script>
 <script src="review.js"></script>
 <script src="app.js"></script>
+<script src="lab.js"></script>
 <div class="coach-sheet-mask" id="coachSheet" aria-hidden="true" onclick="if(event.target===this)COACH.closeSheet()">
   <div class="coach-sheet" role="dialog" aria-modal="true" aria-label="3号结构解读">
     <div class="coach-sheet-head">
@@ -1196,15 +1558,20 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   </div>
 </div>
 <script src="cj.js"></script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(e){ console.warn('SW 注册失败', e); });
-  });
-}
-</script>
+<script src="cb.js"></script>
+<script src="ipo.js"></script>
+<script src="gipo.js"></script>
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(e){ console.warn('SW 注册失败', e); }); }); }</script>
 </body>
 </html>
+
+
+
+
+
+
+
+
 
 
 

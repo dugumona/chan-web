@@ -283,16 +283,16 @@ var COACH = (function(){
     if(!rec) return "";
     var nums=rec.nums||{};
     var ev=(rec.evidence||[]).slice(0,3).map(function(t){ return '<li>'+e(fill(t,nums))+'</li>'; }).join("");
-    var h='<div class="coach-verdict" style="border-left-color:'+(rec.color||"#8e1414")+'">'+
+    var h='<div class="coach-verdict ccx-keep" style="border-left-color:'+(rec.color||"#8e1414")+'">'+
       '<div class="coach-label">结论</div><div class="coach-vtext">'+e(fill(rec.conclusion,nums))+'</div></div>'+
       '<div class="coach-sec"><div class="coach-label">三条证据</div><ol class="coach-ev">'+ev+'</ol></div>'+
       '<div class="coach-sec"><div class="coach-label">最可能错在哪</div><div class="coach-risk">'+e(fill(rec.risk,nums))+'</div></div>'+
-      '<div class="coach-sec"><div class="coach-label">下一步只做一件事</div><div class="coach-next">'+e(fill(rec.next,nums))+'</div></div>';
+      '<div class="coach-sec ccx-keep"><div class="coach-label">下一步只做一件事</div><div class="coach-next">'+e(fill(rec.next,nums))+'</div></div>';
     if(kind==="analysis" && rec.nums && rec.nums.price){
-      h+='<div class="coach-nums">引擎点位：现价 <b>'+e(nums.price)+'</b> ｜ 买区 <b>'+e(nums.entry)+'</b> ｜ 止损 <b>'+e(nums.stop)+'</b> ｜ 目标 <b>'+e(nums.tp1)+(nums.tp2!=="—"?" → "+e(nums.tp2):"")+'</b></div>';
+      h+='<div class="coach-nums ccx-keep">引擎点位：现价 <b>'+e(nums.price)+'</b> ｜ 买区 <b>'+e(nums.entry)+'</b> ｜ 止损 <b>'+e(nums.stop)+'</b> ｜ 目标 <b>'+e(nums.tp1)+(nums.tp2!=="—"?" → "+e(nums.tp2):"")+'</b></div>';
     }
     if(kind==="review" && rec.nums && rec.nums.low){
-      h+='<div class="coach-nums">盘面锚点：上证 <b>'+e(nums.idx)+'</b> ｜ 风控线 <b>'+e(nums.low)+'</b> ｜ 成交额 <b>'+e(nums.amt)+'</b> 万亿 ｜ 涨停 <b>'+e(nums.zt)+'</b> 家</div>';
+      h+='<div class="coach-nums ccx-keep">盘面锚点：上证 <b>'+e(nums.idx)+'</b> ｜ 风控线 <b>'+e(nums.low)+'</b> ｜ 成交额 <b>'+e(nums.amt)+'</b> 万亿 ｜ 涨停 <b>'+e(nums.zt)+'</b> 家</div>';
     }
     h+='<div class="coach-source">'+(rec.source==="llm"?"3号 · 模型解释（数字校验通过）":"本地规则版 · 数字全部来自引擎")+
       (rec.ts?' · '+e(String(rec.ts).slice(5,16).replace("T"," ")):'')+'</div>';
@@ -372,10 +372,14 @@ var COACH = (function(){
       var audit = (typeof rvLevelAuditText === "function") ? rvLevelAuditText(items) : "";
       if(audit) preview += '<br><span style="font-size:11px;color:#8e0000">级别校验：'+audit+'</span>';
     } catch(err) {}
-    return '<div class="card coach-card" id="coachAnalysisCard">'+
-      '<h2>3号结构解读 <small>多级别 · 只读</small></h2>'+
+    /* v1.60.623：3号结构解读也是「分析结论」，同样分简略/详细。
+       简略 = 多级别结论 + 各级结论/级别校验 + 结论 + 下一步 + 引擎点位；
+       详细 = 三条证据、最可能错在哪、按钮、最近解读全在。 */
+    var _ck = "coach:ana:" + ((meta && meta.code) ? String(meta.code) : "");
+    return '<div class="card coach-card ccx ccx-brief" id="coachAnalysisCard" data-ccx="1" data-ccxk="'+e(_ck)+'">'+
+      '<h2>3号结构解读 <small>多级别 · 只读</small>'+((typeof CORE_SEG_HTML==="function")?CORE_SEG_HTML():"")+'</h2>'+
       '<div class="coach-kicker">多级别结论 / 三条证据 / 反证 / 下一步</div>'+
-      '<div class="coach-preview">'+preview+'</div>'+
+      '<div class="coach-preview ccx-keep">'+preview+'</div>'+
       '<div id="coachAnalysisOut" class="coach-out"></div>'+
       '<div class="coach-actions">'+
         '<button class="mini-btn" onclick="COACH.runAnalysis()">重新生成四段解读</button>'+
@@ -391,10 +395,10 @@ var COACH = (function(){
     var bn=x&&x.best?String(x.best.name||"基准").replace(/（基准）/g,"").trim()||"基准":"";
     var preview=x&&x.best ? ('已读取今日盘面：基准 <b>'+e(bn)+' '+x.best.pct+'%</b> ｜ 建议 <b>'+e(x.pos)+'</b> ｜ 风控线 <b>'+fixed(x.inp.low)+'</b>。点下面生成四段。') :
       '先点上方“生成复盘与次日展望”，再让 3 号把情景、方向和风控线翻成四段。';
-    return '<div class="card coach-card" id="coachReviewCard">'+
-      '<h2>3号复盘副驾 <small>盘面 · 只读</small></h2>'+
+    return '<div class="card coach-card ccx ccx-brief" id="coachReviewCard" data-ccx="1" data-ccxk="coach:rev">'+
+      '<h2>3号复盘副驾 <small>盘面 · 只读</small>'+((typeof CORE_SEG_HTML==="function")?CORE_SEG_HTML():"")+'</h2>'+
       '<div class="coach-kicker">盘面结论 / 三条证据 / 反证 / 下一步</div>'+
-      '<div class="coach-preview">'+preview+'</div>'+
+      '<div class="coach-preview ccx-keep">'+preview+'</div>'+
       '<div id="coachReviewOut" class="coach-out"></div>'+
       '<div class="coach-actions">'+
         '<button class="mini-btn" onclick="COACH.runReview()">生成四段复盘</button>'+
@@ -460,11 +464,17 @@ var COACH = (function(){
     mask.setAttribute("aria-hidden","false");
     return true;
   }
+  /* v1.60.512：关闭也走一遍退场（遮罩淡出 + 抽屉下滑 160ms），不再瞬间消失 */
   function closeSheet(){
     var mask=$("coachSheet");
     if(!mask) return false;
-    mask.classList.remove("show");
+    if(mask.className.indexOf("closing") >= 0) return true;
+    mask.classList.add("closing");
     mask.setAttribute("aria-hidden","true");
+    setTimeout(function(){
+      mask.classList.remove("show");
+      mask.classList.remove("closing");
+    }, 170);
     return true;
   }
   function openAnalysis(){
