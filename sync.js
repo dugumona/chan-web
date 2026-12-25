@@ -1002,6 +1002,16 @@
      返回 pullOnce 的 Promise；调用方自己决定要不要重绘。 */
   function autoPull(opt) {
     opt = opt || {};
+    /* v1.60.641：自动接收只对高级授权（含试用）开放。
+       这里必须拦一次，不能只靠界面——Android 的系统闹钟（PoolTickReceiver）到点会直接叫
+       __poolBgTick → autoPull，绕过所有界面；降级后旧的闹钟也可能还在。
+       注意只拦「自动」这条路：pullOnce 仍是底层能力（界面在手动态时才用到，且同样有授权门）。 */
+    try {
+      if (root.LICX && typeof root.LICX.allow === "function" && !root.LICX.allow("wf_pool")) {
+        return Promise.resolve({ at: Date.now(), day: _dstr(), ok: false, skipped: true,
+          reason: "自动接收是高级授权功能（当前" + (root.LICX.isPro() ? "高级" : (root.LICX.isBasic() ? "基础" : "免费")) + "授权）" });
+      }
+    } catch (e) {}
     var st = pullState();
     if (!opt.force && st.ok && st.day === _dstr()) {
       return Promise.resolve({ ok: true, skipped: true, reason: "今天已收过" });

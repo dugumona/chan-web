@@ -21,6 +21,72 @@
     el.style.color = color || "#5f6368";
     el.innerHTML = t;
   }
+
+  /* ---------------- 高级授权门（v1.60.641） ----------------
+     「别人的战法每天自动到」= 持续联网 + 会改本机战法库，所以只对高级授权（含试用）开放。
+     判定统一走 lic.js 的能力矩阵 wf_pool（free/basic 都是 false），不在 UI 里另写一套档位判断——
+     否则将来改档位会两处不一致。
+     lic.js 没加载时（极端兜底）放行：宁可让它能用，也不要因为缺模块把整张卡锁死。 */
+  function proOK() {
+    try {
+      if (root.LICX && typeof root.LICX.allow === "function") return !!root.LICX.allow("wf_pool");
+    } catch (e) {}
+    return true;
+  }
+  function tierName() {
+    try {
+      if (root.LICX) {
+        if (root.LICX.isTrial && root.LICX.isTrial()) return "试用中（按高级授权全功能）";
+        var t = root.LICX.tier ? root.LICX.tier() : "";
+        if (t === "pro") return "高级授权";
+        if (t === "basic") return "基础授权";
+        return "免费版";
+      }
+    } catch (e) {}
+    return "未授权";
+  }
+  /* 去「更多 → ⓪ 授权与激活」：不跨模块直接调内部函数，点导航 + 滚到那一段 */
+  function goLic() {
+    try {
+      var mt = doc.querySelector('.mt[data-view="more"]');
+      if (mt) mt.click();
+      setTimeout(function () {
+        var e = $("licState");
+        if (e && e.scrollIntoView) e.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 80);
+    } catch (e) {}
+  }
+  root.__wfGoLic = goLic;
+
+  /* 免费 / 基础授权看到的锁卡：说清「是什么、为什么要授权、免费能做什么」，不摆灰掉不能点的控件 */
+  function lockBlock() {
+    var st = null;
+    try { st = root.SYNC ? root.SYNC.pullStatus() : null; } catch (e) { st = null; }
+    var last = "还没有接收过";
+    try {
+      var hs = root.SYNC ? root.SYNC.history() : [];
+      if (hs && hs.length) last = new Date(hs[0].at).toLocaleString() + " · 来自 " + esc(hs[0].from);
+    } catch (e) {}
+    return ''
+      + '<div style="border:1px solid #e6d9b8;border-radius:8px;padding:10px;background:#fffdf5">'
+      + '<div style="font-size:12px;font-weight:700;color:#8a6d00;margin-bottom:6px">🔒 高级授权功能 · 当前档位：'
+      + esc(tierName()) + '</div>'
+      + '<div style="font-size:11px;color:#3c4043;line-height:1.75">'
+      + '这个能力叫「<b>别人的战法每天自动到你本机</b>」：装好就每天 09:00 自动收一次，'
+      + '把别人在池子里公开的战法（含买区/止损/目标/依据）并进本机战法库，冲突一律保留你自己的版本。'
+      + '<br><b style="color:#8a6d00">为什么放在高级授权：</b>它会每天向外发请求、并写入你的战法库，'
+      + '属于「持续联网 + 改本地数据」，不适合默认开启。'
+      + '<br><b>免费版仍然能用：</b>自己加战法、跑分析、看命中分布、用真实 K 线复算，都不受影响；'
+      + '只是<u>不会自动收别人的</u>，也不会把你的任何东西传出去（这条链路是单向拉取，从不上传）。'
+      + '<br>上次接收：' + last
+      + '</div>'
+      + '<button class="mini-btn" id="wfGoLic" style="width:100%;height:34px;margin-top:8px;font-size:12.5px;padding:0"'
+      + ' onclick="if(window.__wfGoLic)window.__wfGoLic()">去「更多 → ⓪ 授权与激活」</button>'
+      + '<div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-top:6px">'
+      + '机器码在那一页最上面，发来换授权码粘贴进去即可；新机试用期内按高级授权全功能，这块会直接可用。'
+      + (st && st.on ? '<br><span style="color:#b26a00">你之前把「自动接收」开成了常开——设置会照旧保存，但免费/基础授权下它不会发任何请求，升级后按你原来的设置继续跑。</span>' : "")
+      + '</div></div>';
+  }
   function cnt() {
     var s = root.SYNC;
     if (!s) return { st: 0, sg: 0, cond: 0, struct: 0, note: 0 };
@@ -161,6 +227,15 @@
     var host = $("wfSyncCard");
     if (!host) return;
     if (!root.SYNC) { host.innerHTML = '<div style="font-size:11px;color:#a8090b">sync.js 未加载</div>'; return; }
+    /* v1.60.641：高级授权门。没有 wf_pool 就只渲染锁卡——不摆控件、不装自动 tick、
+       也不让别人以为「已经收过」（锁卡里会如实写上次接收时间，但只在真有记录时才有）。 */
+    if (!proOK()) {
+      host.innerHTML = '<h2 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">①b 战法与记录 · 别人的每天自动到'
+        + '<span style="font-size:10px;font-weight:400;color:#8a6d00;border:1px solid #e6d9b8;border-radius:9px;padding:0 6px">高级授权</span></h2>'
+        + lockBlock()
+        + '<div id="wfSyncMsg" style="font-size:11px;line-height:1.7;margin-top:2px"></div>';
+      return;
+    }
     host.innerHTML = '<h2 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">①b 战法与记录 · 别人的每天自动到</h2>'
       + head() + pullBlock() + historyBlock() + perfBlock() + replayBlock()
       + '<div id="wfSyncMsg" style="font-size:11px;line-height:1.7;margin-top:2px"></div>';
@@ -172,6 +247,8 @@
      只在第一次 paint 时装定时器，避免每合并一次就多一个 interval。 */
   function bootAuto() {
     if (root.__wfPullBooted || !root.SYNC) return;
+    /* 没授权就不装定时器：不装 = 不会发请求，也不会有「今天已收」的假状态 */
+    if (!proOK()) return;
     root.__wfPullBooted = true;
     function tick(force) {
       var S = root.SYNC;
@@ -200,6 +277,12 @@
   function doPull(btn) {
     var S = root.SYNC;
     if (!S) { setMsg("sync.js 未加载", "#b00020"); return; }
+    /* 授权门：绕过界面直接点到入口（旧缓存页面）时也要拦，并且给出去哪儿激活 */
+    if (!proOK()) {
+      setMsg("自动接收是高级授权功能：当前档位 " + esc(tierName()) + "，免费版不会自动收别人的战法。"
+        + '去「更多 → ⓪ 授权与激活」粘贴授权码即可。', "#b26a00");
+      return;
+    }
     if (btn) { btn.disabled = true; btn.textContent = "正在收…"; }
     var out = $("wfPullSt");
     if (out) out.innerHTML = "正在拉池…（主源不通会自动换镜像，最多 4 个源）";

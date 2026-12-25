@@ -166,7 +166,11 @@
     review_pool:      { free: 5,     basic: 150,  pro: -1,   label: "复盘标的池只数" },
     evo_center:       { free: false, basic: false, pro: true, label: "进化中心（复核/建议/回滚/导出）" },
     doc_files:        { free: 3,     basic: 6,    pro: -1,   quota: "day", label: "文档阅读打开次数/日" },
-    export_json:      { free: true,  basic: true, pro: true, label: "记录导出" }
+    export_json:      { free: true,  basic: true, pro: true, label: "记录导出" },
+    /* v1.60.641：别人的战法「每天自动到」（自动接收）定为高级授权能力。
+       免费版与基础授权看不到这块卡片，也不会自动收；原因是这条链路会每天向外发起请求、
+       并把别人上传的战法并入本机库——属于「持续联网 + 改本地战法库」，不适合默认开放。 */
+    wf_pool:          { free: false, basic: false, pro: true, label: "别人的战法每天自动到（自动接收）" }
   };
   /* 高级授权"不限"在实现上的兜底上限：UI 显示"不限"，内部仍要有个数防止把界面/接口打爆 */
   var HARD = { scan_sector: 60, scan_pick: 50, gp_sector: 60, gp_stock: 100, review_pool: 500 };

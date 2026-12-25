@@ -1640,6 +1640,8 @@ if (typeof window !== "undefined" && !window.LICX) {
      trial —— 试用：7 天内视同高级授权；到期自动落回 free（原生写起点，这里只读）。
      pro   —— 高级授权：各项额度一律不限（板块/只数/次数/复盘池/文档），页面显示“不限”；到期日由授权码决定，FFFF = 永久。
    判定一律走 lic.js 的 LICX，页面只负责弹提示与渲染，避免「文案说限、代码没限」。 */
+/* v1.60.641：记住上次看到的档位，用来判断「这次 refresh 是真变了」——升/降级要立刻反映到战法卡与系统闹钟 */
+var LIC_TIER_SEEN = null;
 var LIC = {
   data: { ok: false, level: "", expire: "", reason: "未激活", machine: "", inApp: false,
           trialActive: false, trialEnd: "", trialLeftText: "", trialLeftMs: 0 },
@@ -1837,6 +1839,19 @@ var LIC = {
     }
     var eb = $("evoHome");
     if (eb) eb.className = "card" + (LICX.allow("evo_center") ? "" : " lic-locked");
+
+    /* v1.60.641：档位真的变了才动「战法页 · 自动接收」那张卡。
+       升级（贴码激活 / 试用开始）→ 当场从锁卡变可用，不用重启；降级（到期 / 清除授权）→ 当场锁上，
+       并把系统每日闹钟重排（没有 wf_pool 就不该挂闹钟）。只在变化时做，避免每次 refresh 都重绘整卡。 */
+    var tierNow = LICX.tier();
+    if (LIC_TIER_SEEN !== tierNow) {
+      var first = (LIC_TIER_SEEN === null);
+      LIC_TIER_SEEN = tierNow;
+      if (!first) {
+        try { if (window.SyncUI && SyncUI.paint) SyncUI.paint(); } catch (e) { __diag(e, "silent"); }
+        try { poolSyncAlarm(true); } catch (e) { __diag(e, "silent"); }
+      }
+    }
   }
 };
 function licCapText(v){
@@ -3557,8 +3572,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.640";
-var APP_VC = 822;
+var APP_VERSION = "1.60.641";
+var APP_VC = 823;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。
@@ -8881,6 +8896,12 @@ function poolSyncAlarm(force) {
   if (!S || typeof S.pullCfg !== "function") return false;
   var cfg = S.pullCfg();
   var on = !!cfg.on;
+  /* v1.60.641：没有 wf_pool（高级授权）就不注册系统闹钟。
+     否则免费用户手机里会挂一个每天叫醒、到点又被 __poolBgTick 拦掉的空闹钟——纯耗电。 */
+  try {
+    var LX = window.LICX;
+    if (LX && typeof LX.allow === "function" && !LX.allow("wf_pool")) on = false;
+  } catch (e) {}
   var nextAt = on ? poolNextAt(Date.now(), cfg.at) : 0;
   var sig = (on ? 1 : 0) + "|" + nextAt;
   if (!force && sig === POOL_ALARM_SIG) return true;
@@ -8950,11 +8971,18 @@ window.__wfOnForeground = function(){
 /* ================= v1.60.637 战法池每日自动接收：后台唤醒入口 =================
    原生 PoolTickReceiver 到点 → firePoolTick → __poolBgTick。
    这里的动作只有一件：SYNC.pullOnce()（当天已收会自动跳过，不会重复合并）。
-   不跑扫描、不碰持仓、不发消息——「收别人的战法」不该顺带做别的事。 */
+   不跑扫描、不碰持仓、不发消息——「收别人的战法」不该顺带做别的事。
+   v1.60.641：自动接收改为高级授权功能，这里先过能力矩阵 wf_pool——
+   系统闹钟是原生侧触发的，绕得开界面绕不开这道门。没授权就只是重排闹钟、不发请求。 */
 window.__poolBgTick = function(src){
   try {
     var S = root0("SYNC");
     if (!S || typeof S.pullOnce !== "function") return false;
+    var LX = window.LICX;
+    if (LX && typeof LX.allow === "function" && !LX.allow("wf_pool")) {
+      try { poolSyncAlarm(true); } catch (e) {}
+      return false;
+    }
     S.pullOnce({}).then(function (r) {
       if (r && r.ok && !r.skipped && (r.stAdd || r.sgAdd)) {
         try { if (window.__toast) __toast("每日自动收到 " + ((r.froms || []).join("、") || "池") + "：战法 +" + r.stAdd + " / 记录 +" + r.sgAdd); } catch (e) {}

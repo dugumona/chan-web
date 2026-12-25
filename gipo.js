@@ -14,7 +14,7 @@
    ==========================================================================*/
 (function () {
   "use strict";
-  var V = "1.60.640";
+  var V = "1.60.641";
   var HK_OPEN = "https://www.aastocks.com/sc/stocks/market/ipo/mainpage.aspx";
   var HK_LISTED = "https://www.aastocks.com/sc/stocks/market/ipo/listedipo.aspx";
 var HK_PAGES = 3;   /* v1.60.589：已上市表翻 3 页（每页 20 行、跨度约半年），三十日窗口的样本才够 */
