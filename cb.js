@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  var V = "1.60.637";
+  var V = "1.60.638";
   var EM = "https://datacenter-web.eastmoney.com/api/data/v1/get";
   var KL = "https://push2his.eastmoney.com/api/qt/stock/kline/get";
   var COLS = "SECURITY_CODE,SECUCODE,SECURITY_NAME_ABBR,LISTING_DATE,PUBLIC_START_DATE,BOND_START_DATE,RATING," +

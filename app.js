@@ -3557,8 +3557,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.637";
-var APP_VC = 819;
+var APP_VERSION = "1.60.638";
+var APP_VC = 820;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。
@@ -8894,6 +8894,13 @@ function poolSyncAlarm(force) {
   return ok;
 }
 function root0(k) { try { return window[k] || null; } catch (e) { return null; } }
+/* v1.60.637 自动化环境（playwright 等 navigator.webdriver=true）不自动拉池。
+   原因不是「怕测试」，而是：页面级用例常常自己往 ct_rv_log / ct_wf_custom 注入精确条数，
+   自动收会把池里的记录并进去（_v540 实测 200→220、首条换成别人同步来的 000001，
+   列表窗口化的三条断言因此红）。真机/浏览器/EXE 的 webdriver 恒为 false，行为不变。 */
+function poolAutoOK() {
+  try { return !(typeof navigator !== "undefined" && navigator.webdriver); } catch (e) { return false; }
+}
 
 /* 改内置任务的时刻（保留星期、战法、开关）：到点自动跑，不用重建 */function wfEditSchedAt(id){
   var s = null;
@@ -8964,7 +8971,7 @@ window.__poolOnForeground = function(){
     poolSyncAlarm(true);
     /* 回到前台：如果今天还没收成（失败过 / 昨天没开机），立刻补一次 */
     var S = root0("SYNC");
-    if (S && typeof S.autoPull === "function") {
+    if (S && typeof S.autoPull === "function" && poolAutoOK()) {
       S.autoPull({}).then(function (r) {
         if (r && r.ok && !r.skipped && (r.stAdd || r.sgAdd)) {
           try { if (window.SyncUI && SyncUI.paint) SyncUI.paint(); } catch (e) {}
@@ -9615,6 +9622,7 @@ function wfPageBind(){
      放在首屏之后，避免和行情首屏抢带宽。 */
   setTimeout(function () {
     try {
+      if (!poolAutoOK()) return;
       if (!window.SYNC || typeof SYNC.autoPull !== "function") return;
       SYNC.autoPull({}).then(function (r) {
         if (r && r.ok && !r.skipped && (r.stAdd || r.sgAdd)) {

@@ -197,6 +197,8 @@
     function tick(force) {
       var S = root.SYNC;
       if (!S || typeof S.autoPull !== "function") return;
+      /* 自动化环境（navigator.webdriver=true）不自动拉：避免污染注入精确条数的页面用例 */
+      try { if (root.poolAutoOK && !root.poolAutoOK()) return; } catch (e) { return; }
       S.autoPull(force ? { force: true } : {}).then(function (r) {
         if (!r || r.skipped) return;
         if (r.ok && (r.stAdd || r.sgAdd)) {
