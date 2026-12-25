@@ -9651,6 +9651,9 @@ function wfPageBind(){
   setTimeout(function () {
     try {
       if (!poolAutoOK()) return;
+      /* v1.60.641：没有 wf_pool（高级授权）就别走这条路——sync.autoPull 内部虽然有门会返回 skipped，
+         但这里先拦掉，免费态连定时补收的调用都不发生（少一次逻辑分支、少一份日志噪音）。 */
+      if (!(window.LICX && LICX.allow && LICX.allow("wf_pool"))) return;
       if (!window.SYNC || typeof SYNC.autoPull !== "function") return;
       SYNC.autoPull({}).then(function (r) {
         if (r && r.ok && !r.skipped && (r.stAdd || r.sgAdd)) {
