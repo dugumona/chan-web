@@ -3815,11 +3815,106 @@ function rvAdviseSetHtml(d, kl, lvName, tag, headLabel){
   var _ck = 'adv:' + ((d && d.meta && d.meta.code) ? String(d.meta.code) : "") + ':' + (lvName || '');
   var h = '';
   h += '<div class="card ccx ccx-brief" data-ccx="1" data-ccxk="' + _ck + ':struct"><h2>' + hd + (tag ? '（' + esc(tag) + '）' : '') + ' · 缠论结构' + CORE_SEG_HTML() + '</h2>' + rvAdviseBlockHtml(adv, hd) + '</div>';
+  /* v1.60.629 末根口径（引擎 last_bar_audit 双报）：告诉用户这条结论是否依赖最后一根未收盘K线 */
+  h += rvLastBarHtml(d && d.last_bar_audit, lvName);
   h += '<div class="card">' + rvMultHtml(adv && adv.mult) + '</div>';
   h += '<div class="card">' + rvRecChainHtml(d && d.rec_chain) + '</div>';
   h += '<div class="card ccx ccx-brief" data-ccx="1" data-ccxk="' + _ck + ':t0"><h2>T+0 做T建议' + (lvName ? '（' + esc(lvName) + ' 级别中枢）' : '') + CORE_SEG_HTML() + '</h2>' +
        rvT0Html(t0, "", ctx.price, ctx.priceSrc) + '</div>';
   return h;
+}
+
+/* v1.60.629 末根口径卡：把「含末根 / 去末根」两套判定并排说清（引擎 last_bar_audit）。
+   设计：依赖末根才用橙框提醒（结论可能改写），不依赖就灰字一行（让人知道这条稳）。
+   价位（买区/止损/目标）在被改动的项里单独标出——实测 cut≤3 根时价位不动，动了才是大事。 */
+function rvLastBarHtml(lba, lvName){
+  if (!lba || lba.available !== true) return '';
+  var lv = lvName ? '（' + esc(lvName) + '）' : '';
+  var d0 = lba.last_bar_date ? String(lba.last_bar_date).slice(0, 10) : '';
+  var d1 = lba.prev_bar_date ? String(lba.prev_bar_date).slice(0, 10) : '';
+  var fmtV = function(v){
+    if (v === null || v === undefined) return '—';
+    if (Array.isArray(v)) return v.length ? v.map(fmtV).join('/') : '无';
+    if (typeof v === 'number') return String(Math.round(v * 1000) / 1000);
+    return String(v) || '无';
+  };
+  /* 内部状态码转人话（ok/breakout 是引擎字段值，不能直接甩给用户看） */
+  var STATE_CN = { ok: '中性（未破中枢边界）', breakout: '已突破中枢', break: '已跌破中枢', inside: '中枢内',
+    extend: '中枢延伸', leave_forming: '刚离开·不可判', inside_box: '中枢内震荡' };
+  var cnV = function(field, v){
+    if (field === '走势状态') {
+      if (Array.isArray(v)) return v.map(function(x){ return STATE_CN[x] || x; }).join('/');
+      return STATE_CN[v] || v;
+    }
+    if (field === '所处阶段') {
+      if (Array.isArray(v)) return v.map(function(x){ return STATE_CN[x] || x; }).join('/');
+      return STATE_CN[v] || v;
+    }
+    return fmtV(v);
+  };
+  if (lba.depends_on_last_bar === true) {
+    var rows = (lba.diff || []).map(function(x){
+      return '<div style="margin-top:3px"><b>' + esc(x.field) + '</b>：含末根 <span style="color:#8a4b00">' +
+        esc(cnV(x.field, x.live)) + '</span> → 去掉末根 <span style="color:#0b6b38">' + esc(cnV(x.field, x.closed)) + '</span></div>';
+    }).join('');
+    return '<div class="card" style="border-left:3px solid #ef9a00">' +
+      '<h2 style="font-size:12px;margin:0 0 4px">末根口径' + lv + ' · 这条结论依赖最后一根</h2>' +
+      '<div style="font-size:11px;color:#6d4c00;line-height:1.6">最后一根 <b>' + esc(d0) + '</b> 若是未收盘的盘中K线，下列判定收盘后可能改写：</div>' +
+      rows +
+      '<div style="font-size:10px;color:#8a6a00;margin-top:5px">价位（买区/止损/目标）不受这一根影响；指令仍按上方买区与止损执行，不因末根改单。' +
+      (d1 ? '（去末根 = 截到 ' + esc(d1) + ' 为止）' : '') + '</div></div>';
+  }
+  return '<div class="card" style="border-left:3px solid #dadce0"><div style="font-size:10px;color:#6b7078;line-height:1.6">' +
+    '末根口径' + lv + '：把最后一根（' + esc(d0) + '）拿走重算，笔/段/中枢/买卖点/中枢边界全等 —— 这条结论不依赖末根未收盘K线。' +
+    '</div></div>';
+}
+
+/* v1.60.630 各级末根口径：联立时每一级都有自己的「最后一根」，任何一级未收盘都会改写
+   它自己那一级的判定（走势类型/阶段/候选），但不会改买区/止损/目标。
+   目标：一句人话告诉用户「哪一级的结论不稳」，明细只列被改写的项名，不重复单级别的长篇。 */
+function rvMultiLastBarHtml(list, tradeLv){
+  if (!list || !list.length) return '';
+  var av = [];
+  for (var i = 0; i < list.length; i++) {
+    var it = list[i] || {};
+    if (it.lba && it.lba.available === true) av.push(it);
+  }
+  if (av.length < 2) return '';     /* 只有一级有数据时不重复单级别那张卡 */
+  var dep = av.filter(function(x){ return x.lba.depends_on_last_bar === true; });
+  var tag = av.map(function(x){
+    var d = x.lba.depends_on_last_bar === true;
+    var isT = tradeLv && x.lv === tradeLv;
+    return esc(x.lv) + (d ? '<span style="color:#8a4b00;font-weight:700">依赖</span>'
+                          : '<span style="color:#5f6368">不依赖</span>')
+         + (isT ? '<span style="color:#5f6368">（交易级别）</span>' : '');
+  }).join(' · ');
+  var ds = av.map(function(x){ return String(x.lba.last_bar_date || '').slice(0, 10); });
+  var sameDay = ds.every(function(d){ return d === ds[0]; });
+  if (!dep.length) {
+    return '<div style="font-size:10px;color:#6b7078;line-height:1.6;margin:-2px 0 8px 2px">' +
+      '末根口径（各级）：' + tag + ' —— 各级把最后一根拿走重算，笔/段/中枢/买卖点全等，' +
+      '本页联立结论不依赖任何一级的未收盘K线。</div>';
+  }
+  /* 交易级别的项名与前后值，上面那张单级别「末根口径」卡已经逐条列过，这里不重复；
+     只补「别的级别」受影响的项，避免同一句话在页面上出现两遍。 */
+  var others = dep.filter(function(x){ return !tradeLv || x.lv !== tradeLv; });
+  var det = others.map(function(x){
+    var fs = [];
+    (x.lba.diff || []).forEach(function(d){ if (d && d.field && fs.indexOf(d.field) < 0) fs.push(d.field); });
+    return esc(x.lv) + ' ' + (fs.length ? fs.join('、') : '判定');
+  }).join('；');
+  var tradeDep = dep.filter(function(x){ return tradeLv && x.lv === tradeLv; }).length > 0;
+  var detLine = det
+    ? '<div style="font-size:11px;color:#6d4c00;line-height:1.6">受影响判定：' + det + '</div>'
+    : (tradeDep ? '<div style="font-size:11px;color:#6d4c00;line-height:1.6">受影响判定的前后值见上方「末根口径（' +
+        esc(tradeLv) + '）」卡；其他级别不受这一根影响。</div>' : '');
+  var dayLine = sameDay ? ('各级末根同日（' + esc(ds[0]) + '）')
+    : ('注意各级末根不同日：' + av.map(function(x, k){ return esc(x.lv) + ' ' + esc(ds[k]); }).join(' / '));
+  return '<div style="background:#fffaf0;border-left:3px solid #ef9a00;border-radius:6px;padding:8px 10px;margin:-2px 0 8px 2px">' +
+    '<div style="font-size:11px;font-weight:700;color:#6d4c00;margin-bottom:3px">末根口径（各级）：' + tag + '</div>' +
+    detLine +
+    '<div style="font-size:10px;color:#8a6a00;line-height:1.6;margin-top:2px">买区/止损/目标不因末根改；' +
+      dayLine + '。回踩确认类指令按收盘后重算的结论执行。</div></div>';
 }
 
 function rvT0Html(t0, code, price, priceSrc){

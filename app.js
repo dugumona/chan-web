@@ -1896,7 +1896,8 @@ function runLinked(dayCsv, m30Csv, meta, m5Csv){
   // 次级别应该是更小的周期。这里改成 analyze(day, {lower: m30, lower2: m5})。
   const dayKl = loadKlines(dayCsv), m30Kl = loadKlines(m30Csv);
   const upNm = meta.upper || "日线", midNm = meta.mid || "30分钟", lowNm = meta.lower || "5分钟";
-  const day0 = analyze(dayKl, { stock: meta.stock, code: meta.code, level: upNm });
+  const day0 = analyze(dayKl, { stock: meta.stock, code: meta.code, level: upNm, last_bar_audit: false });
+  /* v1.60.630：day0 只做占位、随后被带 lower 的 day 覆盖，末根双跑在这里关掉，省一次 analyze */
   let m30 = analyze(m30Kl, { stock: meta.stock, code: meta.code, level: midNm });
   let m5 = null, m5Kl = null, day = day0;
   if (m5Csv) {
@@ -1915,6 +1916,9 @@ function runLinked(dayCsv, m30Csv, meta, m5Csv){
     ['signal_grade', 'lower_diagnose', 'bsp_suppressed', 'blocked_candidates', 'position_chain', 'buy_sell_law',
      'caliber', 'strict_audit', 'struct_evidence', 'structure_level', 'trend_done', 'divergence', 'divergence_basis']
       .forEach(function (k) { if (m30L[k] !== undefined) m30[k] = m30L[k]; });
+    /* v1.60.630：末根口径也按 m30L 取——页面上的 30 分钟结论最终来自 m30L（已挂 5 分钟），
+       沿用它自己的末根审计才和显示的判定对得上，不能留 m30 那份「没接次级别」的旧审计。 */
+    if (m30L.last_bar_audit !== undefined) m30.last_bar_audit = m30L.last_bar_audit;
     day = analyze(dayKl, { stock: meta.stock, code: meta.code, level: upNm, lower: m30, lower2: m5 });
   } else {
     day = analyze(dayKl, { stock: meta.stock, code: meta.code, level: upNm, lower: m30 });
@@ -3543,8 +3547,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.626";
-var APP_VC = 810;
+var APP_VERSION = "1.60.634";
+var APP_VC = 816;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。
@@ -4857,6 +4861,12 @@ function renderMulti(items, meta){
   h += '<div style="margin-top:8px;font-size:12px;font-weight:600;color:#1a73e8;line-height:1.7">→ ' + esc(action) + '</div>';
   h += '</div>';
 
+  /* v1.60.630：4 级以上联立同样逐级并报末根口径（与 renderLinked 同源同一函数） */
+  try {
+    var _mlbN = items.map(function(x){ return { lv: x.lv, lba: x.res && x.res.last_bar_audit }; });
+    h += rvMultiLastBarHtml(_mlbN, _tradeLv || (items[1] && items[1].lv) || "");
+  } catch (e) { console.warn("mlb multi", e); }
+
   /* v1.60.322 各级均线状态共振：只披露，不改联立裁决 */
   try {
     var _mk = items.map(function(x){ var m = (x.res && x.res.ma_system) || {}; return { lv: x.lv, kiss: m.kiss || '—' }; });
@@ -5061,6 +5071,12 @@ function renderLinked(day, m30, dayKl, m30Kl, meta, m5, m5Kl){
     h += '<div style="margin-top:8px;font-size:12px;font-weight:600;color:#1a73e8;line-height:1.7">→ ' + esc(V.action) + '</div>';
     h += '</div>';
   }
+  /* v1.60.630 各级末根口径：联立时每一级各有自己的最后一根，分别并报（依赖哪一级一眼看出） */
+  try {
+    var _mlb = [{ lv: upName, lba: day && day.last_bar_audit }, { lv: midName, lba: m30 && m30.last_bar_audit }];
+    if (threeLevel) _mlb.push({ lv: lowName, lba: m5 && m5.last_bar_audit });
+    h += rvMultiLastBarHtml(_mlb, tradeName);
+  } catch (e) { console.warn("mlb", e); }
   /* v1.60.322 自动配级别 / 两三级联立路径同样披露各级均线状态共振（只披露，不改裁决） */
   {
     var _lk = [{ lv: upName, res: day }, { lv: midName, res: m30 }];

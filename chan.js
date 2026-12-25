@@ -549,21 +549,35 @@ function repairPenStartExtremes(pens, pro, fractals, needGap, needRaw) {
   }
   if (moved === _beforeMove && merged === _beforeMerge) break;
   }
-  /* v1.60.384：合并/删除后仍可能出现「索引差不足 NG」的笔（起点被前移、后笔起点被推后）。
-     这是规则层面不允许的笔，最后一律按 mergeAt 处理，宁可少一笔也不留假笔。 */
-  for (let gg = 0; gg < 20; gg++) {
-    let badIdx = -1;
-    for (let i = 1; i < pens.length; i++) {
-      const p = pens[i];
-      const tooShort = p.end_idx - p.start_idx < NG;
-      const tooThinRaw = NR > 0 && (p.raw_end_idx - p.raw_start_idx - 1 < NR);
-      if (tooShort || tooThinRaw) { badIdx = i; break; }
+  /* v1.60.632 A2 守卫：笔终点必须是同向分型（up→top / down→bottom）。
+     R1 的 mergeAt 在吸收 nxt 时直接把 prev 的终点写成 nxt 的终点，而 nxt 与 prev 同向
+     → nxt 的终点对 prev 而言正是反向分型。实测 sh600887 日线（真实数据）：
+     第 26 笔 up(216→251) 终点落在 bottom 251、end_price=33.08（那根的最低价），
+     1897 笔里出 1 例，违反原文 62 课「向上笔终于顶分型」。
+     守卫与过短循环互相影响（守卫换终点会压短笔、mergeAt 又会污染终点），所以交替跑到不动为止。 */
+  const dropTooShort = () => {
+    let any = false;
+    for (let gg = 0; gg < 20; gg++) {
+      let badIdx = -1;
+      for (let i = 1; i < pens.length; i++) {
+        const p = pens[i];
+        const tooShort = p.end_idx - p.start_idx < NG;
+        const tooThinRaw = NR > 0 && (p.raw_end_idx - p.raw_start_idx - 1 < NR);
+        if (tooShort || tooThinRaw) { badIdx = i; break; }
+      }
+      if (badIdx < 0) break;
+      any = true;
+      const okMerge = mergeAt(badIdx) || (badIdx === 0 ? dropFirst() : false);
+      if (okMerge) { merged++; continue; }
+      if (badIdx === 0) { pens.shift(); merged++; } else { mergeAt(badIdx); merged++; }
+      if (pens.length < 2) break;
     }
-    if (badIdx < 0) break;
-    const okMerge = mergeAt(badIdx) || (badIdx === 0 ? dropFirst() : false);
-    if (okMerge) { merged++; continue; }
-    if (badIdx === 0) { pens.shift(); merged++; } else { mergeAt(badIdx); merged++; }
-    if (pens.length < 2) break;
+    return any;
+  };
+  for (let a2 = 0; a2 < 4; a2++) {
+    const f2 = enforcePenEndFractal(pens, fractals, pro);
+    const d2 = dropTooShort();
+    if (!f2 && !d2) break;
   }
   for (const pen of pens) {
     pen.start_fixed = moved > 0;
@@ -575,6 +589,49 @@ function repairPenStartExtremes(pens, pro, fractals, needGap, needRaw) {
   }
   return { moved: moved, merged: merged };
 }
+
+/* v1.60.632 A2：笔终点必须是「同向分型」。
+   原文 62 课：向上笔终于顶分型、向下笔终于底分型，价格取该分型的极值。
+   R1 的 mergeAt 吸收 nxt 时把 prev 的终点直接写成 nxt 的终点，而 nxt 与 prev 同向
+   → nxt 的终点对 prev 正是反向分型。真实数据 97 份 / 1897 笔里抓到 1 例：
+   sh600887 日线 #26 up 笔 end_idx=251（bottom，2026-12-18，end_price=33.08 恰是那根最低价），
+   而区间内真正的 top 极值是 248（2026-12-15，35.01）——一笔向上笔的终点落在底分型上，
+   按原文这一笔根本不存在。这里只换终点、不动笔数；换完太短的笔由后面的过短循环按 mergeAt 收掉。 */
+function enforcePenEndFractal(pens, fractals, pro) {
+  if (!Array.isArray(pens) || !pens.length || !Array.isArray(fractals) || !fractals.length) return 0;
+  const ft = new Map();
+  for (const f of fractals) ft.set(f.idx, f);
+  let fixed = 0;
+  for (let i = 0; i < pens.length; i++) {
+    const p = pens[i];
+    const want = p.dir === "up" ? "top" : "bottom";
+    const endF = ft.get(p.end_idx);
+    if (endF && endF.type === want) continue;
+    let best = null;
+    for (const f of fractals) {
+      if (f.type !== want || f.idx <= p.start_idx || f.idx >= p.end_idx) continue;
+      if (!best || (want === "top" ? f.high > best.high : f.low < best.low)) best = f;
+    }
+    if (!best) continue;
+    p.end_idx = best.idx; p.end_date = best.date;
+    p.end_price = (want === "top" ? best.high : best.low);
+    p.raw_end_idx = best.raw_end;
+    if (Array.isArray(pro)) {
+      const seg = pro.slice(Math.min(p.start_idx, p.end_idx), Math.max(p.start_idx, p.end_idx) + 1);
+      if (seg.length) { p.high = Math.max.apply(null, seg.map(function (x) { return x.high; })); p.low = Math.min.apply(null, seg.map(function (x) { return x.low; })); }
+    }
+    const nx = pens[i + 1];
+    if (nx && Array.isArray(pro)) {
+      nx.start_idx = p.end_idx; nx.start_date = p.end_date; nx.start_price = p.end_price;
+      nx.raw_start_idx = p.raw_end_idx;
+      const s2 = pro.slice(Math.min(nx.start_idx, nx.end_idx), Math.max(nx.start_idx, nx.end_idx) + 1);
+      if (s2.length) { nx.high = Math.max.apply(null, s2.map(function (x) { return x.high; })); nx.low = Math.min.apply(null, s2.map(function (x) { return x.low; })); }
+    }
+    fixed++;
+  }
+  return fixed;
+}
+
 
 /* v1.60.465：笔延续检查。
    v1.60.259 做过「笔破坏回退」，管的是一笔成立时端点是否取到区间极值；
@@ -6725,6 +6782,20 @@ function annotateFailPrice(cands, pens, pivots, lastClose) {
         src = buy ? "第一类买点低点" : "第一类卖点高点";
         why = buy ? "跌破一买低点就不是二买（L1606-1611），是下跌还在延续"
                   : "升破一卖高点就不是二卖，是上涨还在延续";
+        /* v1.60.632 A11：失效线必须落在信号价的「失效侧」。
+           一买低点已被这条二买自己跌破时（divWeak 成立放行的创新低二买，m29_original_allow 却是 false），
+           再拿它当失效线 = 信号一出生就已经失效。实测 sz000002 日线：类二买 price 3.70
+           而失效线写 3.76，两处自相矛盾。原文（L1606-1611）失效的判据是「再破这个低点」，
+           破掉的低点不再是防线，改用该二买自身的回调低点，并写明为什么换。 */
+        if (px !== null && c.price !== null && c.price !== undefined) {
+          const pxc = pxOf(c.price);
+          if (pxc !== null && (buy ? px >= pxc - 1e-9 : px <= pxc + 1e-9)) {
+            px = pxc;
+            src = buy ? "二买自身回调低点（一买低点已被本条信号跌破）" : "二卖自身反弹高点（一卖高点已被本条信号升破）";
+            why = buy ? "跌破这条二买自己的回调低点才失败；一买低点已被本条信号跌破，已不是有效失效线"
+                      : "升破这条二卖自己的反弹高点才失败；一卖高点已被本条信号升破，已不是有效失效线";
+          }
+        }
       }
     } else if (/中枢破位观察/.test(t)) {
       /* 中枢被向下破坏、但还没有向下的离开段：重新站回中枢上沿，这条「破位」观察就作废 */
@@ -12827,6 +12898,60 @@ function resolvePenCaliber(opts) {
     label: "新笔", rule: "顶底不共用 K，且最高/最低之间至少 3 根 K" };
 }
 
+/* v1.60.629 末根口径对照：把「含末根」与「视末根未收盘（去掉最后一根）」两套判定指纹并排报出。
+   只读，不改任何判据；opts.last_bar_audit === false 时整块为 null（调用方可关）。
+   实测（8 份真实数据 × cut1/2/3/5/10，tools/_v628_lastbar_ab.js）：末根单根会翻转走势类型/阶段/候选，
+   但买区/止损/目标/中枢边界在 cut≤3 内不动——所以这里只把「被这一根改变的那几项」点出来。 */
+function lastBarAuditOf(klines, opts, runPrev, live) {
+  if (!opts || opts.last_bar_audit === false) return null;
+  if (!klines || klines.length < 30) return null;
+  const pick = (r, lastClose) => {
+    const pv = (r.pivots && r.pivots.length) ? r.pivots[r.pivots.length - 1] : null;
+    return {
+      trend: (r.structure && r.structure.effective_trend) || null,
+      state: (r.structure && r.structure.trend_state) || null,
+      stage: (r.position_verdict && r.position_verdict.stage) || null,
+      cands: (r.buy_sell_candidates || []).map(function (c) { return c.type; }),
+      zg: pv ? pv.ZG : null, zd: pv ? pv.ZD : null,
+      pens: (r.pens || []).length, segs: (r.segments || []).length, pivots: (r.pivots || []).length,
+      last_close: lastClose
+    };
+  };
+  try {
+    const prev = runPrev(klines.slice(0, klines.length - 1));
+    const closed = pick(prev, klines[klines.length - 2].close);
+    const eq = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+    const diff = [];
+    if (!eq(live.trend, closed.trend)) diff.push({ field: "走势类型", live: live.trend, closed: closed.trend });
+    if (!eq(live.state, closed.state)) diff.push({ field: "走势状态", live: live.state, closed: closed.state });
+    if (!eq(live.stage, closed.stage)) diff.push({ field: "所处阶段", live: live.stage, closed: closed.stage });
+    if (!eq(live.cands, closed.cands)) diff.push({ field: "买卖点候选", live: live.cands, closed: closed.cands });
+    if (!eq(live.zg, closed.zg) || !eq(live.zd, closed.zd)) {
+      diff.push({ field: "最后中枢边界", live: [live.zd, live.zg], closed: [closed.zd, closed.zg] });
+    }
+    if (live.pens !== closed.pens || live.segs !== closed.segs || live.pivots !== closed.pivots) {
+      diff.push({ field: "笔/段/中枢数", live: [live.pens, live.segs, live.pivots], closed: [closed.pens, closed.segs, closed.pivots] });
+    }
+    const dep = diff.length > 0;
+    return {
+      available: true,
+      last_bar_date: klines[klines.length - 1].date,
+      prev_bar_date: klines[klines.length - 2].date,
+      depends_on_last_bar: dep,
+      diff: diff,
+      live: live,
+      closed: closed,
+      note: dep
+        ? ("最后一根一换，结论就变（" + diff.map(function (d) { return d.field; }).join("、") +
+           "）：这条判定依赖末根未收盘K线，收盘后可能改写；价位（买区/止损/目标）未受影响。")
+        : "把最后一根拿走，笔/段/中枢/买卖点/中枢边界全等：这条判定不依赖末根未收盘K线。",
+      rule: "口径来源：末根纳入=live（页面默认，与既有一致）；末根排除=closed（视作未收盘）。引擎不改判据，只并报。"
+    };
+  } catch (e) {
+    return { available: false, error: String((e && e.message) || e).slice(0, 160) };
+  }
+}
+
 function analyze(klines, opts, extra) {
   /* v1.60.80：三种调用形式归一化。此前 analyze klines 的第二参只认对象：
        analyze(k, "日线")            → 字符串被当 opts，meta.level 静默变 ""
@@ -13673,24 +13798,61 @@ try {
     fractals: fractals, pro: pro
   });
 
+  /* v1.60.629 末根口径双报（外部证据：StructGuideTDX 的「模式 0宽松 1严格，+2强制排除末根，+4强制纳入末根」位掩码，
+     ChanDaoSoft 的「合规线段（至少 3 笔、笔数奇数、端点为区间极值）」与「笔 / 新笔」双档——后两项本引擎已在
+     v1.60.225/259/12823 处实现且实测更细，唯一没有的是「末根纳入/排除」的显式口径。）
+     实测依据（tools/_v628_lastbar_ab.js，8 份真实数据 × 截断 1/2/3/5/10 根）：
+       · 只差最后一根：8 只里 2 只的走势类型/阶段/买卖点候选翻转（sh600519 日线 盘整↔盘整向上突破、三买观察消失；
+         sh601398 30 分钟 所处阶段 inside_box↔leave_forming 来回跳）；
+       · 买区/止损/目标/中枢边界在 cut≤3 内一根不动，cut5 起才可能变。
+     所以这里不改任何既有判据，只把「含末根」与「视末根未收盘（去末根）」两种口径的判定指纹同时报出，
+     并标出哪几项被这一根改变，供页面在结论旁直接说明「这条结论依赖未收盘的那一根」。 */
+  const __positionVerdict = positionVerdictOf(
+    activeKeyLevelOf(klines, pivots, pivotsSeg, pens),
+    leaveStateOf(klines, pens, pivots.length ? pivots[pivots.length - 1] : null),
+    penBspScanOf(pens));
+  const __lastBarAudit = lastBarAuditOf(klines, opts, function (slice) {
+    const keep = ACTIVE_SEG_ORIGINAL;
+    try {
+      const r = analyze(slice, Object.assign({}, opts, { last_bar_audit: false }));
+      ACTIVE_SEG_ORIGINAL = keep;
+      return r;
+    } finally { ACTIVE_SEG_ORIGINAL = keep; }
+  }, {
+    trend: struct && struct.effective_trend,
+    state: struct && struct.trend_state,
+    stage: __positionVerdict && __positionVerdict.stage,
+    cands: (cands || []).map(function (c) { return c.type; }),
+    zg: pivots.length ? pivots[pivots.length - 1].ZG : null,
+    zd: pivots.length ? pivots[pivots.length - 1].ZD : null,
+    pens: pens.length, segs: segments.length, pivots: pivots.length,
+    lastClose: klines.length ? klines[klines.length - 1].close : null
+  });
+
+  /* v1.60.631：原文「数据口径」硬规则——meta 必须能回答「这份数据从哪来、有没有复权」。
+     原实现只把 source/adjust 放在 data_health（结论侧），meta 层缺键，下游与契约对不上（A15 22/22 缺失）。
+     这里提成一份共用取值，meta 与 data_health 同源；取不到就如实写 null，绝不按源名推断复权。 */
+  const __dataSrc = (function () {
+    const ls = (typeof window !== "undefined" && window.__LSRC) ? window.__LSRC[opts.level] : null;
+    const k = (typeof window !== "undefined" && window.__KSRC) ? window.__KSRC : null;
+    const ka = (typeof window !== "undefined" && window.__KADJ) ? window.__KADJ : null;
+    return { source: opts.data_source || (ls && ls.src) || k || null,
+      adjust: opts.adjust || (ls && ls.adj) || ka || null, today: opts.today || null, level: opts.level || null };
+  })();
+
   return {
     meta: { stock: opts.stock || "", code: opts.code || "", level: opts.level || "",
       range: [klines[0].date, klines[klines.length - 1].date],
       kline_count: klines.length, processed_count: pro.length,
       min_gap: minGap, pen_mode: penCal.mode, pen_mode_label: penCal.label,
-    m29_original: m29Original,
+      data_source: __dataSrc.source, adjust: __dataSrc.adjust,
+      data_source_note: __dataSrc.source ? null : "未回传：本次 analyze 未拿到数据来源，页面导入/在线拉取时登记",
+      m29_original: m29Original,
       pen_rule: penCal.rule, last_close: round4(lastClose) },
     /* v1.60.337 数据体检：结论之前的「这份数据够不够」，只读不改判定。
        数据源/复权由页面按级别登记在 window.__LSRC[级别]（多级别联立时每级各自一份），
        取不到就如实写「未回传」，不拿主级别的来源去顶别的级别。 */
-    data_health: dataHealthOf(klines, pro, pens, sysPivots,
-      (function () {
-        const ls = (typeof window !== "undefined" && window.__LSRC) ? window.__LSRC[opts.level] : null;
-        const k = (typeof window !== "undefined" && window.__KSRC) ? window.__KSRC : null;
-        const ka = (typeof window !== "undefined" && window.__KADJ) ? window.__KADJ : null;
-        return { source: opts.data_source || (ls && ls.src) || k || null,
-          adjust: opts.adjust || (ls && ls.adj) || ka || null, today: opts.today || null, level: opts.level || null };
-      })()),
+    data_health: dataHealthOf(klines, pro, pens, sysPivots, __dataSrc),
     fractals: fractals.map(f => ({ idx: f.idx, type: f.type, high: f.high, low: f.low, date: f.date })),
     /* v1.60.127 分型质量：讲义打分表搬进主链路（只打标，不改买卖点）。divCands 在下方才算出，
        所以这里用即时计算的候选快照——两者共用 iterDivergencePairs，口径一致。 */
@@ -13755,12 +13917,26 @@ try {
       structural: pivotMode === "seg" ? "L1（本级别·段中枢）" : "L0（次级别·笔中枢）",
       note: "图表周期 ≠ 结构级别：周期只是观察窗口，级别由中枢递归自证" },
     trend_done: (function () {
-      const g = struct && struct.finished_grade;
+      /* v1.60.632 A9 修复：走势「完成没完成」此前有两套结论并存——
+         trend_done 取 struct.finished_grade（旧口径，把「连续 3 根收盘反向击穿」当严格完成），
+         finish_grade_original 取原文口径（v1.60.187 已明确：3 根收盘只是自定辅助线，不算严格完成）。
+         实测 sh600519 日线（真实数据，_v632_dump2.js）：label 写「已完成（反向有效击穿）」，
+         而同一对象 basis 写「只能按中枢被切断近似判完成…另有自定辅助信号…不作严格依据」——
+         一个说完成、一个说近似，用户看到的徽标与理由互相打脸。
+         原文（走势终完美）只认三类强证据：本级别背驰 / 次级别确认的反向三类买卖点 / 反方向次级别走势类型。
+         现在唯一口径 = finish_grade_original；旧值降级为 legacy_* 仅供审计，不再对外表述。 */
+      const go = finishOrig && finishOrig.grade;
+      const g = go || (struct && struct.finished_grade) || "unknown";
+      const lg = (struct && struct.finished_grade) || null;
       const map = { strict_divergence: "已完成（本级别背驰）", strict_third_point: "已完成（反向三类买卖点）",
-        strict_reverse_break: "已完成（反向有效击穿）", approx_pivot_cut: "近似完成（仅中枢未延伸）",
+        strict_reverse_lower_trend: "已完成（反向次级别走势类型）",
+        strict_reverse_break: "已完成（反向有效击穿·旧口径）", approx_pivot_cut: "近似完成（未达原文强证据）",
         unfinished: "未完成（最后中枢仍在延伸）", unknown: "判不出" };
-      return { state: g || "unknown", label: map[g] || String(g || "判不出"),
-        basis: (struct && struct.finish_evidence && struct.finish_evidence.basis) || "" };
+      return { state: g, label: map[g] || String(g || "判不出"),
+        basis: (go ? finishOrig.basis : ((struct && struct.finish_evidence && struct.finish_evidence.basis) || "")),
+        caliber: go ? "原文口径(finish_grade_original)" : "旧口径(struct.finished_grade)",
+        grade_original: go || null, legacy_state: lg, legacy_label: lg ? (map[lg] || String(lg)) : null,
+        legacy_is_strict: lg === "strict_reverse_break" };
     })(),
     /* v1.60.367：笔中枢延伸双口径并报——展示口径 wick(默认)/close_confirm(显式)，判定基准固定 close_confirm */
     pen_pivot_extend: { mode: _penCCOn ? "close_confirm" : "wick", min_closes: _penCCOn ? _penCCMin : null,
@@ -13830,10 +14006,7 @@ try {
     lower_window: lowerWin,
     data_basis: dataBasis(klines),
     /* v1.60.398：当下结论两路并排（结构前提 vs 公式信号，同一座中枢对齐） */
-    position_verdict: positionVerdictOf(
-      activeKeyLevelOf(klines, pivots, pivotsSeg, pens),
-      leaveStateOf(klines, pens, pivots.length ? pivots[pivots.length - 1] : null),
-      penBspScanOf(pens)),
+    position_verdict: __positionVerdict,
     /* v1.60.171 数据自洽体检（四价不自洽时先说数据，后说信号） */
     data_integrity: dataIntegrity(klines),
     divergence_candidates: divCands,
@@ -13989,6 +14162,8 @@ try {
     /* v1.60.280 三层结论对账 + 进行中未确认笔（只增字段，不改既有判据） */
     layer_consistency: layerConsistency,
     forming_pen: formingPen,
+    /* v1.60.629 末根口径双报：live（含末根）/ closed（视末根未收盘）两套判定指纹 + 差异清单 */
+    last_bar_audit: __lastBarAudit,
     disclaimer: "初判草稿，非结论；买卖点须次级别验证；不构成投资建议。"
   };
 }
