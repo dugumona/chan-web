@@ -126,9 +126,52 @@
     return o.text ? o : null;
   }
 
+  /* 结构型战法识别（v1.60.635；v1.60.636 起只用来标「翻不动的那批」）：
+     别人的战法大量用缠论语言写（「回抽到中枢上沿 ZG 附近」「不破 ZG」），旧的 WF.parseText
+     只认横截面数值条件，这些必然 0 条 conds，同步进来等于一条死战法。
+     v1.60.636 给 WF 加了 board 条件（中枢几何：回抽不破 ZG / 三买 / 中枢上移 / 上破中枢 / 中枢内），
+     能翻的都进扫描器；这个正则现在只兜住翻不动的（跨级别、纯描述），用来在界面上如实标出来。 */
+  var STRUCT_RX = /中枢|上沿|下沿|ZG|ZD|GG|DD|三买|三卖|二买|二卖|一买|一卖|背驰|盘整|笔|线段|分型|回抽|回踩|离开段|区间套/;
+  function isStructText(t) { return STRUCT_RX.test(String(t || "")); }
+
   /* ---------------- 归一化与去重键 ---------------- */
   function normText(t) { return String(t || "").replace(/[\s，,。;；、:：'"“”]/g, "").toLowerCase(); }
   function sigKey(r) { return [String(r.code || ""), String(r.day || ""), String(r.mod || "")].join("|"); }
+
+  /* 代码键容错（v1.60.635）：导出时 pickSignal 把 code 剥成 6 位（600519），
+     而调用方手里的 K 线表可能是 600519 / sh600519 / 600519.SH 三种写法。
+     旧实现只认完全相等，真实表现是「同步进来 22 条、复算 22 条全 not_judged：
+     无该代码 K 线」——用户以为行情没拉到，其实是键没对上，整条复算链路等于空转。 */
+  function keyVariants(code) {
+    var raw = String(code == null ? "" : code).trim().toUpperCase();
+    if (!raw) return [];
+    var bare = raw.replace(/^(SH|SZ|BJ)/, "").replace(/\.(SH|SZ|BJ)$/, "");
+    /* 顺序固定：先 6 位裸码（导出包里就是这个写法），再各种带前缀写法，最后放原始串。
+       这样 600519 / sh600519 / 600519.SH 三种入参得到的变体集合完全一致，
+       比对不会因为大小写或前缀差异漏掉——变体集合本身就是「同一个代码」的等价类。 */
+    var out = [bare], seen = {}, u = [], i;
+    if (bare !== raw) out.push(raw);
+    if (/^\d{6}$/.test(bare)) {
+      var pre = /^[69]/.test(bare) ? "SH" : (/^[48]/.test(bare) ? "BJ" : "SZ");
+      out.push(pre + bare, pre.toLowerCase() + bare, bare + "." + pre, bare + "." + pre.toLowerCase());
+    }
+    for (i = 0; i < out.length; i++) if (out[i] && !seen[out[i]]) { seen[out[i]] = 1; u.push(out[i]); }
+    return u;
+  }
+  function pickKlines(klinesByCode, code) {
+    if (!klinesByCode) return null;
+    var v = keyVariants(code), i, a;
+    for (i = 0; i < v.length; i++) {
+      a = klinesByCode[v[i]];
+      if (a && a.length) return a;
+    }
+    var keys = Object.keys(klinesByCode);
+    for (i = 0; i < keys.length; i++) {
+      var kv = keyVariants(keys[i]);
+      if (kv.indexOf(v[0]) >= 0) { a = klinesByCode[keys[i]]; if (a && a.length) return a; }
+    }
+    return null;
+  }
 
   /* ---------------- 打包 / 编码 / 解码 ---------------- */
   function localCustom() { var a = rd(K_CUSTOM, []); return Array.isArray(a) ? a : []; }
@@ -230,15 +273,23 @@
     }
     var have = {}, all = localSignals();
     for (i = 0; i < all.length; i++) if (all[i]) have[sigKey(all[i])] = 1;
-    var sgNew = [], sgDup = 0;
+    /* 共识（v1.60.635）：同代码 + 同一天 + 同模块被另一个来源独立得出，不能当「重复」静默丢掉。
+       两个人独立给出同一结论，比单条记录强得多；旧实现直接 skip，等于把最有价值的信号扔了。
+       dup 仍是「跳过数」（界面沿用），agree 里带明细，由 merge 落成 agree/froms 计数。 */
+    var sgNew = [], sgDup = 0, sgAgree = [];
     for (i = 0; i < bundle.signals.length; i++) {
-      if (have[sigKey(bundle.signals[i])]) sgDup++;
-      else { sgNew.push(bundle.signals[i]); have[sigKey(bundle.signals[i])] = 1; }
+      var sgi = bundle.signals[i], kk = sigKey(sgi);
+      if (have[kk]) {
+        sgDup++;
+        sgAgree.push({ key: kk, code: sgi.code, day: sgi.day || "", mod: sgi.mod || "",
+          src: sgi.src || "", from: bundle.from, why: "同代码同日同模块本地已有" });
+      } else { sgNew.push(sgi); have[kk] = 1; }
     }
     return { ok: true, from: bundle.from, at: bundle.at,
       strategies: { add: stNew, dup: stDup, conflict: stConf },
-      signals: { add: sgNew, dup: sgDup },
-      summary: { stAdd: stNew.length, stDup: stDup.length, stConf: stConf.length, sgAdd: sgNew.length, sgDup: sgDup } };
+      signals: { add: sgNew, dup: sgDup, agree: sgAgree },
+      summary: { stAdd: stNew.length, stDup: stDup.length, stConf: stConf.length,
+        sgAdd: sgNew.length, sgDup: sgDup, sgAgree: sgAgree.length } };
   }
 
   /* ---------------- 合并（append 默认 / replace 冲突用外部覆盖） ---------------- */
@@ -266,6 +317,11 @@
         try { var pr = root.WF.parseText(s.text); conds = (pr && pr.conds) || []; un = (pr && pr.unparsed) || []; } catch (e) { conds = []; }
       }
       cu.push({ key: s.key, name: s.name, text: s.text, conds: conds, unparsed: un,
+        /* kind（v1.60.635）：cond=能进扫描器的条件型；struct=缠论结构语言（中枢/ZG/三买…），
+           解析器表达不了，只能当人工判定参照；note=纯笔记。界面必须把这三类分开显示，
+           否则用户会以为「战法已同步、扫描器会用」，其实一条都判不了。 */
+        kind: conds.length ? "cond" : (isStructText(s.text) ? "struct" : "note"),
+        auto: !!conds.length,
         src: "同步 · " + bundle.from, synced: stamp, batch: batchId });
     }
     var conf = rd(K_CONF, []); if (!Array.isArray(conf)) conf = [];
@@ -293,9 +349,35 @@
         price: s.price || null, priceSrc: s.priceSrc || "同步",
         buy: s.buy || null, buyLo: s.buyLo || null, buyHi: s.buyHi || null, buyText: s.buyText || "",
         watch: !!s.watch, stop: s.stop || null, tp: s.tp || null,
-        basis: s.basis || "", times: 1, dh: null, syncFrom: bundle.from });
+        basis: s.basis || "", times: 1, dh: null, syncFrom: bundle.from,
+        /* froms 从落库这一刻就带上来源，否则「来源数」只在发生共识后才出现，
+           评分卡的「几个来源」会永远少数一个（v1.60.635 真实数据验证抓到）。 */
+        froms: (Array.isArray(s.froms) ? s.froms.slice(0) : (bundle.from ? [String(bundle.from)] : [])),
+        agree: (+s.agree || 1) });
     }
     if (sig.length > 900) sig = sig.slice(sig.length - 900);
+    /* 共识落库（v1.60.635）：preview 判为「重复」的记录，如果是另一个来源独立给出的，
+       就地累加 agree（从 1 起）与 froms，而不是什么都不做。这样「三个人都在这只票上给了
+       同一天的买点」会变成 agree=3，进 summary / score 后能作为加权证据，而不是被静默吞掉。 */
+    var agreeN = 0;
+    for (i = 0; i < pv.signals.agree.length; i++) {
+      var ak = pv.signals.agree[i].key, f0 = String(bundle.from || "外部用户"), q;
+      for (q = sig.length - 1; q >= 0; q--) {
+        if (!sig[q] || sigKey(sig[q]) !== ak) continue;
+        var fs0 = Array.isArray(sig[q].froms) ? sig[q].froms.slice(0) : [];
+        /* v1.60.637：同一个来源重复导入（force 重收 / 同一个包被收两次）不能涨共识。
+           635 的写法是「不管来源是否已在内，agree 都 +1」，结果「每天自动收」把同一批包
+           重收三遍，共识就从 3 涨到 9——数字越收越大，含义却没有变。 */
+        if (fs0.indexOf(f0) >= 0) break;
+        sig[q].agree = (+sig[q].agree || 1) + 1;
+        fs0.push(f0);
+        sig[q].froms = fs0;
+        /* 时间段也要留：两次共识相隔多久，决定这算「同一波行情」还是「分两次独立判断」 */
+        sig[q].agreeAt = (Array.isArray(sig[q].agreeAt) ? sig[q].agreeAt.slice(-8) : []).concat([stamp]);
+        agreeN++;
+        break;
+      }
+    }
     /* 战法必须走 WF.saveCustom 落盘：wf.js 自己有一层 CUSTOM 内存缓存，
        直接写 localStorage 会让「战法库」在本次会话里看不到新战法（缓存没失效）。 */
     var okS = false;
@@ -307,7 +389,7 @@
     var log = rd(K_LOG, []); if (!Array.isArray(log)) log = [];
     var rec = { at: stamp, batch: batchId, from: bundle.from, pkgAt: bundle.at || 0, app: bundle.app || "",
       mode: mode, stAdd: pv.summary.stAdd, stDup: pv.summary.stDup, stConf: pv.summary.stConf,
-      sgAdd: pv.summary.sgAdd, sgDup: pv.summary.sgDup,
+      sgAdd: pv.summary.sgAdd, sgDup: pv.summary.sgDup, sgAgree: agreeN,
       ok: okS && okR, snapshot: { custom: cu.length, signals: sig.length } };
     log.push(rec);
     if (log.length > MAX_LOG) log = log.slice(log.length - MAX_LOG);
@@ -400,11 +482,17 @@
     var out = [], i, j, r, ks, rec;
     for (i = 0; i < (records || []).length; i++) {
       r = records[i];
-      rec = { code: r && r.code, day: r && r.day, src: (r && r.src) || "", mod: (r && r.mod) || "", status: "not_judged", r: null, note: "" };
+      rec = { code: r && r.code, day: r && r.day, src: (r && r.src) || "", mod: (r && r.mod) || "",
+        agree: (r && +r.agree) || 1, froms: (r && r.froms) || (r && r.syncFrom ? [r.syncFrom] : []),
+        status: "not_judged", r: null, note: "" };
       out.push(rec);
       if (!r || !r.code || !r.day) { rec.note = "缺代码或日期"; continue; }
-      ks = klinesByCode && klinesByCode[r.code];
-      if (!ks || !ks.length) { rec.note = "无该代码 K 线"; continue; }
+      ks = pickKlines(klinesByCode, r.code);
+      if (!ks || !ks.length) {
+        rec.note = "无该代码 K 线（已试 " + keyVariants(r.code).length + " 种键写法，表里共 "
+          + (klinesByCode ? Object.keys(klinesByCode).length : 0) + " 个代码）";
+        continue;
+      }
       var lo = +r.buyLo, hi = +r.buyHi, st = +r.stop, tp = +r.tp;
       if (!(lo > 0) || !(hi > 0) || hi < lo) { rec.note = "买区缺失或反向"; continue; }
       if (!(st > 0) || !(tp > 0)) { rec.note = "缺止损或目标"; continue; }
@@ -445,10 +533,11 @@
 
   /* 汇总：胜率 / 平均 R / 期望，分母只算 fill 的（no_fill 与 not_judged 不进分母） */
   function summary(rows) {
-    var s = { n: (rows || []).length, fill: 0, tp: 0, stop: 0, expire: 0, no_fill: 0, not_judged: 0, rSum: 0, rN: 0 };
+    var s = { n: (rows || []).length, fill: 0, tp: 0, stop: 0, expire: 0, no_fill: 0, not_judged: 0, rSum: 0, rN: 0, agreeN: 0 };
     var i, x;
     for (i = 0; i < s.n; i++) {
       x = rows[i]; if (!x) continue;
+      if ((+x.agree || 1) > 1) s.agreeN++;
       if (x.status === "tp" || x.status === "stop" || x.status === "expire") {
         s.fill++;
         if (x.status === "tp") s.tp++;
@@ -502,10 +591,64 @@
     return { rows: out, minN: minN, note: "建议只作提示：改内置战法的参数与权重必须人工确认，本模块不自动改判据。" };
   }
 
-  /* ---------------- R 分布诊断（v1.60.633 真实数据发现） ----------------
-     29 只真实日线 × 3 个截断视角跑出来的 67 条结构计划里，目标位距买区普遍只有 1R 以内：
-     止盈 11 条平均 R 仅 0.2 左右，止损 6 条却是 -1R，所以「胜率 54%、平均 R -0.015」。
-     这条不是行情问题，是「买区取回踩位、目标取中枢上沿」的结构性不对称，必须单独报出来。 */
+  /* ---------------- 战法评分卡（v1.60.635） ----------------
+     这是「同步回来用于分析调整和内置战法」的落点：把本地 + 同步进来的记录按战法名聚起来，
+     用真实 K 线逐条复算，给出样本量 / 严格胜率 / 平均 R / R≥1 占比 / 来源数 / 共识条数，
+     再判「可晋升内置候选 / 观察 / 不晋升 / 样本不足」。
+     门槛是三道同时满足才算 A：可判定 ≥30 条、平均 R ≥ 0.3、来源 ≥2 个。
+     只有走到 A 档，外部战法才谈得上进内置库；拼接进 wf.js 一律人工确认，本模块不写模板。 */
+  function pct(v) { return (v === null || v === undefined || !isFinite(v)) ? "—" : (v * 100).toFixed(1) + "%"; }
+  function score(klinesByCode, opt) {
+    opt = opt || {};
+    var minN = opt.minN || MIN_N, minR = (opt.minR === undefined ? 0.3 : opt.minR), minSrc = opt.minSrc || 2;
+    var rows = localSignals(), i, x, by = {}, ord = [];
+    for (i = 0; i < rows.length; i++) {
+      x = rows[i]; if (!x || !x.code) continue;
+      var k = String(x.src || "未标战法");
+      if (!by[k]) { by[k] = { recs: [], froms: {} }; ord.push(k); }
+      by[k].recs.push(x);
+      /* 来源口径：froms 里的外部别名优先；只有 syncFrom 的按它算；本地自产的记「本机」。
+         少了「本机」这一档，本地攒了 100 条记录也会因为「来源数 0 < 2」永远评不到 A 档，
+         等于把自己跑出来的成绩不算成绩。 */
+      var fs0 = Array.isArray(x.froms) ? x.froms.filter(Boolean) : [];
+      if (!fs0.length) fs0 = x.syncFrom ? [String(x.syncFrom)] : ["本机"];
+      fs0.forEach(function (f) { by[k].froms[String(f)] = 1; });
+    }
+    var out = [];
+    for (i = 0; i < ord.length; i++) {
+      var k2 = ord[i], b = by[k2];
+      var rp = replay(b.recs, klinesByCode, opt);
+      var sm = summary(rp.rows), rd = rDiag(rp.rows);
+      var srcN = Object.keys(b.froms).length;
+      var agN = b.recs.filter(function (r) { return (+r.agree || 1) > 1; }).length;
+      var grade, verdict, why;
+      if (sm.fill < minN) { grade = "—"; verdict = "样本不足"; why = "可判定 " + sm.fill + " 条 < 门槛 " + minN + "，不下结论"; }
+      else if (sm.avgR === null || sm.avgR < 0) { grade = "C"; verdict = "不晋升"; why = "平均 R " + sm.avgR + " < 0：胜率 " + pct(sm.winRate) + " 但赢的小亏的大"; }
+      else if (sm.avgR < minR) { grade = "B"; verdict = "观察"; why = "平均 R " + sm.avgR + " < 门槛 " + minR + "，未过成本线"; }
+      else if (srcN < minSrc) { grade = "B"; verdict = "观察"; why = "平均 R " + sm.avgR + " 达标，但只有 " + srcN + " 个来源（需 ≥" + minSrc + "）"; }
+      else { grade = "A"; verdict = "可晋升内置候选"; why = "平均 R " + sm.avgR + "、胜率 " + pct(sm.winRate) + "、" + srcN + " 个来源、可判定 " + sm.fill + " 条"; }
+      out.push({ src: k2, grade: grade, verdict: verdict, why: why, n: sm.n, fill: sm.fill,
+        winRate: sm.winRate, avgR: sm.avgR, ge1Rate: rd.ge1Rate, thin: !!rd.thin,
+        sources: srcN, froms: Object.keys(b.froms), agree: agN, diag: rd.note, sum: sm });
+    }
+    out.sort(function (a, b2) {
+      var ga = a.grade === "A" ? 3 : (a.grade === "B" ? 2 : (a.grade === "C" ? 1 : 0));
+      var gb = b2.grade === "A" ? 3 : (b2.grade === "B" ? 2 : (b2.grade === "C" ? 1 : 0));
+      return gb - ga || (b2.fill - a.fill);
+    });
+    return { rows: out, minN: minN, minR: minR, minSrc: minSrc,
+      note: "评分只作提示：晋升内置要人工确认，本模块不会自动改内置战法与判据。" };
+  }
+
+  /* ---------------- R 分布诊断 ----------------
+     633 版把「R≥1 占比低」直接归因「目标位偏近」。635 用同一批真实样本做了口径 A/B
+     （tools/_v635_ab.js，20 只 × 4 视角，三组取点各 59~80 条）：
+       c1 窄买区(entry±0.5%)+plan.target : fill 43/80、胜率 51.2%、平均 R -0.019、R≥1 9.3%
+       c2 宽买区(bandLo~bandHi)+tp1      : fill 47/62、胜率 38.3%、平均 R -0.216、R≥1 8.5%
+       c3 宽买区 + tp2（目标拉远）        : fill 46/59、止盈只剩 1 条、平均 R -0.127、R≥1 15.2%
+     目标拉远并没有救回来（tp 8→1、R 仍为负），真正拉开差距的是买区上沿：
+     买区抬到 ZG 之上，入场价高了、止损距离仍那么远，R 被结构性地压小。
+     所以这里不再断言「目标偏近」，而是把两个可能都摆出来，让人去查买区。 */
   function rDiag(rows) {
     var bins = { "<0.5": 0, "0.5-1": 0, "1-2": 0, ">=2": 0 }, pts = [], i, x, r;
     for (i = 0; i < (rows || []).length; i++) {
@@ -518,16 +661,275 @@
       thin: n >= 20 && (ge1 / n) < 0.4,
       note: n < 20 ? "样本 " + n + " 条 < 20，不下分布结论"
         : (n && (ge1 / n) < 0.4
-          ? "R≥1 只占 " + ((ge1 / n) * 100).toFixed(1) + "%：目标位普遍偏近，止盈空间小于止损空间，建议人工复核目标口径"
+          ? "R≥1 只占 " + ((ge1 / n) * 100).toFixed(1) + "%：目标位普遍偏近是表象，先查买区上沿是否抬得过高"
+            + "（入场价高、止损距离不变 → R 被压小），再查目标口径；"
+            + "635 的真实 A/B 显示「把目标拉远」救不回来（止盈 8→1、平均 R 仍为负）"
           : "R≥1 占 " + ((ge1 / n) * 100).toFixed(1) + "%，R 结构正常") };
+  }
+
+  /* ================= v1.60.637 每日自动接收（不走同步码） =================
+     633–636 的通道要人工复制粘贴同步码：能收，但没人天天愿意干这件事。用户要的是
+     「内置定时任务，每天自动推送一次」——打开 App 自己就把池里新增的战法与记录收下来。
+
+     数据端：一个静态 JSON 目录，任何 https 静态托管都能放（GitHub raw / Pages / jsDelivr / 自建）。
+       pool/index.json   { v:1, at:"2026-12-25T09:00:00+08:00", packs:[ {file,from,date,st,sg,sig} ] }
+       pool/<file>.json  与 buildBundle() 输出同构的包（decode 直接能吃）
+     index 顶层若直接是 {"magic":"CTSYNC",...}，就按「单包源」处理，不必建目录。
+
+     节流（「每天一次」的落点，全部写在 ct_sync_pull_st 里）：
+       · 同一天成功收过（ok=true 且 day 相同）→ 再调直接跳过，不发请求、不重复合并
+       · 跨天（本地日期变了）→ 必收
+       · 失败不写「今天已收」→ 下次打开会自动重试，失败原因留在状态里给用户看
+       · 已收过的包按 file+sig 记账，池里没更新就不再重复拉（force 可强制重收）
+
+     纪律：
+       · 只追加（merge mode=append）——冲突保留本地、不 replace、绝不改内置战法判据
+       · index 里最多 12 个包、单包 >2MB 直接拒，防拉爆内存
+       · 只接受 http(s)://，拒绝 file:// 与 data:（否则一个坏 index 就能读本地文件）
+       · 网络通道复用 app.js 的 rawFetch（EXE 走 __winFetch 原生桥，Android 走原生桥、失败自动 fetch 兜底）
+     边界（必须对用户说清楚）：App 是本地 WebView，没有后台服务。所谓「每天一次」= 当天第一次
+     打开 App 自动收一次 + App 开着时每 30 分钟检查是否跨天；关掉 App 不会有后台进程去拉。 */
+  var K_PULL_CFG = "ct_sync_pull_cfg";
+  var K_PULL_ST = "ct_sync_pull_st";
+  var DEFAULT_POOL = "https://raw.githubusercontent.com/dugumona/chan-web/master/pool/index.json";
+  var MAX_PACKS = 12;
+  var MAX_PACK_BYTES = 2 * 1024 * 1024;
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function _dstr(d) {
+    d = d || new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function _hms(ts) {
+    if (!ts) return "—";
+    var d = new Date(ts);
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+  function pullCfg() {
+    var c = rd(K_PULL_CFG, null) || {};
+    return {
+      url: String(c.url || DEFAULT_POOL),
+      on: c.on !== false,
+      at: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(c.at || "")) ? String(c.at) : "09:00",
+      timeoutMs: (+c.timeoutMs || 20000)
+    };
+  }
+  function setPullCfg(o) {
+    var c = pullCfg(), k;
+    for (k in (o || {})) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k];
+    c.url = String(c.url || DEFAULT_POOL);
+    c.on = c.on !== false;
+    c.at = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(c.at || "")) ? String(c.at) : "09:00";
+    wr(K_PULL_CFG, c);
+    return c;
+  }
+  function pullState() {
+    var s = rd(K_PULL_ST, null);
+    return (s && typeof s === "object") ? s : {};
+  }
+  function _pullWriteState(st) { wr(K_PULL_ST, st); return st; }
+
+  /* 状态给界面用：一律返回可显示文本，别让 UI 自己猜字段 */
+  function pullStatus() {
+    var cfg = pullCfg(), st = pullState();
+    var packs = st.files ? Object.keys(st.files).length : 0;
+    var txt;
+    if (!cfg.on) txt = "自动接收已关闭（只保留手动同步码）";
+    else if (!st.at) txt = "还没自动收过（下次打开 App 会收一次）";
+    else if (st.ok) {
+      var head = (_dstr() === (st.day || ""))
+        ? ("今天已收（" + _hms(st.at) + "）：")
+        : ("最近一次 " + _dstr(new Date(st.at)) + " " + _hms(st.at) + "：");
+      txt = head + "战法 +" + (st.stAdd || 0) + " / 记录 +" + (st.sgAdd || 0)
+        + (st.sgAgree ? "（" + st.sgAgree + " 条与他人结论一致）" : "")
+        + (packs ? " · 已收 " + packs + " 个包" : "");
+    } else {
+      txt = "上次没收成（" + _dstr(new Date(st.at)) + " " + _hms(st.at) + "）：" + (st.err || "未知原因")
+        + "；下次打开会自动重试";
+    }
+    return { on: cfg.on, url: cfg.url, atTime: cfg.at, day: st.day || "", at: st.at || 0, ok: !!st.ok,
+      err: st.err || "", stAdd: st.stAdd || 0, sgAdd: st.sgAdd || 0, sgAgree: st.sgAgree || 0,
+      packs: packs, today: (_dstr() === (st.day || "")), txt: txt };
+  }
+
+  function _absUrl(base, file) {
+    if (/^https?:\/\//i.test(file)) return file;
+    var u = String(base || "").replace(/[?#].*$/, "").replace(/\/[^\/]*$/, "/");
+    return u + String(file).replace(/^\.?\//, "");
+  }
+  function _parseIndex(txt, baseUrl) {
+    var o;
+    try { o = JSON.parse(String(txt || "")); } catch (e) { return { err: "index 不是合法 JSON（前 40 字：" + String(txt || "").slice(0, 40) + "）" }; }
+    if (!o || typeof o !== "object") return { err: "index 结构不对" };
+    if (o.magic === MAGIC) return { single: o, at: "" };
+    if (!Array.isArray(o.packs)) return { err: "index 里没有 packs 数组" };
+    var list = [], i, p, file;
+    for (i = 0; i < o.packs.length && list.length < MAX_PACKS; i++) {
+      p = o.packs[i] || {};
+      file = String(p.file || "");
+      if (!file) continue;
+      list.push({
+        file: file, url: _absUrl(baseUrl, String(p.url || file)), from: String(p.from || ""), date: String(p.date || ""),
+        st: +p.st || 0, sg: +p.sg || 0,
+        sig: String(p.sig || (String(p.date || "") + "|" + (+p.st || 0) + "|" + (+p.sg || 0)))
+      });
+    }
+    return { list: list, at: String(o.at || ""), total: o.packs.length };
+  }
+
+  /* 取文本：默认走 app.js 的 rawFetch；opt.fetchText 可注入（测试 / 预演用） */
+  function _fetchText(url, timeoutMs, opt) {
+    opt = opt || {};
+    if (typeof opt.fetchText === "function") {
+      return Promise.resolve().then(function () { return opt.fetchText(url, timeoutMs); });
+    }
+    return new Promise(function (res, rej) {
+      var settled = false;
+      function fin(t, e) { if (settled) return; settled = true; if (e) rej(e); else res(t); }
+      var f = root.rawFetch;
+      if (typeof f !== "function") { fin(null, new Error("当前环境没有网络通道（rawFetch 未加载，需要 App 内运行）")); return; }
+      var timer = setTimeout(function () {
+        fin(null, new Error("超时 " + Math.round((timeoutMs || 20000) / 1000) + " 秒"));
+      }, (timeoutMs || 20000) + 3000);
+      try {
+        f(url, timeoutMs || 20000, function (txt) {
+          clearTimeout(timer);
+          if (txt === null || txt === undefined) {
+            var why = "";
+            try { why = (root.RV_FETCH_ERR && root.RV_FETCH_ERR[url]) || ""; } catch (e) {}
+            fin(null, new Error(why || "无返回（网络不通 / 域名被拒 / 被限流）"));
+          } else fin(String(txt));
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        fin(null, new Error("发起请求异常：" + ((e && e.message) || "未知")));
+      }
+    });
+  }
+
+  /* 收一次。opt: {force, dry, url, now, fetchText, timeoutMs}
+     force=true 忽略「今天已收」与「这个包收过」；dry=true 只预演不写库不写状态 */
+  function pullOnce(opt) {
+    opt = opt || {};
+    var cfg = pullCfg(), st = pullState();
+    var today = _dstr(opt.now || new Date());
+    var rec = {
+      at: Date.now(), day: today, ok: false, skipped: false, reason: "", err: "", url: "",
+      files: [], skippedFiles: [], bad: [], froms: [],
+      stAdd: 0, sgAdd: 0, stDup: 0, sgDup: 0, sgAgree: 0, stConf: 0, dry: !!opt.dry
+    };
+    function done(skipReason) {
+      if (skipReason) { rec.skipped = true; rec.reason = skipReason; return rec; }
+      if (!rec.dry) {
+        var seen = st.files || {};
+        var i;
+        for (i = 0; i < rec.files.length; i++) seen[rec.files[i].file] = rec.files[i].sig;
+        _pullWriteState({
+          day: rec.day, at: rec.at, ok: rec.ok, err: rec.err,
+          stAdd: rec.stAdd, sgAdd: rec.sgAdd, sgAgree: rec.sgAgree, stConf: rec.stConf,
+          packs: (rec.files.length || 0), files: seen
+        });
+        /* 让原生闹钟按「明天同一时刻」重排（Android 才有；EXE/浏览器 poolSyncAlarm 不存在） */
+        try { if (typeof root.poolSyncAlarm === "function") root.poolSyncAlarm(true); } catch (e) {}
+      }
+      return rec;
+    }
+    if (!cfg.on && !opt.force) return Promise.resolve(done("自动接收已关闭（在「自动接收」里可以打开）"));
+    if (st.ok && st.day === today && !opt.force) return Promise.resolve(done("今天已经收过（" + _hms(st.at) + "），同一天不重复收"));
+
+    var url = String(opt.url || cfg.url || DEFAULT_POOL);
+    if (!/^https?:\/\//i.test(url)) {
+      rec.err = "源地址必须是 http(s)://（拒绝 " + url.slice(0, 24) + "）";
+      return Promise.resolve(done());
+    }
+    rec.url = url;
+    var seen0 = st.files || {};
+
+    return _fetchText(url, opt.timeoutMs || cfg.timeoutMs, opt).then(function (txt) {
+      if (!txt || !txt.length) throw new Error("index 是空文本");
+      if (txt.length > MAX_PACK_BYTES) throw new Error("index 超过 2MB，拒绝解析");
+      var ix = _parseIndex(txt, url);
+      if (ix.err) throw new Error(ix.err);
+      var jobs;
+      if (ix.single) {
+        jobs = [{ file: url, url: url, from: String(ix.single.from || "外部用户"), sig: String(ix.single.at || url) }];
+      } else {
+        if (!ix.list.length) throw new Error("index 里 packs 为空（没人发过包，或字段名不对）");
+        jobs = ix.list;
+      }
+      var i = 0, hadErr = null;
+      function next() {
+        if (i >= jobs.length) return Promise.resolve();
+        var j = jobs[i++];
+        if (!opt.force && seen0[j.file] === j.sig) { rec.skippedFiles.push(j.file); return next(); }
+        return _fetchText(j.url, opt.timeoutMs || cfg.timeoutMs, opt).then(function (t2) {
+          if (!t2 || !t2.length) { rec.bad.push(j.file + "：空文本"); hadErr = hadErr || (j.file + " 是空文本"); return next(); }
+          if (t2.length > MAX_PACK_BYTES) { rec.bad.push(j.file + "：超过 2MB"); hadErr = hadErr || (j.file + " 超过 2MB，已拒"); return next(); }
+          var d = decode(t2);
+          if (!d.ok) { rec.bad.push(j.file + "：" + d.err); hadErr = hadErr || (j.file + " " + d.err); return next(); }
+          if (opt.dry) {
+            var pv = preview(d.bundle), s = pv.summary;
+            rec.stAdd += s.stAdd; rec.sgAdd += s.sgAdd; rec.sgAgree += (s.sgAgree || 0);
+            rec.stDup += s.stDup; rec.sgDup += s.sgDup; rec.stConf += s.stConf;
+            rec.files.push({ file: j.file, sig: j.sig, from: d.bundle.from });
+            rec.froms.push(String(d.bundle.from || ""));
+            return next();
+          }
+          var r = merge(d.bundle, { mode: "append" });
+          if (!r.ok) { rec.bad.push(j.file + "：合并被拒 " + (r.err || "")); hadErr = hadErr || (j.file + " 合并被拒"); return next(); }
+          rec.stAdd += r.rec.stAdd || 0; rec.sgAdd += r.rec.sgAdd || 0; rec.sgAgree += r.rec.sgAgree || 0;
+          rec.stDup += r.rec.stDup || 0; rec.sgDup += r.rec.sgDup || 0; rec.stConf += r.rec.stConf || 0;
+          rec.files.push({ file: j.file, sig: j.sig, from: d.bundle.from });
+          rec.froms.push(String(d.bundle.from || ""));
+          return next();
+        }, function (e) {
+          rec.bad.push(j.file + "：拉取失败 " + ((e && e.message) || e));
+          hadErr = hadErr || (j.file + " 拉取失败：" + ((e && e.message) || e));
+          return next();
+        });
+      }
+      return next().then(function () {
+        var got = rec.files.length, skipped = rec.skippedFiles.length;
+        if (!got && !skipped) { rec.ok = false; rec.err = hadErr || "一个包都没收到"; return done(); }
+        rec.ok = true;
+        rec.err = got ? "" : (hadErr && rec.bad.length && !skipped ? hadErr : "");
+        if (rec.bad.length) rec.err = (rec.err ? rec.err + "；" : "") + "跳过 " + rec.bad.length + " 个：" + rec.bad[0];
+        return done();
+      });
+    }, function (e) {
+      rec.ok = false;
+      rec.err = "拉 index 失败：" + ((e && e.message) || e);
+      return done();
+    }).catch(function (e) {
+      /* 兜底：index 坏 / packs 结构怪 / merge 抛异常，都只能让这一轮失败，
+         绝不能把异常抛给调用方——那样「每天自动收」会变成每天弹一个红字。 */
+      rec.ok = false;
+      rec.err = rec.err || ("处理失败：" + ((e && e.message) || e));
+      return done();
+    });
+  }
+
+  /* App 内定时器用：只在跨天或今天还没收成时真的去拉，别每次 tick 都发请求。
+     返回 pullOnce 的 Promise；调用方自己决定要不要重绘。 */
+  function autoPull(opt) {
+    opt = opt || {};
+    var st = pullState();
+    if (!opt.force && st.ok && st.day === _dstr()) {
+      return Promise.resolve({ ok: true, skipped: true, reason: "今天已收过" });
+    }
+    return pullOnce(opt);
   }
 
   root.SYNC = {
     VER: VER, MAGIC: MAGIC, PREFIX: PREFIX, MIN_N: MIN_N,
     buildBundle: buildBundle, encode: encode, decode: decode, preview: preview, merge: merge,
     history: history, conflicts: conflicts, rollback: rollback,
-    perf: perf, replay: replay, summary: summary, advise: advise, rDiag: rDiag,
-    keys: { custom: K_CUSTOM, signal: K_SIGNAL, log: K_LOG, conflict: K_CONF },
-    _b64: { enc: b64enc, dec: b64dec }, _normText: normText, _sigKey: sigKey
+    perf: perf, replay: replay, summary: summary, advise: advise, rDiag: rDiag, score: score,
+    pullOnce: pullOnce, autoPull: autoPull, pullStatus: pullStatus,
+    pullCfg: pullCfg, setPullCfg: setPullCfg, pullState: pullState,
+    DEFAULT_POOL: DEFAULT_POOL, MAX_PACKS: MAX_PACKS, MAX_PACK_BYTES: MAX_PACK_BYTES,
+    keys: { custom: K_CUSTOM, signal: K_SIGNAL, log: K_LOG, conflict: K_CONF, pullCfg: K_PULL_CFG, pullState: K_PULL_ST },
+    _b64: { enc: b64enc, dec: b64dec }, _normText: normText, _sigKey: sigKey,
+    _keyVariants: keyVariants, _pickKlines: pickKlines, _isStructText: isStructText
   };
 })(typeof window !== "undefined" ? window : this);

@@ -23,11 +23,19 @@
   }
   function cnt() {
     var s = root.SYNC;
-    if (!s) return { st: 0, sg: 0 };
-    var cu = 0, sg = 0, i;
-    try { cu = JSON.parse(root.localStorage.getItem(s.keys.custom) || "[]").length || 0; } catch (e) { cu = 0; }
+    if (!s) return { st: 0, sg: 0, cond: 0, struct: 0, note: 0 };
+    var cu = [], sg = 0, i;
+    try { cu = JSON.parse(root.localStorage.getItem(s.keys.custom) || "[]") || []; } catch (e) { cu = []; }
     try { sg = JSON.parse(root.localStorage.getItem(s.keys.signal) || "[]").length || 0; } catch (e) { sg = 0; }
-    return { st: cu, sg: sg };
+    /* 战法分三类：cond 能进扫描器；struct 是缠论结构语言（扫描器表达不了）；note 是纯笔记。
+       必须分开报数，否则「同步了 5 个战法」听起来很值钱，其实一个也判不了。 */
+    var k = { cond: 0, struct: 0, note: 0 };
+    for (i = 0; i < cu.length; i++) {
+      var kk = cu[i] && cu[i].kind;
+      if (kk === "cond" || kk === "struct" || kk === "note") k[kk]++;
+      else k[(cu[i] && cu[i].conds && cu[i].conds.length) ? "cond" : "note"]++;
+    }
+    return { st: cu.length, sg: sg, cond: k.cond, struct: k.struct, note: k.note };
   }
 
   function head() {
@@ -35,10 +43,48 @@
     var hs = root.SYNC ? root.SYNC.history() : [];
     var last = hs.length ? (new Date(hs[0].at).toLocaleString() + " · 来自 " + esc(hs[0].from)) : "还没有同步过";
     return '<div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:6px">'
-      + "本机现有 <b>自定义战法 " + c.st + "</b> 个、<b>分析记录 " + c.sg + "</b> 条。"
+      + "本机现有 <b>自定义战法 " + c.st + "</b> 个（可扫描 <b>" + c.cond + "</b> · 结构类翻不动 " + c.struct + " · 笔记 " + c.note
+      + "）、<b>分析记录 " + c.sg + "</b> 条。"
+      + (c.struct ? '<br><span style="color:#8a6d00">「结构类翻不动 ' + c.struct + "」这批战法用缠论语言写，但翻不成日线能判的条件"
+        + "（跨级别的 30 分钟一买 / 区间套、或者只剩描述没有阈值），只能当人工判定参照、不参与选股自动判定。"
+        + "能用中枢几何判定（回抽不破 ZG / 三买 / 中枢上移 / 上破中枢）的已经算进「可扫描」。</span>" : "")
       + '<br>上次同步：' + last
       + '<br><span style="color:#8a6d00">同步只带走代码 / 日期 / 买区 / 止损 / 目标 / 依据，'
       + '<b>不带持仓成本与股数</b>；对方也拿不到你的持仓。</span></div>';
+  }
+
+  function pullBlock() {
+    var S = root.SYNC;
+    var st = S ? S.pullStatus() : { on: false, url: "", ok: false, err: "", txt: "sync.js 未加载" };
+    var guard = "当前环境没有后台定时（网页/EXE）：只在打开 App 时收，退到后台不会跑";
+    try {
+      if (root.NATIVE && root.NATIVE.canPoolAlarm && root.NATIVE.canPoolAlarm()) {
+        guard = st.on ? ("Android 系统闹钟已登记：每天 " + esc(st.atTime || "09:00") + " 到点自动叫醒收一次，App 关着也生效") : "后台定时已关闭";
+      }
+    } catch (e) {}
+    return ''
+      + '<div style="border:1px solid #b7e0c6;border-radius:8px;padding:8px;margin-bottom:8px;background:#f4fbf6">'
+      + '<div style="font-size:11.5px;font-weight:700;color:#0f7b3f;margin-bottom:5px">自动接收 · 每天一次（不用同步码）</div>'
+      + '<div id="wfPullSt" style="font-size:11px;line-height:1.7;color:' + ((st.err && !st.ok) ? "#b00020" : "#3c4043") + '">'
+      + esc(st.txt) + "</div>"
+      + '<div style="display:flex;gap:6px;align-items:center;margin-top:6px">'
+      + '<input id="wfPullUrl" type="text" value="' + esc(st.url) + '" placeholder="池地址 https://…/pool/index.json" autocomplete="off"'
+      + ' style="flex:1;height:30px;font-size:11px;box-sizing:border-box">'
+      + '<input id="wfPullAt" type="text" value="' + esc(st.atTime || "09:00") + '" placeholder="09:00" autocomplete="off"'
+      + ' style="width:58px;height:30px;font-size:11px;box-sizing:border-box;text-align:center;padding:0 2px">'
+      + '<button class="mini-btn plain" id="wfPullSave" style="width:auto;height:30px;padding:0 7px;margin-top:0;font-size:11.5px">保存</button>'
+      + '</div>'
+      + '<div style="display:flex;gap:6px;margin-top:6px">'
+      + '<button class="mini-btn" id="wfPullNow" style="flex:1;width:auto;height:32px;margin-top:0;font-size:12px;padding:0">立即收一次</button>'
+      + '<button class="mini-btn plain" id="wfPullSw" style="width:92px;height:32px;margin-top:0;font-size:12px;padding:0">'
+      + (st.on ? "关闭自动" : "打开自动") + "</button>"
+      + '</div>'
+      + '<div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-top:5px">'
+      + "口径：<b>每天 " + esc(st.atTime || "09:00") + " 自动收一次</b>，同一天只收一次；打开 App 时如果今天还没收过，会立刻补一次。"
+      + '<br>' + guard + "。"
+      + "<br>只追加：冲突保留本地、不覆盖你改过的战法、不动内置战法判据。"
+      + "池是一个静态 JSON 目录（index.json + 若干包），谁都能往上传，地址可以自己换。</div>"
+      + "</div>";
   }
 
   function exportBlock() {
@@ -111,8 +157,9 @@
         + '<div style="font-size:10.5px;color:#8a6d00;line-height:1.6;margin-top:5px">'
         + "这里只有「命中几次」，<b>不是胜率</b>。真实胜率 / 平均 R 必须用记录日之后的真实 K 线逐条复算"
         + "（SYNC.replay，判定口径写在 sync.js 注释里），算出来的结果才进「内置战法建议」。"
-        + "<br>R 分布诊断（SYNC.rDiag）：R&lt;0.5 / 0.5-1 / 1-2 / ≥2 四段，" + "R≥1 不足 40% 会提示「目标位偏近」——"
-        + "目标位给太近时，胜率高也是亏的（赢 0.2R、亏 1R）。</div>";
+        + "<br>R 分布诊断（SYNC.rDiag）：R&lt;0.5 / 0.5-1 / 1-2 / ≥2 四段，R≥1 不足 40% 会提示复核取点。"
+        + "<b>别急着怪目标太近</b>：635 用真实样本做过三组取点 A/B，把目标从 tp1 拉到 tp2 之后止盈反而从 8 条掉到 1 条、"
+        + "平均 R 仍为负；真正压小 R 的是买区上沿——买区抬到 ZG 之上，入场价高了、止损距离没变。所以先查买区，再查目标。</div>";
     }
     h += "</div>";
     return h;
@@ -127,6 +174,7 @@
       + '入场 / 止损 / 止盈 / 到期，再给战法建议。拉的是真行情，慢一点是正常的。</div>'
       + '<button class="mini-btn plain" id="wfSyncReplay" style="width:100%;height:34px;margin-top:0;font-size:12px">开始复算（真实行情）</button>'
       + '<div id="wfSyncReplayOut" style="font-size:11px;line-height:1.75;margin-top:6px;color:#3c4043"></div>'
+      + '<div id="wfSyncScoreOut" style="font-size:11px;line-height:1.75;margin-top:6px;color:#3c4043"></div>'
       + '</div>';
   }
 
@@ -135,9 +183,62 @@
     if (!host) return;
     if (!root.SYNC) { host.innerHTML = '<div style="font-size:11px;color:#a8090b">sync.js 未加载</div>'; return; }
     host.innerHTML = '<h2 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">①b 战法同步 · 取别人的战法与记录</h2>'
-      + head() + exportBlock() + importBlock() + historyBlock() + perfBlock() + replayBlock()
+      + head() + pullBlock() + exportBlock() + importBlock() + historyBlock() + perfBlock() + replayBlock()
       + '<div id="wfSyncMsg" style="font-size:11px;line-height:1.7;margin-top:2px"></div>';
     bind();
+    bootAuto();
+  }
+
+  /* 自动接收的触发点（v1.60.637）：进战法页 3 秒后自动收一次 + 每 30 分钟看一次是否跨天。
+     只在第一次 paint 时装定时器，避免每合并一次就多一个 interval。 */
+  function bootAuto() {
+    if (root.__wfPullBooted || !root.SYNC) return;
+    root.__wfPullBooted = true;
+    function tick(force) {
+      var S = root.SYNC;
+      if (!S || typeof S.autoPull !== "function") return;
+      S.autoPull(force ? { force: true } : {}).then(function (r) {
+        if (!r || r.skipped) return;
+        if (r.ok && (r.stAdd || r.sgAdd)) {
+          paint();
+          setMsg("今日自动收到 " + esc((r.froms || []).join("、") || "池") + "：新增战法 " + r.stAdd
+            + " 个 / 记录 " + r.sgAdd + " 条"
+            + (r.sgAgree ? "（其中 " + r.sgAgree + " 条与他人结论一致）" : ""), "#0f7b3f");
+          try { if (root.WF && root.WF.loadCustom) root.WF.loadCustom(); } catch (e) {}
+          try { if (root.renderWfList) root.renderWfList(); } catch (e) {}
+        } else if (!r.ok) {
+          paint();
+        }
+      }, function () {});
+    }
+    setTimeout(function () { tick(false); }, 3000);
+    try { setInterval(function () { tick(false); }, 30 * 60 * 1000); } catch (e) {}
+  }
+
+  /* 手动「立即收一次」：force 绕过「今天已收」与「这个包收过」，失败原因直接摆出来 */
+  function doPull(btn) {
+    var S = root.SYNC;
+    if (!S) { setMsg("sync.js 未加载", "#b00020"); return; }
+    if (btn) { btn.disabled = true; btn.textContent = "正在收…"; }
+    var out = $("wfPullSt");
+    if (out) out.innerHTML = "正在拉池…（GitHub raw 首次可能慢 3~8 秒）";
+    S.pullOnce({ force: true }).then(function (r) {
+      if (btn) { btn.disabled = false; btn.textContent = "立即收一次"; }
+      if (r.skipped) { paint(); setMsg("跳过：" + esc(r.reason), "#8a6d00"); return; }
+      if (!r.ok) { paint(); setMsg("没收到：" + esc(r.err || "未知原因"), "#b00020"); return; }
+      var msg = "收到 " + esc((r.froms || []).join("、") || "池") + "：新增战法 " + r.stAdd + " 个 / 记录 " + r.sgAdd + " 条"
+        + (r.sgAgree ? "（其中 " + r.sgAgree + " 条与他人结论一致）" : "")
+        + (r.skippedFiles && r.skippedFiles.length ? "；已收过的 " + r.skippedFiles.length + " 个包没重复拉" : "")
+        + (r.bad && r.bad.length ? "；失败 " + r.bad.length + " 个（" + esc(r.bad[0]) + "）" : "");
+      paint();
+      setMsg(msg, "#0f7b3f");
+      try { if (root.WF && root.WF.loadCustom) root.WF.loadCustom(); } catch (e) {}
+      try { if (root.renderWfList) root.renderWfList(); } catch (e) {}
+    }, function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "立即收一次"; }
+      paint();
+      setMsg("没收到：" + esc((e && e.message) || e), "#b00020");
+    });
   }
 
   function bind() {
@@ -188,15 +289,29 @@
       var o = $("wfSyncPrevOut");
       if (!d.ok) { if (o) o.innerHTML = '<span style="color:#b00020">' + esc(d.err) + "</span>"; return; }
       var pv = root.SYNC.preview(d.bundle), s = pv.summary;
+      var kindOf = function (x) {
+        /* 预览里的战法还没落库，conds 往往是空的（对方包里不含解析结果），
+           所以必须先用 WF.parseText 试解析一次——否则「缩量回踩20日线」这种明明能扫的战法
+           会被预览写成「笔记」，与合并后的实际 kind=cond 打脸（v1.60.635 页面核验抓到）。 */
+        var cs = (x && x.conds) || [];
+        if (!cs.length && root.WF && typeof root.WF.parseText === "function") {
+          try { cs = (root.WF.parseText(String((x && x.text) || "")).conds) || []; } catch (e) { cs = []; }
+        }
+        if (cs.length) return "可扫描";
+        return (root.SYNC._isStructText && root.SYNC._isStructText(x && x.text)) ? "结构类·翻不动（只能人工看）" : "笔记";
+      };
       var h = '<div style="color:#1a4b8c">来自 <b>' + esc(d.bundle.from) + "</b>"
         + (d.bundle.app ? " · 版本 " + esc(d.bundle.app) : "")
         + " · 战法 " + d.bundle.counts.strategies + " 个 / 记录 " + d.bundle.counts.signals + " 条</div>"
         + '<div>可新增：<b>战法 ' + s.stAdd + " 个</b>、<b>记录 " + s.sgAdd + " 条</b></div>"
-        + '<div>已存在跳过：战法 ' + s.stDup + " 个、记录 " + s.sgDup + " 条</div>"
+        + '<div>已存在跳过：战法 ' + s.stDup + " 个、记录 " + s.sgDup + " 条"
+        + (s.sgAgree ? "（其中 <b>" + s.sgAgree + "</b> 条是别人独立给过同一结论 → 合并时累计为共识）" : "") + "</div>"
         + '<div>冲突（同 key 不同内容，默认保留本地）：<b>' + s.stConf + "</b> 个</div>";
       if (pv.strategies.add.length) {
         h += '<div style="margin-top:4px"><b>将新增的战法：</b></div><div style="color:#0f7b3f">';
-        pv.strategies.add.slice(0, 10).forEach(function (x) { h += "· " + esc(x.name) + "（" + String(x.text || "").split(/\n/).length + " 步）<br>"; });
+        pv.strategies.add.slice(0, 10).forEach(function (x) {
+          h += "· " + esc(x.name) + "（" + String(x.text || "").split(/\n/).length + " 步 · " + kindOf(x) + "）<br>";
+        });
         h += "</div>";
       }
       if (pv.strategies.conflict.length) {
@@ -219,6 +334,27 @@
     };
     var rp = $("wfSyncReplay");
     if (rp) rp.onclick = function () { doReplay(rp); };
+    /* ---- 自动接收（v1.60.637）---- */
+    var pn = $("wfPullNow");
+    if (pn) pn.onclick = function () { doPull(pn); };
+    var psv = $("wfPullSave");
+    if (psv) psv.onclick = function () {
+      var u = (($("wfPullUrl") && $("wfPullUrl").value) || "").trim();
+      var at = (($("wfPullAt") && $("wfPullAt").value) || "09:00").trim();
+      if (u && !/^https?:\/\//i.test(u)) { setMsg("源地址要以 http:// 或 https:// 开头（不支持 file:// / data:）。", "#b00020"); return; }
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) { setMsg("每天几点收要写成 HH:MM，例如 09:00。", "#b00020"); return; }
+      var c = root.SYNC.setPullCfg({ url: u || root.SYNC.DEFAULT_POOL, at: at });
+      paint();
+      try { if (root.poolSyncAlarm) root.poolSyncAlarm(true); } catch (e) {}
+      setMsg("已保存：每天 " + esc(c.at) + " 收一次 · " + esc(c.url), "#0f7b3f");
+    };
+    var psw = $("wfPullSw");
+    if (psw) psw.onclick = function () {
+      var c = root.SYNC.setPullCfg({ on: !root.SYNC.pullCfg().on });
+      paint();
+      try { if (root.poolSyncAlarm) root.poolSyncAlarm(true); } catch (e) {}
+      setMsg(c.on ? "自动接收已打开：每天 " + esc(c.at) + " 收一次，打开 App 时也会补一次。" : "自动接收已关闭（手动同步码照常可用）。", "#0f7b3f");
+    };
   }
 
   /* 真实复算：拉真实日线 → SYNC.replay → summary / advise / rDiag
@@ -295,7 +431,32 @@
       });
       h += '<div style="color:#6b7078;font-size:10px;margin-top:3px">' + esc(ad.note) + "</div>";
       if (out) out.innerHTML = h;
+      /* 评分卡（v1.60.635）：把每个战法在真实 K 线上的成绩摆出来，并给「能否晋升内置」的档位。
+         这是「同步回来用于分析调整和内置战法」的落点，不是只看命中次数。 */
+      try { renderScore(S.score(klines, {})); } catch (e) { renderScore(null); }
       setMsg("复算完成：可判定 " + sm.fill + " 条" + (sm.fill < S.MIN_N ? "（不足 " + S.MIN_N + " 条，只报数不给结论）" : ""), "#0f7b3f");
+    }
+    function renderScore(sc) {
+      var o = $("wfSyncScoreOut");
+      if (!o) return;
+      if (!sc || !sc.rows || !sc.rows.length) { o.innerHTML = ""; return; }
+      var COLOR = { A: "#0f7b3f", B: "#8a6d00", C: "#b00020", "—": "#6b7078" };
+      var h = '<div style="font-size:11px;font-weight:700;color:#1a4b8c;margin-bottom:3px">⑥ 战法评分卡（按战法聚合，真实 K 线复算）</div>'
+        + '<div style="font-size:10.5px;color:#5f6368;margin-bottom:4px">档位门槛：可判定 ≥' + sc.minN
+        + " 条、平均 R ≥" + sc.minR + "、来源 ≥" + sc.minSrc + " 个，三条全过才是 A（可晋升内置候选）。</div>";
+      sc.rows.slice(0, 6).forEach(function (x) {
+        h += '<div style="border-top:1px dashed #e2e6ec;padding:4px 0">'
+          + '<span style="display:inline-block;min-width:16px;font-weight:700;color:' + (COLOR[x.grade] || "#3c4043") + '">' + esc(x.grade) + "</span>"
+          + "<b>" + esc(x.src) + "</b> · " + esc(x.verdict)
+          + '<div style="color:#3c4043;font-size:10.5px">可判定 ' + x.fill + " / " + x.n + " 条 · 胜率 "
+          + (x.winRate === null ? "—" : (x.winRate * 100).toFixed(1) + "%") + " · 平均 R "
+          + (x.avgR === null ? "—" : x.avgR) + " · R≥1 " + (x.ge1Rate === null ? "—" : (x.ge1Rate * 100).toFixed(1) + "%")
+          + " · 来源 " + x.sources + " 个" + (x.agree ? " · 共识 " + x.agree + " 条" : "") + "</div>"
+          + '<div style="color:#6b7078;font-size:10px">' + esc(x.why) + (x.thin ? "；" + esc(x.diag) : "") + "</div>"
+          + "</div>";
+      });
+      h += '<div style="color:#6b7078;font-size:10px;margin-top:3px">' + esc(sc.note) + "</div>";
+      o.innerHTML = h;
     }
     next();
   }

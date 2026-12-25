@@ -641,6 +641,16 @@ var NATIVE = (function(){
        iOS / 浏览器：没有对应能力，返回 false，页面据此把「守护」标成未启用，不谎报。 */
     canHoldAlarm: function(){ return !!(ab && ab.setHoldAlarm); },
     canWfAlarm: function(){ return !!(ab && ab.setWfAlarm); },
+    /* v1.60.637 战法池每日自动接收：Android 交 PoolTickReceiver，EXE/浏览器没有后台，
+       返回 false，页面据此只做「打开就收一次」，不谎报「后台在守」。 */
+    canPoolAlarm: function(){ return !!(ab && ab.setPoolAlarm); },
+    setPoolAlarm: function(nextAt, on, summary){
+      if (ab && ab.setPoolAlarm) {
+        try { ab.setPoolAlarm(Math.max(0, Number(nextAt) || 0), !!on, String(summary || "")); return true; }
+        catch (e) { return false; }
+      }
+      return false;
+    },
     setWfAlarm: function(nextAt, on, count, summary){
       if (ab && ab.setWfAlarm) {
         try { ab.setWfAlarm(Math.max(0, Number(nextAt) || 0), !!on, count | 0, String(summary || "")); return true; }
@@ -3547,8 +3557,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.634";
-var APP_VC = 816;
+var APP_VERSION = "1.60.637";
+var APP_VC = 819;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。
@@ -8852,8 +8862,40 @@ function wfSyncAlarm(force){
   return ok;
 }
 
-/* 改内置任务的时刻（保留星期、战法、开关）：到点自动跑，不用重建 */
-function wfEditSchedAt(id){
+/* ---------- v1.60.637 战法池「每日自动接收」：原生守护登记 ----------
+   分工与战法任务一样：JS 算绝对时刻，原生只管到点叫醒（PoolTickReceiver）。
+   这也是「不走同步码」的关键一环——页面关掉之后，Android 仍会在每天同一时刻把页面叫醒收一次。 */
+var POOL_ALARM_SIG = "";
+/* 下一次唤醒时刻：cfg.at（HH:MM，默认 09:00）今天还没到就今天，否则明天。纯函数，可页面内回归。 */
+function poolNextAt(now, at) {
+  now = +now || Date.now();
+  var s = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(at || "")) ? String(at) : "09:00";
+  var d = new Date(now);
+  var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(),
+    +s.slice(0, 2), +s.slice(3, 5), 0, 0).getTime();
+  if (t <= now + 60000) t += 86400000;
+  return t;
+}
+function poolSyncAlarm(force) {
+  var S = root0("SYNC");
+  if (!S || typeof S.pullCfg !== "function") return false;
+  var cfg = S.pullCfg();
+  var on = !!cfg.on;
+  var nextAt = on ? poolNextAt(Date.now(), cfg.at) : 0;
+  var sig = (on ? 1 : 0) + "|" + nextAt;
+  if (!force && sig === POOL_ALARM_SIG) return true;
+  POOL_ALARM_SIG = sig;
+  var ok = false;
+  try {
+    ok = (NATIVE.canPoolAlarm && NATIVE.canPoolAlarm())
+      ? NATIVE.setPoolAlarm(nextAt, on, "战法池每日自动接收 " + (cfg.at || "09:00"))
+      : false;
+  } catch (e) { ok = false; }
+  return ok;
+}
+function root0(k) { try { return window[k] || null; } catch (e) { return null; } }
+
+/* 改内置任务的时刻（保留星期、战法、开关）：到点自动跑，不用重建 */function wfEditSchedAt(id){
   var s = null;
   (WF_SCHED || []).forEach(function(x){ if (x && x.id === id) s = x; });
   if (!s) return;
@@ -8895,6 +8937,40 @@ window.__wfOnForeground = function(){
     wfRenderSched(); wfPlanRender();
     wfTick();                       /* 过点没跑的，回来就补 */
     wfSyncAlarm(true);
+  } catch (e) { __diag(e, "silent"); }
+};
+
+/* ================= v1.60.637 战法池每日自动接收：后台唤醒入口 =================
+   原生 PoolTickReceiver 到点 → firePoolTick → __poolBgTick。
+   这里的动作只有一件：SYNC.pullOnce()（当天已收会自动跳过，不会重复合并）。
+   不跑扫描、不碰持仓、不发消息——「收别人的战法」不该顺带做别的事。 */
+window.__poolBgTick = function(src){
+  try {
+    var S = root0("SYNC");
+    if (!S || typeof S.pullOnce !== "function") return false;
+    S.pullOnce({}).then(function (r) {
+      if (r && r.ok && !r.skipped && (r.stAdd || r.sgAdd)) {
+        try { if (window.__toast) __toast("每日自动收到 " + ((r.froms || []).join("、") || "池") + "：战法 +" + r.stAdd + " / 记录 +" + r.sgAdd); } catch (e) {}
+        try { if (window.SyncUI && SyncUI.paint) SyncUI.paint(); } catch (e) {}
+      }
+      try { poolSyncAlarm(true); } catch (e) {}
+    }, function () { try { poolSyncAlarm(true); } catch (e) {} });
+    return true;
+  } catch (e) { return false; }
+};
+window.__poolOnBackground = function(){ try { poolSyncAlarm(true); } catch (e) { __diag(e, "silent"); } };
+window.__poolOnForeground = function(){
+  try {
+    poolSyncAlarm(true);
+    /* 回到前台：如果今天还没收成（失败过 / 昨天没开机），立刻补一次 */
+    var S = root0("SYNC");
+    if (S && typeof S.autoPull === "function") {
+      S.autoPull({}).then(function (r) {
+        if (r && r.ok && !r.skipped && (r.stAdd || r.sgAdd)) {
+          try { if (window.SyncUI && SyncUI.paint) SyncUI.paint(); } catch (e) {}
+        }
+      }, function () {});
+    }
   } catch (e) { __diag(e, "silent"); }
 };
 
@@ -9533,6 +9609,22 @@ function wfPageBind(){
   if (!WF_TICK_TIMER) WF_TICK_TIMER = setInterval(function(){ try { wfTick(); } catch (e) { __diag(e, "silent"); } }, 30000);
   try { wfTick(); } catch (e) { __diag(e, "silent"); }
   try { wfSyncAlarm(true); } catch (e) { __diag(e, "silent"); }
+  /* v1.60.637：启动就把「战法池每日接收」的闹钟登记上（Android 才有；EXE/浏览器返回 false 不影响） */
+  try { poolSyncAlarm(true); } catch (e) { __diag(e, "silent"); }
+  /* 启动 5 秒后自动收一次（不等用户点进战法页）：当天已收会被节流直接跳过，不重复发请求。
+     放在首屏之后，避免和行情首屏抢带宽。 */
+  setTimeout(function () {
+    try {
+      if (!window.SYNC || typeof SYNC.autoPull !== "function") return;
+      SYNC.autoPull({}).then(function (r) {
+        if (r && r.ok && !r.skipped && (r.stAdd || r.sgAdd)) {
+          try { if (window.__toast) __toast("每日自动收到 " + ((r.froms || []).join("、") || "池") + "：战法 +" + r.stAdd + " / 记录 +" + r.sgAdd); } catch (e) {}
+          try { if (window.SyncUI && SyncUI.paint) SyncUI.paint(); } catch (e) {}
+        }
+        try { poolSyncAlarm(true); } catch (e) {}
+      }, function () {});
+    } catch (e) { __diag(e, "silent"); }
+  }, 5000);
 }
 
 function bpBind(){

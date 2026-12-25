@@ -852,12 +852,63 @@ var WF = (function () {
     if (t === "flat") return "横盘 " + c.n + " 日（区间振幅 ≤" + (c.max || 25) + "%）";
     if (t === "lowpos") return "处于 60 日相对低位（≤45% 分位）";
     if (t === "stab") return "出现止跌 K 线（长下影）";
+    if (t === "board") {
+      var nm = { above: "站上中枢上沿 ZG", hold: "回抽不破 ZG", b3: "三买（回踩不回中枢）",
+        in: "中枢区间内", brk: "上破中枢上沿 ZG", up: "中枢依次抬高" };
+      return nm[c.mode] || ("结构条件（" + c.mode + "）");
+    }
     return c.raw || t;
   }
 
   /* ---------- 解析：中文操作分解 → 条件数组 ----------
      一行可命中多条（"高开 1%~5%、量比 1~5" 会拆成两条）；
      一句都没命中的行进入 unparsed，由界面原样显示。 */
+
+  /* v1.60.636：弱条件门禁。
+     「看板块情绪，不追高，等放量确认」这种叙述句里顺口带「放量」，旧实现会解析成硬条件
+     「末根量 ≥ 5 日均量 ×1.2」，于是同步进来的一条随手笔记变成可扫描战法、直接参与选股。
+     这类单词级触发（放量/缩量/阳线/低位/止跌/涨停）必须证明自己是一句「条件」而不是一句「话」：
+     整行不含叙述词，且该词所在分句短（≤12 字）。判不了就进 unparsed 原文保留，绝不静默成条件。 */
+  var WEAK_NARR = /看|等|待|若|如果|注意|留意|说明|情绪|感觉|确认|观察|不追|别追|高抛|低吸|试盘|减少|增加|担心|不错|可以|准备|关注/;
+  function weakOK(ln, word) {
+    if (WEAK_NARR.test(ln)) return false;
+    var parts = String(ln).split(/[，,]/), t;
+    for (t = 0; t < parts.length; t++) {
+      if (parts[t].indexOf(word) >= 0 && parts[t].replace(/\s/g, "").length <= 12) return true;
+    }
+    return false;
+  }
+
+  /* v1.60.636：结构类战法 → 可扫描条件（board）。
+     同步回来的战法大量是缠论语言：「回抽到中枢上沿 ZG 附近买入，不破 ZG 就持有」「三买：回踩不回到中枢」。
+     以前这些一律进 unparsed，同步进来等于一条死战法（名字在库里、扫描器判不了）。
+     这里把其中**可数值化**的几种翻成中枢几何条件，判据只用 ZG/ZD/GG/DD，
+     跨级别描述（30分钟一买/区间套/次级别）一律不翻——日线数据判不了次级别，翻了就是假命中。 */
+  var STRUCT_CROSS = /区间套|次级别|\d+\s*(分钟|分)\s*(一买|二买|三买|一卖|二卖|三卖|背驰|底背|顶背)|日线.*(?:分钟)/;
+  function parseBoard(ln) {
+    if (STRUCT_CROSS.test(ln)) return null;
+    var tolM = ln.match(/(\d+(?:\.\d+)?)\s*%\s*(?:以内|之内|附近|幅度)/), tol = tolM ? Math.min(0.05, +tolM[1] / 100) : 0.005, m;
+    /* 三买 / 第三类买点 */
+    if (/三买|第三类买点|三类买点/.test(ln)) return { type: "board", mode: "b3", tol: tol, raw: ln };
+    /* 中枢依次抬高 */
+    if (/中枢[^，。]{0,4}(上移|抬高|依次抬高)/.test(ln)) return { type: "board", mode: "up", tol: tol, raw: ln };
+    /* 回抽不破 ZG / 回踩不回中枢 */
+    if (/(不破|不跌破|守住|不下破)[^，。]{0,6}(ZG|ZD|中枢上沿|中枢下沿|中枢上轨|中枢下轨|中枢)/.test(ln)
+      || /(回抽|回踩|回抽确认)[^，。]{0,8}(不回中枢|不回到中枢|不破中枢)/.test(ln)) {
+      return { type: "board", mode: "hold", tol: tol, raw: ln };
+    }
+    /* ZG 上方 / 中枢上沿之上（先认「位置」，再认「动作」：
+       「股价站上中枢上沿 ZG 之上」是位置陈述，判 above；「放量突破中枢」才判 brk——brk 额外要求前收在下方） */
+    if ((m = ln.match(/(ZG|中枢上沿|中枢上轨)[^，。]{0,4}(上方|之上|以上)/))) return { type: "board", mode: "above", tol: tol, raw: ln };
+    /* 上破中枢 / 突破中枢（"二买突破中枢"这类要先拦掉，否则把买点当突破） */
+    if (!/二买|一买/.test(ln) && /(突破|上破|站上|越过|放量突破)[^，。]{0,6}(中枢上沿|中枢上轨|ZG|中枢)/.test(ln)) {
+      return { type: "board", mode: "brk", tol: tol, raw: ln };
+    }
+    /* 中枢内 / 中枢区间 */
+    if (/中枢[^，。]{0,3}(内|区间内|里)/.test(ln)) return { type: "board", mode: "in", tol: tol, raw: ln };
+    return null;
+  }
+
   function parseText(text) {
     var src = String(text || "").replace(/\r/g, "");
     var lines = src.split(/[\n；;。]/).map(function (x) { return x.trim(); })
@@ -926,14 +977,14 @@ var WF = (function () {
       if ((m = ln.match(/(?:回撤|回调)[^\d]{0,8}(?:≤|<=|不超过|小于)\s*(\d+(?:\.\d+)?)\s*%/))) {
         add({ type: "pullback", max: +m[1], n: 20, raw: ln });
       }
-      /* 缩量 / 放量 / 阳线 */
-      if (/缩量/.test(ln)) add({ type: "shrink", raw: ln });
-      if (/放量/.test(ln)) add({ type: "volup", k: 1.2, raw: ln });
-      if (/阳线/.test(ln)) add({ type: "yang", raw: ln });
+      /* 缩量 / 放量 / 阳线（v1.60.636 加门禁：见 weakOK） */
+      if (/缩量/.test(ln) && weakOK(ln, "缩量")) add({ type: "shrink", raw: ln });
+      if (/放量/.test(ln) && weakOK(ln, "放量")) add({ type: "volup", k: 1.2, raw: ln });
+      if (/阳线/.test(ln) && weakOK(ln, "阳线")) add({ type: "yang", raw: ln });
       /* 涨停 */
       if ((m = ln.match(/近\s*(\d+)\s*(?:日|天)[^\d]{0,6}涨停/))) {
         add({ type: "zt", n: +m[1], raw: ln });
-      } else if (/涨停/.test(ln) && !/涨停板回调|涨停试盘|涨停前|涨停日/.test(ln)) {
+      } else if (/涨停/.test(ln) && !/涨停板回调|涨停试盘|涨停前|涨停日/.test(ln) && weakOK(ln, "涨停")) {
         add({ type: "zt", n: 25, raw: ln });
       }
       /* 横盘 */
@@ -941,8 +992,11 @@ var WF = (function () {
         add({ type: "flat", n: /月/.test(m[3]) ? Math.max(20, +m[1] * 20) : +m[1], max: 25, raw: ln });
       }
       /* 低位 / 止跌 */
-      if (/低位|相对低位/.test(ln)) add({ type: "lowpos", raw: ln });
-      if (/止跌/.test(ln)) add({ type: "stab", raw: ln });
+      if (/低位|相对低位/.test(ln) && weakOK(ln, "低位")) add({ type: "lowpos", raw: ln });
+      if (/止跌/.test(ln) && weakOK(ln, "止跌")) add({ type: "stab", raw: ln });
+      /* 结构类（v1.60.636）：中枢几何条件，翻不动就留在 unparsed */
+      var bd = parseBoard(ln);
+      if (bd) add(bd);
       /* 股价区间 */
       if ((m = ln.match(/(?:股价|价格|现价)[^\d]*(\d+(?:\.\d+)?)\s*[~～\-—至到]\s*(\d+(?:\.\d+)?)\s*元/))) {
         add({ type: "price", min: +m[1], max: +m[2], raw: ln });
@@ -953,6 +1007,22 @@ var WF = (function () {
   }
 
   /* ---------- 判定 ---------- */
+  /* 结构条件的结构来源：优先用调用方已经算好的 opt.struct（扫描器批量跑时不会重复算结构），
+     没有才惰性调一次 analyze，并按 K 线数组引用缓存——同一只票的多个结构条件共用一次计算。
+     缓存键必须是数组引用（WeakMap），不能用长度/日期：截断视角不同长度会撞车。 */
+  var _ST_WM = (typeof WeakMap === "function") ? new WeakMap() : null;
+  function structCache(kl, opt) {
+    if (opt && opt.struct && opt.struct.pivots && opt.struct.pivots.length) return opt.struct;
+    if (!_ST_WM || !kl || !kl.length) return null;
+    var hit = _ST_WM.get(kl);
+    if (hit !== undefined) return hit;
+    var st = null;
+    try {
+      if (typeof analyze === "function") st = analyze(kl.slice(), { level: (opt && opt.level) || "日线", last_bar_audit: false });
+    } catch (e) { st = null; }
+    _ST_WM.set(kl, st);
+    return st;
+  }
   function evalCustom(wf, kl, opt) {
     var w = wf || {}, conds = w.conds || [];
     var key = w.key || "", name = w.name || "自定义战法";
@@ -1080,6 +1150,53 @@ var WF = (function () {
         }
         ok = !!got;
         v = got ? "下影出现在 " + got : "近 5 根无长下影";
+      } else if (t === "board") {
+        /* 结构条件：判据只有中枢几何（ZG/ZD/GG/DD）。
+           拿不到结构就记「未判定」而不是判否——unjudged 不该被当成 miss 混进命中率。 */
+        var st = structCache(kl, opt), pv = st && st.pivots;
+        if (!pv || !pv.length) { push(k, null, "无中枢（结构未成立）"); return; }
+        var bx = pv[pv.length - 1];
+        var ZG = +bx.ZG, ZD = +bx.ZD, GG = +bx.GG, DD = +bx.DD;
+        if (!(ZG > 0) || !(ZD > 0)) { push(k, null, "中枢上下沿缺失"); return; }
+        var tl = c.tol || 0.005, px2 = last.close, wN = Math.min(n, 5), lo2 = 1e9, hi2 = -1e9;
+        for (i = n - wN; i < n; i++) { lo2 = Math.min(lo2, kl[i].low); hi2 = Math.max(hi2, kl[i].high); }
+        if (c.mode === "above") {
+          ok = px2 >= ZG * (1 - tl);
+          v = "收 " + px2.toFixed(2) + " / ZG " + ZG.toFixed(2) + "（" + ((px2 / ZG - 1) * 100).toFixed(1) + "%）";
+        } else if (c.mode === "hold" || c.mode === "b3") {
+          /* 回抽不破 ZG：近 5 根最低价都没跌回中枢（≥ZG×(1-tol)），且这 5 根里确实在 ZG 之上活动过。 */
+          var floorP = ZG * (1 - tl);
+          if (c.mode === "hold") {
+            ok = lo2 >= floorP && hi2 > ZG && px2 > floorP;
+            v = "ZG " + ZG.toFixed(2) + " · 近 " + wN + " 根低 " + lo2.toFixed(2)
+              + (ok ? " · 未跌回中枢" : (lo2 < floorP ? " · 已跌回中枢内（低 " + lo2.toFixed(2) + "）" : " · 未在 ZG 上方活动"));
+          } else {
+            /* 三买：向上离开中枢之后的第一次回抽——低点贴到 ZG 附近但不跌回中枢。
+               只判「低点 > ZG」而不管「有没有离开过 / 有没有贴到上沿」，会退化成和「回抽不破 ZG」
+               同一套逻辑：636 用 232 个真实截断视角统计时抓到两者命中明细逐条一致（37 vs 34 只是 ±0.5% 边界差），
+               等于两个名字一个判据。这里补齐原文三买的两个前提：先有离开段、再有不回中枢的回抽。 */
+            var left = false, k2;
+            for (k2 = Math.max(0, n - 21); k2 < n - wN; k2++) if (kl[k2].high > ZG * 1.01) { left = true; break; }
+            var touch = lo2 <= ZG * (1 + 0.03);
+            ok = left && touch && lo2 > ZG && px2 > ZG;
+            v = "ZG " + ZG.toFixed(2) + " · 近 " + wN + " 根低 " + lo2.toFixed(2)
+              + (left ? "" : " · 前 20 根未向上离开中枢")
+              + (touch ? "" : " · 回踩未贴到上沿（>ZG+3%）")
+              + (ok ? " · 三买成立（离开后回抽不回中枢）" : "");
+          }
+        } else if (c.mode === "in") {
+          ok = px2 <= ZG * (1 + tl) && px2 >= ZD * (1 - tl);
+          v = "中枢 " + ZD.toFixed(2) + "~" + ZG.toFixed(2) + " / 收 " + px2.toFixed(2);
+        } else if (c.mode === "brk") {
+          ok = px2 > ZG && kl[n - 2].close <= ZG * (1 + tl);
+          v = "前收 " + kl[n - 2].close.toFixed(2) + " → 收 " + px2.toFixed(2) + " / ZG " + ZG.toFixed(2);
+        } else if (c.mode === "up") {
+          if (pv.length < 2) { push(k, null, "只有 1 座中枢（需 2 座才能判上移）"); return; }
+          var bx0 = pv[pv.length - 2];
+          ok = (+bx.ZG > +bx0.ZG) && (+bx.DD > +bx0.DD);
+          v = "前一中枢 " + (+bx0.ZD).toFixed(2) + "~" + (+bx0.ZG).toFixed(2) + " → 本中枢 "
+            + ZD.toFixed(2) + "~" + ZG.toFixed(2);
+        } else { push(k, null, "未知结构条件"); return; }
       }
       push(k, ok, v);
     });
