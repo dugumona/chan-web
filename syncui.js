@@ -1,8 +1,8 @@
 /* ================= v1.60.633 战法同步面板（SyncUI） =================
-   纯 DOM 渲染，逻辑全在 sync.js（SYNC）。战法页「①b 战法同步」卡片挂载点 id=wfSyncCard。
+   纯 DOM 渲染，逻辑全在 sync.js（SYNC）。战法页「①b 战法与记录」卡片挂载点 id=wfSyncCard（v1.60.640 起手动同步码下线，全自动接收）。
    设计口径：
-     · 导出是「用户主动点」才生成，不在进页面时就算（同步码可能较长，且要用户填别名）；
-     · 导入必须「先预览后合并」，预览把 新增 / 重复 / 冲突 分开列，冲突默认保留本地；
+     · 接收全自动：内置定时任务每天从静态池收一次，用户不用点、不用复制任何东西（v1.60.640 起手动码下线）；
+     · 冲突默认保留本地、不覆盖用户自己改过的战法；每次接收都留一条可回滚的历史；
      · 表现表只统计本地已有的记录（含同步进来的），真 R 必须走 SYNC.replay 用真实 K 线算，
        本面板不显示「估算胜率」，避免把没算过的数字当结论。 */
 (function (root) {
@@ -41,16 +41,16 @@
   function head() {
     var c = cnt();
     var hs = root.SYNC ? root.SYNC.history() : [];
-    var last = hs.length ? (new Date(hs[0].at).toLocaleString() + " · 来自 " + esc(hs[0].from)) : "还没有同步过";
+    var last = hs.length ? (new Date(hs[0].at).toLocaleString() + " · 来自 " + esc(hs[0].from)) : "还没有接收过";
     return '<div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:6px">'
       + "本机现有 <b>自定义战法 " + c.st + "</b> 个（可扫描 <b>" + c.cond + "</b> · 结构类翻不动 " + c.struct + " · 笔记 " + c.note
       + "）、<b>分析记录 " + c.sg + "</b> 条。"
       + (c.struct ? '<br><span style="color:#8a6d00">「结构类翻不动 ' + c.struct + "」这批战法用缠论语言写，但翻不成日线能判的条件"
         + "（跨级别的 30 分钟一买 / 区间套、或者只剩描述没有阈值），只能当人工判定参照、不参与选股自动判定。"
         + "能用中枢几何判定（回抽不破 ZG / 三买 / 中枢上移 / 上破中枢）的已经算进「可扫描」。</span>" : "")
-      + '<br>上次同步：' + last
-      + '<br><span style="color:#8a6d00">同步只带走代码 / 日期 / 买区 / 止损 / 目标 / 依据，'
-      + '<b>不带持仓成本与股数</b>；对方也拿不到你的持仓。</span></div>';
+      + '<br>上次接收：' + last
+      + '<br><span style="color:#8a6d00">对方看到的只有代码 / 日期 / 买区 / 止损 / 目标 / 依据，'
+      + '<b>没有持仓成本与股数</b>；你也不用手动发任何东西——装好就在收。</span></div>';
   }
 
   function pullBlock() {
@@ -64,7 +64,7 @@
     } catch (e) {}
     return ''
       + '<div style="border:1px solid #b7e0c6;border-radius:8px;padding:8px;margin-bottom:8px;background:#f4fbf6">'
-      + '<div style="font-size:11.5px;font-weight:700;color:#0f7b3f;margin-bottom:5px">自动接收 · 每天一次（不用同步码）</div>'
+      + '<div style="font-size:11.5px;font-weight:700;color:#0f7b3f;margin-bottom:5px">自动接收 · 每天一次（装好就在收，不用你做任何操作）</div>'
       + '<div id="wfPullSt" style="font-size:11px;line-height:1.7;color:' + ((st.err && !st.ok) ? "#b00020" : "#3c4043") + '">'
       + esc(st.txt) + "</div>"
       + '<div style="display:flex;gap:6px;align-items:center;margin-top:6px">'
@@ -92,42 +92,16 @@
       + "</div>";
   }
 
-  function exportBlock() {
-    return ''
-      + '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;margin-bottom:8px;background:#fbfcfe">'
-      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">① 导出（把本机战法与记录发给别人）</div>'
-      + '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">'
-      + '<input id="wfSyncAlias" type="text" placeholder="你的别名（对方看到「来自 XXX」）" autocomplete="off"'
-      + ' style="flex:1;height:32px;font-size:12px;box-sizing:border-box">'
-      + '<button class="mini-btn" id="wfSyncGen" style="width:auto;height:32px;padding:0 10px;margin-top:0;font-size:12px">生成同步码</button>'
-      + '</div>'
-      + '<textarea id="wfSyncOut" rows="3" readonly placeholder="点「生成同步码」后，把这里的内容整段复制给对方"'
-      + ' style="width:100%;box-sizing:border-box;font-size:11px;line-height:1.5;height:64px;font-family:monospace"></textarea>'
-      + '<div style="display:flex;gap:6px;margin-top:6px">'
-      + '<button class="mini-btn plain" id="wfSyncCopy" style="flex:1;width:auto;height:30px;margin-top:0;font-size:12px">复制同步码</button>'
-      + '<button class="mini-btn plain" id="wfSyncCopyJson" style="flex:1;width:auto;height:30px;margin-top:0;font-size:12px">复制 JSON</button>'
-      + '</div></div>';
-  }
-
-  function importBlock() {
-    return ''
-      + '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;margin-bottom:8px;background:#fbfcfe">'
-      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">② 导入（收别人的战法与记录）</div>'
-      + '<textarea id="wfSyncIn" rows="3" placeholder="把对方给的同步码（CTSYNC1:…）或 JSON 整段粘进来"'
-      + ' style="width:100%;box-sizing:border-box;font-size:11px;line-height:1.5;height:64px;font-family:monospace"></textarea>'
-      + '<div style="display:flex;gap:6px;margin-top:6px">'
-      + '<button class="mini-btn plain" id="wfSyncPrev" style="flex:1;width:auto;height:32px;margin-top:0;font-size:12px">先预览</button>'
-      + '<button class="mini-btn" id="wfSyncMerge" style="flex:1;width:auto;height:32px;margin-top:0;font-size:12px;padding:0">合并（追加）</button>'
-      + '</div>'
-      + '<div id="wfSyncPrevOut" style="font-size:11px;line-height:1.7;margin-top:6px;color:#3c4043"></div>'
-      + '</div>';
-  }
+  /* v1.60.640：手动「导出同步码 / 导入同步码」整块下线。
+     理由：这套东西要用户自己复制一长串码、再让对方粘贴，实际没人愿意做；
+     现在走「内置定时任务 + 静态池」，别人的战法每天自动到本机，用户不做任何操作。
+     能力还在（SYNC.buildBundle / encode / decode / merge 全保留），只是不再摆到界面上。 */
 
   function historyBlock() {
     var hs = root.SYNC ? root.SYNC.history() : [];
     var h = '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;margin-bottom:8px;background:#fbfcfe">'
-      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">③ 同步历史（可回滚，只回滚同步进来的）</div>';
-    if (!hs.length) h += '<div style="font-size:11px;color:#6b7078">还没有同步记录。</div>';
+      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">① 接收记录（每次自动收都留痕，可回滚）</div>';
+    if (!hs.length) h += '<div style="font-size:11px;color:#6b7078">还没有接收记录。</div>';
     else {
       h += '<div style="font-size:10.5px;color:#3c4043;line-height:1.9">';
       hs.slice(0, 6).forEach(function (r) {
@@ -148,7 +122,7 @@
   function perfBlock() {
     var p = root.SYNC ? root.SYNC.perf() : [];
     var h = '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;background:#fbfcfe">'
-      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">④ 战法命中分布（本地台账，含同步进来的）</div>';
+      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">② 战法命中分布（本地台账，含接收进来的）</div>';
     if (!p.length) h += '<div style="font-size:11px;color:#6b7078">台账里还没有记录。</div>';
     else {
       h += '<div style="font-size:10.5px;color:#3c4043;line-height:1.85">';
@@ -173,7 +147,7 @@
   function replayBlock() {
     return ''
       + '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;margin-top:8px;background:#fbfcfe">'
-      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">⑤ 用真实 K 线复算（算真实胜率与平均 R）</div>'
+      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">③ 用真实 K 线复算（算真实胜率与平均 R）</div>'
       + '<div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:6px">'
       + '对台账里最近 <b>40 条</b>记录（最多 <b>12 只</b>票），拉真实日线，按 sync.js 的 replay 口径逐条判'
       + '入场 / 止损 / 止盈 / 到期，再给战法建议。拉的是真行情，慢一点是正常的。</div>'
@@ -187,8 +161,8 @@
     var host = $("wfSyncCard");
     if (!host) return;
     if (!root.SYNC) { host.innerHTML = '<div style="font-size:11px;color:#a8090b">sync.js 未加载</div>'; return; }
-    host.innerHTML = '<h2 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">①b 战法同步 · 取别人的战法与记录</h2>'
-      + head() + pullBlock() + exportBlock() + importBlock() + historyBlock() + perfBlock() + replayBlock()
+    host.innerHTML = '<h2 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">①b 战法与记录 · 别人的每天自动到</h2>'
+      + head() + pullBlock() + historyBlock() + perfBlock() + replayBlock()
       + '<div id="wfSyncMsg" style="font-size:11px;line-height:1.7;margin-top:2px"></div>';
     bind();
     bootAuto();
@@ -249,97 +223,9 @@
     });
   }
 
+  /* v1.60.640：手动「导出同步码 / 导入同步码」的绑定随 UI 一起下线。
+     能力仍在 sync.js（buildBundle / encode / decode / merge），只是不再有界面入口。 */
   function bind() {
-    var gen = $("wfSyncGen"), prev = $("wfSyncPrev"), mg = $("wfSyncMerge");
-    if (gen) gen.onclick = function () {
-      var alias = ($("wfSyncAlias") && $("wfSyncAlias").value || "").trim();
-      var b = root.SYNC.buildBundle({ from: alias || "外部用户" });
-      var code = root.SYNC.encode(b);
-      $("wfSyncOut").value = code;
-      if (!b.counts.strategies && !b.counts.signals) {
-        setMsg("已生成，但本机既没有自定义战法也没有分析记录——这样的包对方导入会被拒绝（0 个战法、0 条记录）。"
-          + "先在 ② 建一个战法，或跑一次战法扫描留下记录再导出。", "#b26a00");
-        return;
-      }
-      setMsg("已生成：战法 " + b.counts.strategies + " 个 / 记录 " + b.counts.signals
-        + " 条，同步码 " + code.length + " 字符。整段发给对方即可。", "#0f7b3f");
-    };
-    function copyVal(v, what) {
-      if (!v) { setMsg("没有内容可复制，先点上面那一步。", "#b00020"); return; }
-      var done = function (ok) {
-        setMsg(ok ? what + "已复制到剪贴板。" : what + "复制失败：请长按输入框手动全选复制。", ok ? "#0f7b3f" : "#b26a00");
-      };
-      try {
-        if (root.navigator && root.navigator.clipboard && root.navigator.clipboard.writeText) {
-          root.navigator.clipboard.writeText(v).then(function () { done(true); }, function () { done(false); });
-          return;
-        }
-      } catch (e) {}
-      var ta = doc.createElement("textarea");
-      ta.value = v; ta.style.position = "fixed"; ta.style.left = "-9999px";
-      doc.body.appendChild(ta); ta.select();
-      var ok = false;
-      try { ok = doc.execCommand("copy"); } catch (e2) { ok = false; }
-      doc.body.removeChild(ta);
-      done(ok);
-    }
-    var cp = $("wfSyncCopy");
-    if (cp) cp.onclick = function () { copyVal(($("wfSyncOut") && $("wfSyncOut").value) || "", "同步码"); };
-    var cj = $("wfSyncCopyJson");
-    if (cj) cj.onclick = function () {
-      var t = ($("wfSyncOut") && $("wfSyncOut").value) || "";
-      if (!t) { setMsg("先点「生成同步码」。", "#b00020"); return; }
-      var d = root.SYNC.decode(t);
-      copyVal(d.ok ? JSON.stringify(d.bundle) : t, "JSON");
-    };
-    if (prev) prev.onclick = function () {
-      var d = root.SYNC.decode(($("wfSyncIn") && $("wfSyncIn").value) || "");
-      var o = $("wfSyncPrevOut");
-      if (!d.ok) { if (o) o.innerHTML = '<span style="color:#b00020">' + esc(d.err) + "</span>"; return; }
-      var pv = root.SYNC.preview(d.bundle), s = pv.summary;
-      var kindOf = function (x) {
-        /* 预览里的战法还没落库，conds 往往是空的（对方包里不含解析结果），
-           所以必须先用 WF.parseText 试解析一次——否则「缩量回踩20日线」这种明明能扫的战法
-           会被预览写成「笔记」，与合并后的实际 kind=cond 打脸（v1.60.635 页面核验抓到）。 */
-        var cs = (x && x.conds) || [];
-        if (!cs.length && root.WF && typeof root.WF.parseText === "function") {
-          try { cs = (root.WF.parseText(String((x && x.text) || "")).conds) || []; } catch (e) { cs = []; }
-        }
-        if (cs.length) return "可扫描";
-        return (root.SYNC._isStructText && root.SYNC._isStructText(x && x.text)) ? "结构类·翻不动（只能人工看）" : "笔记";
-      };
-      var h = '<div style="color:#1a4b8c">来自 <b>' + esc(d.bundle.from) + "</b>"
-        + (d.bundle.app ? " · 版本 " + esc(d.bundle.app) : "")
-        + " · 战法 " + d.bundle.counts.strategies + " 个 / 记录 " + d.bundle.counts.signals + " 条</div>"
-        + '<div>可新增：<b>战法 ' + s.stAdd + " 个</b>、<b>记录 " + s.sgAdd + " 条</b></div>"
-        + '<div>已存在跳过：战法 ' + s.stDup + " 个、记录 " + s.sgDup + " 条"
-        + (s.sgAgree ? "（其中 <b>" + s.sgAgree + "</b> 条是别人独立给过同一结论 → 合并时累计为共识）" : "") + "</div>"
-        + '<div>冲突（同 key 不同内容，默认保留本地）：<b>' + s.stConf + "</b> 个</div>";
-      if (pv.strategies.add.length) {
-        h += '<div style="margin-top:4px"><b>将新增的战法：</b></div><div style="color:#0f7b3f">';
-        pv.strategies.add.slice(0, 10).forEach(function (x) {
-          h += "· " + esc(x.name) + "（" + String(x.text || "").split(/\n/).length + " 步 · " + kindOf(x) + "）<br>";
-        });
-        h += "</div>";
-      }
-      if (pv.strategies.conflict.length) {
-        h += '<div style="margin-top:4px;color:#8a6d00"><b>冲突明细：</b></div><div style="color:#8a6d00">';
-        pv.strategies.conflict.slice(0, 5).forEach(function (x) {
-          h += "· " + esc(x.name) + "：" + esc(x.why) + "（本地 " + esc(String(x.localText).slice(0, 30)) + "…）<br>";
-        });
-        h += "</div>";
-      }
-      if (o) o.innerHTML = h;
-    };
-    if (mg) mg.onclick = function () {
-      var d = root.SYNC.decode(($("wfSyncIn") && $("wfSyncIn").value) || "");
-      if (!d.ok) { setMsg("合并失败：" + d.err, "#b00020"); return; }
-      var r = root.SYNC.merge(d.bundle, { mode: "append" });
-      if (!r.ok) { setMsg("合并失败：" + (r.err || "写入被拒（存储可能已满）"), "#b00020"); return; }
-      setMsg("已合并 " + esc(d.bundle.from) + "：新增战法 " + r.rec.stAdd + " 个、记录 " + r.rec.sgAdd
-        + " 条；跳过 " + (r.rec.stDup + r.rec.sgDup) + " 条。战法库已刷新，可直接勾选新战法扫描。", "#0f7b3f");
-      paint();
-    };
     var rp = $("wfSyncReplay");
     if (rp) rp.onclick = function () { doReplay(rp); };
     /* ---- 自动接收（v1.60.637）---- */
@@ -361,7 +247,7 @@
       var c = root.SYNC.setPullCfg({ on: !root.SYNC.pullCfg().on });
       paint();
       try { if (root.poolSyncAlarm) root.poolSyncAlarm(true); } catch (e) {}
-      setMsg(c.on ? "自动接收已打开：每天 " + esc(c.at) + " 收一次，打开 App 时也会补一次。" : "自动接收已关闭（手动同步码照常可用）。", "#0f7b3f");
+      setMsg(c.on ? "自动接收已打开：每天 " + esc(c.at) + " 收一次，打开 App 时也会补一次。" : "自动接收已关闭（关掉后就不会再自动收别人的战法了）。", "#0f7b3f");
     };
     var pmr = $("wfPullMirror");
     if (pmr) pmr.onchange = function () {
@@ -383,7 +269,7 @@
       .slice(-40);
     if (!recs.length) {
       if (out) out.innerHTML = '<span style="color:#b26a00">台账里没有可复算的记录（要同时有代码、记录日、买区、止损、目标）。'
-        + '先去战法扫描或分析页跑出一批记录，或在 ② 导入里收一批别人的。</span>';
+        + '先去战法扫描或分析页跑出一批记录，或者等下次自动接收（别人的战法与记录会自己进来）。</span>';
       return;
     }
     if (!root.fetchKlinePromise || !root.klineUrlForLevel || !root.parseKlineForLevel) {

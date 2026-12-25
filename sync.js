@@ -749,7 +749,7 @@
     var cfg = pullCfg(), st = pullState();
     var packs = st.files ? Object.keys(st.files).length : 0;
     var txt;
-    if (!cfg.on) txt = "自动接收已关闭（只保留手动同步码）";
+    if (!cfg.on) txt = "自动接收已关闭（不会再自动收别人的战法）";
     else if (!st.at) txt = "还没自动收过（下次打开 App 会收一次）";
     else if (st.ok) {
       var head = (_dstr() === (st.day || ""))
