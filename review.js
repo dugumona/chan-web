@@ -343,11 +343,18 @@ function rvSpotFetch(code){
   }).catch(function(){ return null; });
 }
 
+/* v1.60.642：报价来源标签统一走「交易时段判定」——周末/收盘后拿到的是上一交易日收盘价，
+   标「实时」会骗人（真机 2026-12-26 周六实测分析页写「（实时）」）。app.js 里有 mktLabelNow，
+   它在本文件之后加载，所以运行时用 typeof 守卫；没有就退回原文案。 */
+function rvMktLabel(){
+  return (typeof mktLabelNow === "function") ? mktLabelNow() : "实时";
+}
+
 function rvPriceAndSrc(d, kl, code){
   var spot = rvSpotOf(code);
   var close = (d && d.meta && isFinite(d.meta.last_close)) ? d.meta.last_close
             : (kl && kl.length ? kl[kl.length - 1].close : null);
-  if (spot !== null) return { price: spot, src: "实时" };
+  if (spot !== null) return { price: spot, src: rvMktLabel() };
   return { price: close, src: "最新收盘" };
 }
 
@@ -404,13 +411,17 @@ function rvNetSelfChk(){
   function render(){
     var bad = rows.filter(function(r){ return r.indexOf("✗") === 0; }).length;
     var head = bad === 0
-      ? '<span style="color:#137333"><b>6/6 通过</b>：三条免费线路都在正常返回</span>'
+      ? '<span style="color:#137333"><b>6/6 通过</b>：腾讯快照 2 条 + 新浪 K 线/板块 3 条 + 东财涨停池 1 条都能正常返回</span>'
       : '<span style="color:#d93025"><b>' + (rows.length - bad) + "/" + rows.length + '</b> 条通过，' + bad + ' 条失败</span>';
     var failNames = [];
     rows.forEach(function(r, k){ if (r.indexOf("✗") === 0 && CASES[k]) failNames.push(CASES[k][0]); });
+    /* v1.60.642：逐条明细不再丢掉——按钮承诺「6 条接口逐条测」，就逐条列出哪条、耗时、返回字节、失败原因。
+       以前只留一行汇总，线路出问题时看不出是哪家断了，只能瞎猜。 */
     out.innerHTML = head +
       (failNames.length ? '<span style="color:#b26a00">· 失败：' + esc(failNames.join("、")) + '</span>' : "") +
-      '<span style="color:#6b7078">（' + rvStamp(Date.now()) + '）</span>';
+      '<span style="color:#6b7078">（' + rvStamp(Date.now()) + '）</span>' +
+      '<div style="margin-top:4px;font-size:10.5px;line-height:1.75;color:#5f6368">' +
+      rows.map(function(r){ return '<div>' + esc(r) + '</div>'; }).join("") + '</div>';
   }
   step();
 }
@@ -1760,8 +1771,8 @@ function rvStructOf(code){
 
 function rvSrcOf(st){
   if (!st) return "最新收盘";
-  if (isFinite(st.livePrice) && st.livePrice > 0) return "实时";
-  if (isFinite(st.price) && st.price > 0) return "实时";       // 板块接口 f2 现价，也是实时
+  if (isFinite(st.livePrice) && st.livePrice > 0) return rvMktLabel();
+  if (isFinite(st.price) && st.price > 0) return rvMktLabel();       // 板块接口 f2 现价，同样受交易时段口径约束
   return "最新收盘";
 }
 
@@ -1769,7 +1780,7 @@ function rvRebaseStruct(r, price, src){
   if (!r) return null;
   if (!isFinite(price) || !(price > 0)) return r;
   var plan = (r.box && typeof rvPlanFromBox === "function") ? rvPlanFromBox(r.box, price) : null;
-  return { plan: plan || r.plan, price: price, priceSrc: src || "实时", kl: r.kl,
+  return { plan: plan || r.plan, price: price, priceSrc: src || rvMktLabel(), kl: r.kl,
            cands: r.cands, struct: r.struct, ma5: r.ma5, pivots: r.pivots, pens: r.pens,
            niuniu: r.niuniu, caliber: r.caliber, level: r.level, box: r.box, recChain: r.recChain };
 }
@@ -1796,13 +1807,29 @@ function rvSectorUrl(n){
   return "https://push2.eastmoney.com/api/qt/clist/get?" + rvSectorQuery(n);
 }
 
+/* v1.60.642：东财 push2 的三个域名在本机/部分运营商网络下会长期不通（2026-12-26 实测：
+   一次 601398 分析里 19 次请求失败全部落在这三处，就是逐只票反复撞）。
+   原来每只票、每次刷新都要把三个域名各撞一遍，20 只票 = 120 次白等。
+   这里加「本会话冷却」：连续两次请求三域名全失败 → 冷却 10 分钟，期间直接跳过东财、
+   走本地缓存或留空（界面本来就写了「板块未取到」），不再反复撞死链。成功一次即清零。 */
+var RV_EAST_DOWN_UNTIL = 0, RV_EAST_FAILS = 0;
+function rvEastCooling(){ return Date.now() < RV_EAST_DOWN_UNTIL; }
+function rvEastNote(ok){
+  if (ok) { RV_EAST_FAILS = 0; return; }
+  RV_EAST_FAILS++;
+  if (RV_EAST_FAILS >= 2 && !rvEastCooling()) RV_EAST_DOWN_UNTIL = Date.now() + 10 * 60 * 1000;
+}
+
 function rvEastClist(qs){
+  if (rvEastCooling()) return Promise.resolve(null);
   var i = 0;
   function step(){
-    if (i >= RV_EAST_HOSTS.length) return Promise.resolve(null);
+    if (i >= RV_EAST_HOSTS.length) { rvEastNote(false); return Promise.resolve(null); }
     var u = "https://" + RV_EAST_HOSTS[i++] + ".eastmoney.com/api/qt/clist/get?" + qs;
     return fetchKlinePromise(u).then(function(t){
-      return rvParseClist(t) ? t : step();
+      var ok = !!rvParseClist(t);
+      if (ok) { rvEastNote(true); return t; }
+      return step();
     }).catch(function(){ return step(); });
   }
   return step();
@@ -2540,7 +2567,7 @@ function rvScanPushGpReport(rep){
       if (!pl) return;
       var lo = rvScanNum(pl.buyLo), hi = rvScanNum(pl.buyHi);
       items.push({
-        code: sk.code, name: ctNameShow(sk.code, sk.name) || String(sk.code), price: sk.price, priceSrc: "实时",
+        code: sk.code, name: ctNameShow(sk.code, sk.name) || String(sk.code), price: sk.price, priceSrc: rvMktLabel(),
         buyLo: lo, buyHi: hi,
         buyText: (lo && hi) ? (lo.toFixed(2) + "~" + hi.toFixed(2)) : "",
         buy: (lo && hi) ? Number(((lo + hi) / 2).toFixed(3)) : (lo || hi),
@@ -4500,13 +4527,13 @@ function rvTdAdd(){
   var qty = parseInt($("rvTdQty").value, 10);
   var date = ($("rvTdDate").value || "").trim() || agLocalStamp();
   var stop = parseFloat($("rvTdStop").value);
-  if (!raw) { alert("先填代码：A 股 6 位数字，港股 00700，美股 AAPL"); return; }
+  if (!raw) { toastBad("先填代码：A 股 6 位数字，港股 00700，美股 AAPL"); return; }
   if (foreign) {
     var okF = isHK(sym) ? /^\d{4,5}$/.test(sym.slice(2)) : /^[a-z][a-z0-9.]{0,9}$/.test(sym.slice(2).toLowerCase());
-    if (!okF) { alert("港股请填 4~5 位数字（700 / 00700），美股请填字母代码（AAPL / usAAPL.OQ）"); return; }
-  } else if (code.length !== 6) { alert("A 股代码要 6 位数字；港股填 00700，美股填 AAPL"); return; }
-  if (!isFinite(price) || price <= 0) { alert("买入价不对"); return; }
-  if (!(qty > 0)) { alert("数量要大于 0"); return; }
+    if (!okF) { toastBad("港股请填 4~5 位数字（700 / 00700），美股请填字母代码（AAPL / usAAPL.OQ）"); return; }
+  } else if (code.length !== 6) { toastBad("A 股代码要 6 位数字；港股填 00700，美股填 AAPL"); return; }
+  if (!isFinite(price) || price <= 0) { toastBad("买入价不对：填成交价，A 股小数两位即可"); return; }
+  if (!(qty > 0)) { toastBad("数量要大于 0（最少 100 股 / 1 手）"); return; }
   var l = rvTdLoad();
   l.push({ id: "T" + Date.now(), code: code, name: name || code, price: price, qty: qty, qty0: qty,
            soldQty: 0, soldCost: 0, realized: 0, sells: [],
@@ -5000,7 +5027,7 @@ window.__holdOnForeground = function(){
 
 function rvTdExport(){
   var l = rvTdLoad();
-  if (!l.length) { alert("没有记录可导出"); return; }
+  if (!l.length) { toastMsg("没有记录可导出：先登记一条持仓或信号"); return; }
   var lines = ["代码,名称,买入价,原始数量,剩余数量,已卖股数,已实现金额,买入日期,止损,现价,最后卖出价,备注"];
   l.forEach(function(t){
     lines.push([t.code, t.name, t.price, (t.qty0 != null ? t.qty0 : t.qty), t.qty || 0,
@@ -5153,9 +5180,10 @@ function rvSecOf(code){
 }
 
 function rvSecTryHosts(path, timeout, parse, ok){
+  if (rvEastCooling()) return Promise.resolve(null);   /* v1.60.642：冷却期不再撞东财 */
   var i = 0;
   function step(){
-    if (i >= RV_EAST_HOSTS.length) return Promise.resolve(null);
+    if (i >= RV_EAST_HOSTS.length) { rvEastNote(false); return Promise.resolve(null); }
     var h = RV_EAST_HOSTS[i++];
     return new Promise(function(res){
       rawFetch("https://" + h + ".eastmoney.com" + path, timeout, function(t){
@@ -5163,7 +5191,7 @@ function rvSecTryHosts(path, timeout, parse, ok){
         try { v = parse(String(t || "")); } catch (e) { v = null; }
         res(ok(v) ? v : null);
       });
-    }).then(function(v){ return v || step(); });
+    }).then(function(v){ if (v) { rvEastNote(true); return v; } return step(); });
   }
   return step();
 }
@@ -5171,9 +5199,11 @@ function rvSecTryHosts(path, timeout, parse, ok){
 function rvSecFetchOne(code){
   var c6 = rvSec6(code);
   if (c6.length !== 6) return Promise.resolve("");
+  if (rvEastCooling()) return Promise.resolve(rvSecOf(c6) || "");   /* v1.60.642：冷却期只认缓存 */
   var secid = (/^6/.test(c6) ? "1." : "0.") + c6;
   var path = "/api/qt/stock/get?fltt=2&invt=2&secid=" + secid + "&fields=f57,f58,f127";
   function run(n){
+    if (rvEastCooling()) return Promise.resolve("");
     return rvSecTryHosts(path, 9000, function(t){
       var j = JSON.parse(t);
       return (j && j.data) ? String(j.data.f127 == null ? "" : j.data.f127).trim() : "";
@@ -5195,8 +5225,10 @@ function rvSecFetchBatch(codes){
     ids.push((/^6/.test(c6) ? "1." : "0.") + c6);
   });
   if (!ids.length) return Promise.resolve({});
+  if (rvEastCooling()) return Promise.resolve({});   /* v1.60.642：冷却期整批跳过 */
   var path = "/api/qt/ulist.np/get?fltt=2&invt=2&secids=" + ids.join(",") + "&fields=f12,f13,f14,f100";
   function run(n){
+    if (rvEastCooling()) return Promise.resolve({});
     return rvSecTryHosts(path, 10000, function(t){
       var got = {}, j = JSON.parse(t);
       ((j && j.data && j.data.diff) || []).forEach(function(x){
@@ -5694,7 +5726,7 @@ function rvSparkSvg(u){
 function rvSigVerifyAll(){
   var btn = $("rvSigVerify");
   var l = rvLoad(), pend = l.filter(function(s){ return s.status !== "win" && s.status !== "lose"; });
-  if (!pend.length){ alert("没有待验证的信号"); return; }
+  if (!pend.length){ toastMsg("没有待验证的信号：先把结论「登记信号」（分析页或本页上半部），登记过的才会按真实日线回算"); return; }
   btn.disabled = true;
   var i = 0, res = { win: 0, lose: 0, open: 0, fail: 0 };
   function step(){
@@ -5815,7 +5847,7 @@ function rvRebuildUni(){
            rvSpotOf 先看本轮分析快照，再看复盘刷新出来的批量报价；都没有才回落收盘并标出。 */
         var spotP = rvSpotOf(u.code);
         var livePrice = (spotP !== null) ? spotP : lastPrice;
-        var priceSrc = (spotP !== null) ? "实时" : "最新收盘";
+        var priceSrc = (spotP !== null) ? rvMktLabel() : "最新收盘";
         var p = rvPlanFromBox(box, livePrice);
         if (!p) throw new Error("中枢字段不全");
         p.box += " ｜ " + boxSrcU;

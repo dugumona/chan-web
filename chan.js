@@ -10118,6 +10118,10 @@ function intervalNesting(lowers, direction, targetDate, selfRange, selfSpan) {
     }
     layers.push({
       layer: k + 1, level: lbl, window_ok: windowOk,
+      /* v1.60.642：「逐信号取证台账」要显示每层切了多少根，卡片读的是 slice_bars，
+         但这里从来没给过这个字段 → 页面上永远印「undefined根」（真机 601398 日线实测 4 处）。
+         这里补真实根数：优先用次级别分析自己的 meta.kline_count，退而用切片长度。 */
+      slice_bars: (la && la.meta && la.meta.kline_count) || (la && Array.isArray(la.klines) ? la.klines.length : null),
       dir: (d.dir === undefined ? null : d.dir), expect_dir: expect, dir_ok: dirOk,
       weakened: !!d.weakened, same_side: !!d.same_side, hit: hit,
       seg_range: seg, prev_range: (prev ? prev.slice() : null), contained: contained,

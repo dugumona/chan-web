@@ -105,7 +105,7 @@ function structCard(d, klines, label, lvName){
   const span = (meta && meta.range && meta.range[0] && meta.range[1])
     ? '（' + meta.range[0] + '~' + meta.range[1] + '）' : '';
   let h = '<div class="lvl-title">' + esc(label) + '<small> · ' + meta.kline_count + '根' + span + ' · 最新收盘 ' + meta.last_close +
-          (sSpot !== null ? ' · 现价 <b style="color:#1a3d6d">' + sSpot.toFixed(2) + '</b>（实时）' : '') +
+          (sSpot !== null ? ' · 现价 <b style="color:#1a3d6d">' + sSpot.toFixed(2) + '</b>（' + (typeof mktLabelNow === "function" ? mktLabelNow() : "实时") + '）' : '') +
           '</small></div>';
   /* v1.60.337 数据体检：结论之前先交代这份数据够不够（根数/首末/缺口/来源/复权/证据档） */
   h += dataHealthHtml(d.data_health);
@@ -255,8 +255,10 @@ function structCard(d, klines, label, lvName){
           fk.map(function (k) { return esc(R[k] || k) + '×' + fr[k]; }).join('、');
         var rows = all.map(function (p) {
           var lay = (p.layers || []).map(function (x) {
-            return x.layer + '·' + x.level + (x.hit ? '✓' : '✗') + '(' + x.slice_bars + '根' +
-              (x.div_date ? '·' + String(x.div_date).slice(5) : '') + ')';
+            /* v1.60.642：根数缺失时不要印「undefined根」——引擎没给就只说层级与结论 */
+            var nb = (typeof x.slice_bars === "number" && isFinite(x.slice_bars)) ? (x.slice_bars + '根') : '';
+            return x.layer + '·' + x.level + (x.hit ? '✓' : '✗') + '(' + nb +
+              (nb && x.div_date ? '·' : '') + (x.div_date ? String(x.div_date).slice(5) : '') + ')';
           }).join(' → ');
           return '<tr><td>' + esc(p.type) + '</td><td>' + esc(String(p.date).slice(0, 10)) + '</td><td>' + esc(p.dir || '') + '</td>'
             + '<td style="color:' + (p.passed ? '#0b6b38' : '#8e0000') + '"><b>' + (p.passed ? (p.passed_strict ? '通过·相邻' : '通过·跨级') : '未通过') + '</b></td>'

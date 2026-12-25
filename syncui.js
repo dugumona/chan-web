@@ -447,7 +447,7 @@
 
   function rollback(at) {
     var r = root.SYNC.rollback(+at);
-    if (!r.ok) { alert("回滚失败：" + r.err); return; }
+    if (!r.ok) { toastBad("回滚失败：" + r.err); return; }
     paint();
     setMsg("已回滚该次同步：现存战法 " + r.custom + " 个、记录 " + r.signals + " 条。", "#0f7b3f");
   }

@@ -2053,7 +2053,7 @@ function autoFetchAndRun(code, lvName, done){
       var tags = acc.map(function(a){ return a.lv + " " + (a.csv.split("\n").length - 1) + " 根"; });
       say("就绪：" + tags.join(" · ") + note);
       rvSpotFetch(code).then(function(spot){
-        if (spot) say("就绪：" + tags.join(" · ") + " · 现价 " + spot.price.toFixed(2) + "（实时）" + note);
+        if (spot) say("就绪：" + tags.join(" · ") + " · 现价 " + spot.price.toFixed(2) + "（" + mktLabelNow() + "）" + note);
         try {
           /* 角色按「身份」判定，不按位置、也不看降级后的长度：
              大级别=chain.big、本级=lvName、小级别=chain.small。
@@ -2737,7 +2737,7 @@ $("fetchBtn").onclick = () => {
       /* v1.60.4：先补一次实时快照再渲染，否则操作建议里的「现价」还是最后一根 K 线的收盘。
          快照失败不影响分析（rvSpotFetch 内部已 catch），页面会如实标「最新收盘」。 */
       rvSpotFetch(code).then(function(spot){
-        if (spot) $("onlineHint").textContent += " · 现价 " + spot.price.toFixed(2) + "（实时）";
+        if (spot) $("onlineHint").textContent += " · 现价 " + spot.price.toFixed(2) + "（" + mktLabelNow() + "）";
         try {
           runLevels(acc.map(function(a){ return a.csv; }), acc.map(function(a){ return a.lv; }),
                     { stock: code, code: code, trade: lvName });
@@ -2779,7 +2779,7 @@ $("fetchBtn").onclick = () => {
         var _wd = srcOfText(src);
         if (_wd) { if (!window.__LSRC) window.__LSRC = {}; window.__LSRC["周线"] = { src: _wd.src + "日线合成", adj: _wd.adj }; }
         return rvSpotFetch(code).then(function(spot){
-          if (spot) $("onlineHint").textContent += " · 现价 " + spot.price.toFixed(2) + "（实时）";
+          if (spot) $("onlineHint").textContent += " · 现价 " + spot.price.toFixed(2) + "（" + mktLabelNow() + "）";
           runSingle(csv, { stock: code, code: code, level: "周线" });
         }).finally(function(){ btn.disabled = false; });
       }, wkReq ? Math.min(wkReq * 5, 5000) : null);
@@ -2810,7 +2810,7 @@ $("fetchBtn").onclick = () => {
       ]) : Promise.resolve(null);
       return Promise.all([rvSpotFetch(code), _lowP]).then(function(rr){
         var spot = rr[0], low = rr[1];
-        if (spot) $("onlineHint").textContent += " · 现价 " + spot.price.toFixed(2) + "（实时）";
+        if (spot) $("onlineHint").textContent += " · 现价 " + spot.price.toFixed(2) + "（" + mktLabelNow() + "）";
         if (low) $("onlineHint").textContent += " · 次级别 " + _small + " " + (low.csv.split("\n").length - 1) + " 根";
         runSingle(csv, { stock: code, code: code, level: lvl,
           lowerCsv: low && low.csv, lowerLevel: low && low.level });
@@ -3572,8 +3572,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.641";
-var APP_VC = 823;
+var APP_VERSION = "1.60.642";
+var APP_VC = 824;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。
@@ -4724,7 +4724,7 @@ function deepRecursiveCurrent(btn){
   var meta = window.__lastMeta, csv = window.__lastCsv;
   if (!meta || !csv) return;
   var small = (typeof AUTO_TRIPLE !== "undefined" && AUTO_TRIPLE[meta.level]) ? AUTO_TRIPLE[meta.level].small : "";
-  if (!small) { alert("当前级别没有可补的下一级。"); return; }
+  if (!small) { toastMsg("当前级别没有可补的下一级。"); return; }
   var old = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "深度递归取数中：" + small + "…"; }
   fetchKlinePromise(klineUrlForLevel(meta.code || meta.stock, small, lowerNForLevel(small))).then(function(t){
@@ -4734,7 +4734,7 @@ function deepRecursiveCurrent(btn){
     runSingle(csv, nm);
   }).catch(function(e){
     if (btn) { btn.disabled = false; btn.textContent = old; }
-    alert("深度递归失败：" + errText(e) + "（可稍后重试，不影响已算结果）");
+    toastBad("深度递归失败：" + errText(e) + "（可稍后重试，不影响已算结果）");
   });
 }
 function bindCaliberActions(){
@@ -5296,6 +5296,52 @@ var RV_SAVE_TRIES = 0;
    这里单独存一份快照：拉 K 线之后顺手打一次腾讯报价，失败就老实回落收盘价并标出来。 */
 var RV_SPOT = { code: "", price: null, pct: 0, t: 0 };   // 当前正在看的这一只
 var RV_SPOT_TTL = 30 * 60 * 1000;                        // 30 分钟外的快照不再冒充"现价"（午休/隔夜会过期）
+
+/* v1.60.642：周末 / 收盘后 / 开盘前拿到的其实是上一交易日收盘价，一律标「实时」会骗人
+   （真机 2026-12-26 周六 00:35 实测：页面写「现价 8.96（实时）」，可那时根本没有实时行情）。
+   这里按 A 股交易时段给口径：9:30–11:30、13:00–15:00 且工作日才算「实时」，其余写「非盘中·最新收盘」。 */
+function mktLabelNow(now){
+  var d = now ? new Date(now) : new Date();
+  var wd = d.getDay(), hm = d.getHours() * 60 + d.getMinutes();
+  var open = (wd >= 1 && wd <= 5) && ((hm >= 570 && hm <= 690) || (hm >= 780 && hm <= 900));
+  return open ? "实时" : "非盘中·最新收盘";
+}
+
+/* v1.60.642：页面内轻提示，替代 alert()。
+   WebView 和「添加到主屏」的 Web 里，alert 会弹系统框（标题还带网址）、长文案被截断、
+   并且把整条流程卡在弹窗上——台账「联网校验」在无待验证信号时就是这样，点完什么也看不到。
+   统一走顶部轻提示：最多叠 3 条、2.6 秒淡出、可点击立即消失；文档没 body 时才退回 alert。 */
+function toastMsg(msg, kind){
+  var m = (msg === null || msg === undefined) ? "" : String(msg);
+  try {
+    if (typeof document === "undefined" || !document.body) { alert(m); return; }
+    var box = document.getElementById("ctToastBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "ctToastBox";
+      box.setAttribute("role", "status");
+      box.style.cssText = "position:fixed;left:0;right:0;top:8px;z-index:2147483000;display:flex;" +
+        "flex-direction:column;align-items:center;gap:6px;pointer-events:none";
+      document.body.appendChild(box);
+    }
+    var bad = (kind === "bad");
+    var t = document.createElement("div");
+    t.style.cssText = "max-width:92vw;padding:8px 12px;border-radius:10px;font-size:12.5px;line-height:1.65;" +
+      "box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:auto;transition:opacity .25s;white-space:pre-wrap;" +
+      (bad ? "background:#fdecea;color:#b3261e;border:1px solid #f6c9c4"
+           : "background:#e8f0fe;color:#174ea6;border:1px solid #c6dafc");
+    t.textContent = m;
+    t.onclick = function(){ if (t.parentNode) t.parentNode.removeChild(t); };
+    while (box.children.length >= 3) box.removeChild(box.firstChild);
+    box.appendChild(t);
+    setTimeout(function(){ t.style.opacity = "0"; }, 2600);
+    setTimeout(function(){ if (t.parentNode) t.parentNode.removeChild(t); }, 2950);
+    return;
+  } catch (e) {
+    try { alert(m); } catch (e2) {}
+  }
+}
+function toastBad(msg){ toastMsg(msg, "bad"); }
 
 
 /* 快照优先级：本次分析刚抓的 → 复盘/选股刷新出来的批量报价 → 都没有才返回 null（调用方回落收盘） */
