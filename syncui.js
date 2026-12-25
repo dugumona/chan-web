@@ -79,6 +79,11 @@
       + '<button class="mini-btn plain" id="wfPullSw" style="width:92px;height:32px;margin-top:0;font-size:12px;padding:0">'
       + (st.on ? "关闭自动" : "打开自动") + "</button>"
       + '</div>'
+      + '<label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#3c4043;margin-top:6px">'
+      + '<input id="wfPullMirror" type="checkbox" ' + (st.mirror === false ? "" : "checked") + ' style="margin:0">'
+      + '主源不通时自动换镜像（jsDelivr 三个域，同一份池）'
+      + (st.src && st.tries > 1 ? '<span style="color:#0f7b3f;margin-left:2px">· 上次走的是「' + esc(st.src) + '」</span>' : "")
+      + '</label>'
       + '<div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-top:5px">'
       + "口径：<b>每天 " + esc(st.atTime || "09:00") + " 自动收一次</b>，同一天只收一次；打开 App 时如果今天还没收过，会立刻补一次。"
       + '<br>' + guard + "。"
@@ -223,7 +228,7 @@
     if (!S) { setMsg("sync.js 未加载", "#b00020"); return; }
     if (btn) { btn.disabled = true; btn.textContent = "正在收…"; }
     var out = $("wfPullSt");
-    if (out) out.innerHTML = "正在拉池…（GitHub raw 首次可能慢 3~8 秒）";
+    if (out) out.innerHTML = "正在拉池…（主源不通会自动换镜像，最多 4 个源）";
     S.pullOnce({ force: true }).then(function (r) {
       if (btn) { btn.disabled = false; btn.textContent = "立即收一次"; }
       if (r.skipped) { paint(); setMsg("跳过：" + esc(r.reason), "#8a6d00"); return; }
@@ -231,7 +236,8 @@
       var msg = "收到 " + esc((r.froms || []).join("、") || "池") + "：新增战法 " + r.stAdd + " 个 / 记录 " + r.sgAdd + " 条"
         + (r.sgAgree ? "（其中 " + r.sgAgree + " 条与他人结论一致）" : "")
         + (r.skippedFiles && r.skippedFiles.length ? "；已收过的 " + r.skippedFiles.length + " 个包没重复拉" : "")
-        + (r.bad && r.bad.length ? "；失败 " + r.bad.length + " 个（" + esc(r.bad[0]) + "）" : "");
+        + (r.bad && r.bad.length ? "；失败 " + r.bad.length + " 个（" + esc(r.bad[0]) + "）" : "")
+        + (r.tries > 1 ? "；源：" + esc(r.src) : "");
       paint();
       setMsg(msg, "#0f7b3f");
       try { if (root.WF && root.WF.loadCustom) root.WF.loadCustom(); } catch (e) {}
@@ -356,6 +362,13 @@
       paint();
       try { if (root.poolSyncAlarm) root.poolSyncAlarm(true); } catch (e) {}
       setMsg(c.on ? "自动接收已打开：每天 " + esc(c.at) + " 收一次，打开 App 时也会补一次。" : "自动接收已关闭（手动同步码照常可用）。", "#0f7b3f");
+    };
+    var pmr = $("wfPullMirror");
+    if (pmr) pmr.onchange = function () {
+      var c = root.SYNC.setPullCfg({ mirror: !!pmr.checked });
+      paint();
+      setMsg(c.mirror ? "已开启镜像回退：主源不通时自动依次试 jsDelivr 三个域（同一份池）。"
+        : "已关闭镜像回退：只用主源，主源不通这一天就收不到。", c.mirror ? "#0f7b3f" : "#b26a00");
     };
   }
 

@@ -134,6 +134,15 @@
   var STRUCT_RX = /中枢|上沿|下沿|ZG|ZD|GG|DD|三买|三卖|二买|二卖|一买|一卖|背驰|盘整|笔|线段|分型|回抽|回踩|离开段|区间套/;
   function isStructText(t) { return STRUCT_RX.test(String(t || "")); }
 
+  /* 「不操作」类句子（v1.60.639 真数据验证抓到的缺陷）：
+     parseText 只要句子里出现「缩量」就解析出 {type:"shrink"}，于是随笔
+     「大盘缩量我就休息」同步进来被标成 cond（可扫描），扫描器就拿它去筛 49 只票、
+     「命中 20 多只」——用户看到的是「别人的战法在我这儿天天出信号」，实际那是句闲话。
+     判据：句子里出现「休息 / 不参与 / 观望 / 空仓 / 不动 / 算了 / 看看」这类**否定交易动作**的词，
+     就把解析出的条件撤掉、保留原文当笔记（unparsed 留证据），绝不静默丢句子。
+     只作用于同步进来的外部战法；本地 parseText 语义不动（避免影响既有扫描口径）。 */
+  var NOACT_RX = /休息|不参与|不动手|不操作|空仓|观望|看看再说|先看着|算了|歇着|空着仓/;
+
   /* ---------------- 归一化与去重键 ---------------- */
   function normText(t) { return String(t || "").replace(/[\s，,。;；、:：'"“”]/g, "").toLowerCase(); }
   function sigKey(r) { return [String(r.code || ""), String(r.day || ""), String(r.mod || "")].join("|"); }
@@ -315,6 +324,11 @@
       var un = [];
       if (!conds.length && root.WF && typeof root.WF.parseText === "function") {
         try { var pr = root.WF.parseText(s.text); conds = (pr && pr.conds) || []; un = (pr && pr.unparsed) || []; } catch (e) { conds = []; }
+      }
+      /* 声明「不参与」的句子不进扫描器（v1.60.639）：把解析出的条件撤回，原文留进 unparsed */
+      if (conds.length && NOACT_RX.test(String(s.text || ""))) {
+        un = un.concat([String(s.text || "")]);
+        conds = [];
       }
       cu.push({ key: s.key, name: s.name, text: s.text, conds: conds, unparsed: un,
         /* kind（v1.60.635）：cond=能进扫描器的条件型；struct=缠论结构语言（中枢/ZG/三买…），
@@ -711,7 +725,8 @@
       url: String(c.url || DEFAULT_POOL),
       on: c.on !== false,
       at: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(c.at || "")) ? String(c.at) : "09:00",
-      timeoutMs: (+c.timeoutMs || 20000)
+      timeoutMs: (+c.timeoutMs || 20000),
+      mirror: c.mirror !== false
     };
   }
   function setPullCfg(o) {
@@ -742,20 +757,82 @@
         : ("最近一次 " + _dstr(new Date(st.at)) + " " + _hms(st.at) + "：");
       txt = head + "战法 +" + (st.stAdd || 0) + " / 记录 +" + (st.sgAdd || 0)
         + (st.sgAgree ? "（" + st.sgAgree + " 条与他人结论一致）" : "")
-        + (packs ? " · 已收 " + packs + " 个包" : "");
+        + (packs ? " · 已收 " + packs + " 个包" : "")
+        + (st.src && !/^GitHub raw$/.test(String(st.src)) ? " · 走的是「" + st.src + "」" : "");
     } else {
       txt = "上次没收成（" + _dstr(new Date(st.at)) + " " + _hms(st.at) + "）：" + (st.err || "未知原因")
         + "；下次打开会自动重试";
     }
     return { on: cfg.on, url: cfg.url, atTime: cfg.at, day: st.day || "", at: st.at || 0, ok: !!st.ok,
       err: st.err || "", stAdd: st.stAdd || 0, sgAdd: st.sgAdd || 0, sgAgree: st.sgAgree || 0,
-      packs: packs, today: (_dstr() === (st.day || "")), txt: txt };
+      packs: packs, today: (_dstr() === (st.day || "")), txt: txt,
+      src: st.src || "", srcUrl: st.srcUrl || "", tries: st.tries || 0, mirror: cfg.mirror !== false };
   }
 
   function _absUrl(base, file) {
     if (/^https?:\/\//i.test(file)) return file;
     var u = String(base || "").replace(/[?#].*$/, "").replace(/\/[^\/]*$/, "/");
     return u + String(file).replace(/^\.?\//, "");
+  }
+
+  /* ===== v1.60.639 多源回退 =====
+     为什么加：真机验证时 raw.githubusercontent.com 有一段时间整段超时（同一时刻 jsDelivr 1.1 秒可用），
+     池本身没坏、代码也没坏，坏的是「只有一个源」。而「每天自动收一次」的机会只有一次，
+     一个源不通就等于那天没收到——所以凡是 GitHub raw 形态的源，都自动配三个 jsDelivr 镜像。
+     纪律：只在主源失败时才换下一个；换了哪个源要写进状态并在界面上说清楚，不静默。 */
+  function _hostOf(u) { try { return String(u).replace(/^https?:\/\//i, "").split("/")[0].toLowerCase(); } catch (e) { return ""; } }
+  function mirrorsOf(url) {
+    url = String(url || "");
+    var out = [], m;
+    m = /^https?:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)$/i.exec(url);
+    if (m) {
+      var tail = m[4];
+      ["cdn", "gcore", "fastly"].forEach(function (h) {
+        out.push("https://" + h + ".jsdelivr.net/gh/" + m[1] + "/" + m[2] + "@" + m[3] + "/" + tail);
+      });
+      return out;
+    }
+    m = /^https?:\/\/(cdn|gcore|fastly)\.jsdelivr\.net\/gh\/([^@\/]+)\/([^@\/]+)@([^\/]+)\/(.+)$/i.exec(url);
+    if (m) {
+      out.push("https://raw.githubusercontent.com/" + m[2] + "/" + m[3] + "/" + m[4] + "/" + m[5]);
+      ["cdn", "gcore", "fastly"].forEach(function (h) {
+        if (h !== m[1]) out.push("https://" + h + ".jsdelivr.net/gh/" + m[2] + "/" + m[3] + "@" + m[4] + "/" + m[5]);
+      });
+    }
+    return out;
+  }
+  function _srcLabel(u) {
+    var h = _hostOf(u);
+    if (!h) return "未知源";
+    if (/jsdelivr\.net$/.test(h)) return "镜像 " + h.split(".")[0];
+    if (/^raw\.githubusercontent\.com$/.test(h)) return "GitHub raw";
+    if (/^raw\.giteeusercontent\.com$/.test(h)) return "Gitee raw";
+    return h;
+  }
+  /* 按「主源 → 镜像」顺序取 index 文本；返回 {txt, url, src, tries, failed[]} */
+  function _pullIndex(url, opt, cfg) {
+    var base = opt.timeoutMs || cfg.timeoutMs || 20000;
+    var cands = [{ url: url, src: _srcLabel(url) }];
+    if (cfg.mirror !== false) {
+      mirrorsOf(url).forEach(function (u) { cands.push({ url: u, src: _srcLabel(u) }); });
+    }
+    var i = 0, failed = [];
+    function next() {
+      if (i >= cands.length) {
+        var msg = "主源与 " + (cands.length - 1) + " 个镜像都不通：" + failed.slice(0, 2).join(" / ");
+        var e2 = new Error(msg); e2.failed = failed; return Promise.reject(e2);
+      }
+      var c = cands[i++], first = (i === 1);
+      var t = first ? base : Math.min(base, 12000);
+      return _fetchText(c.url, t, opt).then(function (txt) {
+        if (!txt || !txt.length) { failed.push(c.src + " 空文本"); return next(); }
+        return { txt: txt, url: c.url, src: c.src, tries: i, failed: failed.slice(0) };
+      }, function (e) {
+        failed.push(c.src + "：" + ((e && e.message) || e));
+        return next();
+      });
+    }
+    return next();
   }
   function _parseIndex(txt, baseUrl) {
     var o;
@@ -808,13 +885,19 @@
   }
 
   /* 收一次。opt: {force, dry, url, now, fetchText, timeoutMs}
-     force=true 忽略「今天已收」与「这个包收过」；dry=true 只预演不写库不写状态 */
+     force=true 忽略「今天已收」与「这个包收过」；dry=true 只预演不写库不写状态
+     并发保护（v1.60.639）：后台 3 秒 tick 与用户点「立即收一次」可能撞在同一秒，
+     两次都去拉同一批包 → 后到者把记录全判成「重复」，读数直接变 0。
+     所以同一时刻只放行一次真实拉取，后到的直接复用同一个 Promise。 */
+  var _pullInflight = null;
   function pullOnce(opt) {
     opt = opt || {};
+    if (_pullInflight) return _pullInflight;
     var cfg = pullCfg(), st = pullState();
     var today = _dstr(opt.now || new Date());
     var rec = {
       at: Date.now(), day: today, ok: false, skipped: false, reason: "", err: "", url: "",
+      src: "", tries: 0, failedSrc: [],
       files: [], skippedFiles: [], bad: [], froms: [],
       stAdd: 0, sgAdd: 0, stDup: 0, sgDup: 0, sgAgree: 0, stConf: 0, dry: !!opt.dry
     };
@@ -827,7 +910,8 @@
         _pullWriteState({
           day: rec.day, at: rec.at, ok: rec.ok, err: rec.err,
           stAdd: rec.stAdd, sgAdd: rec.sgAdd, sgAgree: rec.sgAgree, stConf: rec.stConf,
-          packs: (rec.files.length || 0), files: seen
+          packs: (rec.files.length || 0), files: seen,
+          src: rec.src || "", srcUrl: rec.url || "", tries: rec.tries || 0
         });
         /* 让原生闹钟按「明天同一时刻」重排（Android 才有；EXE/浏览器 poolSyncAlarm 不存在） */
         try { if (typeof root.poolSyncAlarm === "function") root.poolSyncAlarm(true); } catch (e) {}
@@ -845,14 +929,16 @@
     rec.url = url;
     var seen0 = st.files || {};
 
-    return _fetchText(url, opt.timeoutMs || cfg.timeoutMs, opt).then(function (txt) {
+    var chain = _pullIndex(url, opt, cfg).then(function (g) {
+      var txt = g.txt, base = g.url;
+      rec.url = base; rec.src = g.src; rec.tries = g.tries;
       if (!txt || !txt.length) throw new Error("index 是空文本");
       if (txt.length > MAX_PACK_BYTES) throw new Error("index 超过 2MB，拒绝解析");
-      var ix = _parseIndex(txt, url);
+      var ix = _parseIndex(txt, base);
       if (ix.err) throw new Error(ix.err);
       var jobs;
       if (ix.single) {
-        jobs = [{ file: url, url: url, from: String(ix.single.from || "外部用户"), sig: String(ix.single.at || url) }];
+        jobs = [{ file: url, url: base, from: String(ix.single.from || "外部用户"), sig: String(ix.single.at || url) }];
       } else {
         if (!ix.list.length) throw new Error("index 里 packs 为空（没人发过包，或字段名不对）");
         jobs = ix.list;
@@ -907,6 +993,9 @@
       rec.err = rec.err || ("处理失败：" + ((e && e.message) || e));
       return done();
     });
+    _pullInflight = chain;
+    chain.then(function () { _pullInflight = null; }, function () { _pullInflight = null; });
+    return chain;
   }
 
   /* App 内定时器用：只在跨天或今天还没收成时真的去拉，别每次 tick 都发请求。
@@ -927,6 +1016,7 @@
     perf: perf, replay: replay, summary: summary, advise: advise, rDiag: rDiag, score: score,
     pullOnce: pullOnce, autoPull: autoPull, pullStatus: pullStatus,
     pullCfg: pullCfg, setPullCfg: setPullCfg, pullState: pullState,
+    mirrorsOf: mirrorsOf, srcLabel: _srcLabel,
     DEFAULT_POOL: DEFAULT_POOL, MAX_PACKS: MAX_PACKS, MAX_PACK_BYTES: MAX_PACK_BYTES,
     keys: { custom: K_CUSTOM, signal: K_SIGNAL, log: K_LOG, conflict: K_CONF, pullCfg: K_PULL_CFG, pullState: K_PULL_ST },
     _b64: { enc: b64enc, dec: b64dec }, _normText: normText, _sigKey: sigKey,
