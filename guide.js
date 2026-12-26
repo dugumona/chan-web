@@ -1908,7 +1908,70 @@ window.__GUIDE_HTML = `
 
     <div class="toc-return">
       <a href="#g30toc">↑ 回本节目录</a>
+      <a href="#g31">㉛ 哪些信号算数</a>
       <a href="#g29">㉙ 精度清单</a>
+      <button data-back="more">← 返回更多</button>
+    </div>
+
+    <h2 id="g31">㉛ 哪些信号算数：可比性闸门</h2>
+    <div class="flow-toc" id="g31toc" aria-label="可比性闸门固定目录">
+      <a href="#g31s0">0 为什么还要再分一层</a>
+      <a href="#g31s1">1 什么叫「不可比」</a>
+      <a href="#g31s2">2 真实数据：放行和剔除各多少</a>
+      <a href="#g31s3">3 卡面那行「有效信号」怎么读</a>
+      <a href="#g31s4">4 二买三买为什么照样放行</a>
+      <a href="#g31s5">5 想自己复算</a>
+    </div>
+
+    <div class="rule" id="g31s0"><b>第 0 步 · 上一节解决了「什么时候买」，这一节解决「哪些信号值得算」</b><br>
+      ㉚ 把入场价从极值点改成确认后第 3 根，胜率从虚高的 80%+ 落到 65% 上下。但落到 65% 以后还有问题：
+      同一批真实数据里，<b>全样本命中 65.5%、超额 +1.49%</b>——不高不低，看起来「这套信号勉强有点用」。
+      把它按「背驰的力度比较成不成立」拆成两半，才发现一个更硬的事实：
+      <b>一半信号命中 71%，另一半命中 47%</b>，混在一起平均，等于把有效样本和噪声中和掉了。</div>
+
+    <div class="rule" id="g31s1"><b>第 1 步 · 什么叫「不可比」</b><br>
+      背驰的定义是「这一段跌/涨的力度<b>小于</b>上一段」。力度靠 MACD 面积比、DIF 交叉来量化，所以要比较就必须<b>比较得上</b>。三种情况比较不上，引擎把它们的 scope 标成「不可比」：<br>
+      <b>①</b> 上一段 DIF 根本没交叉（面积近似 0）——分母是零，「面积比」没有意义；<br>
+      <b>②</b> 中间隔了级别不等的走势，两段不在同一把尺子上；<br>
+      <b>③</b> 只有次级别盘整背驰、本级别没有对应结构。卡面上会写成「盘整背驰（不可比）」「次级别盘整背驰（不可比）」。<br>
+      这类信号在图上照样会画出标记，看上去和真背驰一模一样，但「力度更小」这个前提不成立，等于<b>没有证据就下了结论</b>。
+      实测（40 只 206 条）它可执行净只有 <b>+0.40%</b>、超额 <b>+0.33%</b>、命中 <b>46.9%</b>——扣完费跟抛硬币没区别。</div>
+
+    <div class="rule" id="g31s2"><b>第 2 步 · 真实数据：放行和剔除各多少</b><br>
+      两组互相独立的样本（都走腾讯前复权日线、T+3 入场、扣双边 0.10%、持 5 日、与同标的任意日期入场比）：
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+        <tr><th style="text-align:left;padding:3px 5px;background:#faf8f5">样本</th><th style="padding:3px 5px;background:#faf8f5">n</th><th style="padding:3px 5px;background:#faf8f5">可执行净</th><th style="padding:3px 5px;background:#faf8f5">超额</th><th style="padding:3px 5px;background:#faf8f5">命中</th></tr>
+        <tr><td style="padding:3px 5px">40 只 · 全样本</td><td style="padding:3px 5px">206</td><td style="padding:3px 5px">+1.48%</td><td style="padding:3px 5px">+1.49%</td><td style="padding:3px 5px">65.5%</td></tr>
+        <tr><td style="padding:3px 5px"><b>40 只 · 闸门放行</b></td><td style="padding:3px 5px"><b>157</b></td><td style="padding:3px 5px"><b>+1.82%</b></td><td style="padding:3px 5px"><b>+1.86%</b></td><td style="padding:3px 5px"><b>71.3%</b></td></tr>
+        <tr><td style="padding:3px 5px">40 只 · 闸门剔除</td><td style="padding:3px 5px">49</td><td style="padding:3px 5px">+0.40%</td><td style="padding:3px 5px">+0.33%</td><td style="padding:3px 5px">46.9%</td></tr>
+        <tr><td style="padding:3px 5px">24 只 · 闸门放行</td><td style="padding:3px 5px">205</td><td style="padding:3px 5px">+1.83%</td><td style="padding:3px 5px">+1.88%</td><td style="padding:3px 5px">72.1%</td></tr>
+        <tr><td style="padding:3px 5px">24 只 · 闸门剔除</td><td style="padding:3px 5px">36</td><td style="padding:3px 5px">+0.45%</td><td style="padding:3px 5px">0.00%</td><td style="padding:3px 5px">47.2%</td></tr>
+      </table>
+      两组样本股票池不同、时间窗不同，结论却一致：<b>放行集命中 71–72%，剔除集命中 47%，差 24–25 个百分点</b>。
+      换句话说，闸门不是「让数字好看」，是把本来就赚不到钱的那 24% 信号明确标出来——你可以选择不做。
+      顺带一个反直觉的副产：<b>放量（量比 ≥1.5）的背驰反而更差</b>（净 1.12% vs 缩量 1.58%），背驰之后还在放量，说明那一侧还有人在接，反转不干净。</div>
+
+    <div class="rule" id="g31s3"><b>第 3 步 · 卡面那行「有效信号」怎么读</b><br>
+      操作建议卡「信号自证」那一行改成了先报有效集。平安银行（000001）日线，2026-12-26 实测原文：<br>
+      <span style="color:#6b7078">信号自证（T+3 入场 · 扣费 0.10%）：有效信号 15 次 → 5 日净 1.62%（超额 +1.90%、命中 86.7%）　已剔噪 2 次（不可比，命中 100.0%）</span><br>
+      四段意思：<b>有效信号几次</b>（15 次 = 可比背驰 + 二买三买这类结构点）、<b>净赚多少</b>（1.62%，已扣费）、<b>比随便哪天入场多赚多少</b>（+1.90%）、<b>剔掉几条噪声</b>（2 条不可比）。<br>
+      切到「详细」多两块：<b>按信号质量分层</b>（可比·强 / 可比·中 / 可比·弱 / 结构类 / 不可比，各给 n、净、命中），以及一句<b>判决</b>。判断有三道闸，缺一不可：<br>
+      <b>①</b> 有效信号不到 10 条 → 只写「只披露不判决」；<b>②</b> 超额 ≤0 → 「只观察」；<b>③</b> 命中不到 50% → 「只能半仓以内」（超额靠少数几笔大赚撑出来的，不能当满仓依据）。<br>
+      真出现过这种票：上证指数（000001）某次日线有效信号 13 条、超额 +1.58%，但命中只有 38.5%，卡面就写「只能半仓以内」，不会写「可用」。</div>
+
+    <div class="rule" id="g31s4"><b>第 4 步 · 二买三买为什么照样放行</b><br>
+      闸门只管「背驰」这一类信号，因为只有它需要「力度比较得上」。二买、三买、类二买这些是<b>结构点</b>：判断依据是「回踩不破前低」「离开中枢后回抽不进中枢」，不依赖 MACD 面积，所以没有「可比不可比」这回事，一律放行。<br>
+      实测支持这个处理：40 只样本里结构类 28 条，可执行净 <b>+2.28%</b>、超额 <b>+2.13%</b>、命中 <b>78.6%</b>——比可比背驰（1.80% / 69.8%）还略好，没有理由把它一起剔掉。<br>
+      所以卡面「有效信号」= 可比背驰 + 结构点，被剔的只有一类：<b>面积不可比的背驰</b>。</div>
+
+    <div class="rule" id="g31s5"><b>第 5 步 · 想自己复算</b><br>
+      <b>node tools/_v645_strata.js</b> 拉 40 只真实日线，按方向 / 类别 / 级别 / 强度档 / 可比性 / 中枢位置 / 量比 / 面积比 八个维度分层打印，最后单独出「闸门放行 vs 闸门剔除」两行；<br>
+      <b>node tools/_v645_engine.js</b> 拉 24 只，逐票核对卡面数字与引擎字段是否一致（含「档位合计 = signals_n」守恒、「净额 = 毛 − 0.10%」可复算、「命中 &lt;50 不许写可用」），末行打印「通过 24 / 失败 0」。<br>
+      两份都不用手填价格，换股票池改脚本顶部数组即可。</div>
+
+    <div class="toc-return">
+      <a href="#g31toc">↑ 回本节目录</a>
+      <a href="#g30">㉚ 胜率怎么看</a>
       <button data-back="more">← 返回更多</button>
     </div>
   </div>

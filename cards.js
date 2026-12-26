@@ -3742,6 +3742,19 @@ function execBtBriefHtml(d){
     }
     return '';
   }
+  /* v1.60.645：先报「有效信号」（可比背驰），再报被剔除的噪声条数。
+     全体平均会把有效样本和噪声混在一起（真实 40 只 206 条：可比命中 69.8%、不可比 46.9%）。 */
+  var q = e.quality || null;
+  if (q && q.effective && q.effective.lag3_h5) {
+    var ef = q.effective.lag3_h5, nz = q.noise && q.noise.lag3_h5;
+    var col2 = ef.exc_pct > 0 ? '#2e7d32' : '#8a5200';
+    var t2 = (q.effective_n >= 10)
+      ? '有效信号 ' + q.effective_n + ' 次 → 5 日净 <b style="color:' + col2 + '">' + Number(ef.net_pct).toFixed(2) + '%</b>' +
+        '（超额 ' + (ef.exc_pct > 0 ? '+' : '') + Number(ef.exc_pct).toFixed(2) + '%、命中 ' + Number(ef.hit_pct).toFixed(1) + '%）'
+      : '有效信号仅 ' + q.effective_n + ' 次（<10，不判）';
+    var t3 = nz ? '　已剔噪 ' + q.noise_n + ' 次（不可比，命中 ' + Number(nz.hit_pct).toFixed(1) + '%）' : '';
+    return '<div class="op-line ccx-keep" id="execBtBrief" style="font-size:9.5px;color:#3c4043">信号自证（T+3 入场 · 扣费 0.10%）：' + t2 + t3 + '</div>';
+  }
   var ds = (e.dirs || []).filter(function(x){ return x.lag3_h5; });
   if (!ds.length) return '';
   var big = ds.filter(function(x){ return x.n >= 10; });
@@ -3763,12 +3776,15 @@ function execBtBriefHtml(d){
 
 function execBtDetailHtml(d){
   var e = d && d.exec_bt;
-  if (!e || !e.available || !(e.groups || []).length) return '';
+  if (!e || !e.available) return '';
+  var h = '';
   var rows = (e.groups || []).filter(function(g){ return !g.sample_short; }).slice(0, 6);
   if (!rows.length) {
-    return '<div class="op-line" style="font-size:9px;color:#6b7078">信号自证明细：各类信号样本都 &lt;5 条，不列表（小样本胜率没有意义）。</div>';
-  }
-  var h = '<div class="op-line" id="execBtDetail" style="font-size:9px;color:#6b7078;line-height:1.65">信号自证明细（' + esc(e.rule || '') +
+    if ((e.groups || []).length) {
+      h += '<div class="op-line" style="font-size:9px;color:#6b7078">信号自证明细：各类信号样本都 &lt;5 条，不列表（小样本胜率没有意义）。</div>';
+    }
+  } else {
+  h += '<div class="op-line" id="execBtDetail" style="font-size:9px;color:#6b7078;line-height:1.65">信号自证明细（' + esc(e.rule || '') +
     '）：' + rows.map(function(g){
       var a = g['lag0_h5'] || {}, b = g['lag3_h5'] || {};
       var f1 = function(v){ return v == null ? '—' : Number(v).toFixed(1); };
@@ -3778,6 +3794,23 @@ function execBtDetailHtml(d){
         (b.exc_pct == null ? '' : '（超额 ' + (b.exc_pct > 0 ? '+' : '') + f2(b.exc_pct) + '%）') +
         ' 命中 ' + f1(b.hit_pct) + '%';
     }).join(' ｜ ') + '</div>';
+  }
+  /* v1.60.645 质量分层：可比/不可比、强/中/弱 分开给，并给出「有效集」判决 */
+  var q = e.quality;
+  if (q && (q.buckets || []).length) {
+    var f1b = function(v){ return v == null ? '—' : Number(v).toFixed(1); };
+    var f2b = function(v){ return v == null ? '—' : Number(v).toFixed(2); };
+    h += '<div class="op-line" style="font-size:9px;color:#3c4043;line-height:1.65;margin-top:3px">' +
+      '<b>按信号质量分层</b>（' + esc(q.rule || '') + '）：' +
+      q.buckets.map(function(b){
+        var a = b['lag3_h5'] || {};
+        var cc = b.key === '不可比' ? '#8a5200' : (a.exc_pct > 0 ? '#2e7d32' : '#8a5200');
+        return esc(b.key) + '(n' + b.n + ') 净 <b style="color:' + cc + '">' + f2b(a.net_pct) + '%</b> 命中 ' + f1b(a.hit_pct) + '%';
+      }).join(' ｜ ') + '</div>';
+    h += '<div class="op-line" style="font-size:9px;color:' + (q.effective_n >= 10 ? '#2e7d32' : '#6b7078') +
+      ';line-height:1.6">' + esc(q.effective_verdict || '') + '；' + esc(q.noise_note || '') + '</div>';
+    if (q.basis) h += '<div class="op-line" style="font-size:9px;color:#6b7078">依据：' + esc(q.basis) + '</div>';
+  }
   if (e.note) h += '<div class="op-line" style="font-size:9px;color:#6b7078">' + esc(e.note) + '</div>';
   return h;
 }

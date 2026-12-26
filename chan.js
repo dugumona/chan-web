@@ -11933,7 +11933,7 @@ function penBspScanOf(pens) {
 function execBacktestOf(klines, pens, divPenCands, rawPts) {
   const empty = { available: false, reason: "no_data", lag: 3, cost_pct: 0.1, holds: [5, 10, 20],
     rule: "T+3 入场（分型确认后第一个可成交收盘）+ 扣双边 0.10%；lag0 极值点口径仅作对照",
-    groups: [], dirs: [], note: "" };
+    groups: [], dirs: [], quality: null, note: "" };
   if (!klines || klines.length < 80) return Object.assign({}, empty, { reason: "bars<80" });
   if (!Array.isArray(divPenCands)) divPenCands = [];
   if (!Array.isArray(rawPts)) rawPts = (rawPts && rawPts.points) || [];
@@ -11957,13 +11957,21 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
     if (i0 === undefined) return;
     /* divCand.dir 是「笔的方向」up/down，交易方向必须反过来：顶背驰→空、底背驰→多 */
     sigs.push({ kind: c.dir === "up" ? "顶背驰" : c.dir === "down" ? "底背驰" : "笔背驰",
-      dir: c.dir === "up" ? "空" : "多", i0: i0 });
+      dir: c.dir === "up" ? "空" : "多", i0: i0,
+      /* v1.60.645：质量三态——面积不可比的背驰在真实数据上是噪声（40 只 206 条：命中 46.9%） */
+      cmp: /不可比/.test(String(c.scope || "")) ? "不可比" : (String(c.scope || "") ? "可比" : "结构类"),
+      tier: c.strength_tier || null });
   });
   (rawPts || []).forEach(function (p) {
     if (p.is_current) return;                 /* 未完成的点不进回测，不拿进行中的信号凑样本 */
     const i0 = idxOf[String(p.date || "").slice(0, 10)];
     if (i0 === undefined) return;
-    sigs.push({ kind: String(p.type || "买卖点"), dir: p.dir === "空" ? "空" : "多", i0: i0 });
+    const ds = String(p.div_scope || "");
+    /* 二买/三买这类纯结构点没有「背驰面积可比」这回事，单列「结构类」，
+       不因为它没有 div_scope 就被打成不可用。 */
+    sigs.push({ kind: String(p.type || "买卖点"), dir: p.dir === "空" ? "空" : "多", i0: i0,
+      cmp: /不可比/.test(ds) ? "不可比" : (ds ? "可比" : "结构类"),
+      tier: p.tier || null });
   });
   if (!sigs.length) return Object.assign({}, empty, { reason: "no_signal", note: "本票无已完成的历史信号，回测不出结论（n=0 不等于信号不准）" });
 
@@ -12024,9 +12032,59 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
   });
   const shorten = dirs.filter(function (x) { return x.n >= 10 && x.lag0_h5 && x.lag3_h5; })
     .map(function (x) { return x.dir + "方向 " + x.lag0_h5.net_pct + "% → " + x.lag3_h5.net_pct + "%"; });
+
+  /* v1.60.645 质量分层：把「可比 / 不可比」与「强/中/弱」分开算，因为全体平均会把
+     一半有效样本和一半噪声混在一起（真实 40 只 206 条：可比命中 69.8% vs 不可比 46.9%）。
+     实测（tools/_v645_strata.js，40 只沪/深/创/科/指数/ETF，T+3 入场、扣 0.10%、持 5 日）：
+       可比·强 n=28 净 +2.31% 超额 +2.38% 命中 75.0%
+       可比·中 n=27 净 +2.43% 超额 +2.57% 命中 63.0%
+       可比·弱 n=63 净 +1.38% 超额 +1.43% 命中 71.4%
+       不可比  n=49 净 +0.40% 超额 +0.33% 命中 46.9%  ← 与抛硬币无异，不当有效信号用
+     所以判决只在「可比」桶里下；不可比只披露、不判决。 */
+  const QUAL_KEYS = ["可比·强", "可比·中", "可比·弱", "可比·未分档", "结构类", "不可比", "未定级"];
+  const qOf = function (s) {
+    if (s.cmp === "不可比") return "不可比";
+    if (s.cmp === "结构类") return "结构类";
+    if (s.cmp !== "可比") return "未定级";
+    return s.tier === "强" ? "可比·强" : s.tier === "中" ? "可比·中" : s.tier === "弱" ? "可比·弱" : "可比·未分档";
+  };
+  const qual = [];
+  QUAL_KEYS.forEach(function (k) {
+    const arr = sigs.filter(function (s) { return qOf(s) === k; });
+    if (!arr.length) return;
+    qual.push(Object.assign({ key: k, n: arr.length, sample_short: arr.length < 5 }, aggOf(arr)));
+  });
+  const effArr = sigs.filter(function (s) { return qOf(s) !== "不可比" && qOf(s) !== "未定级"; });
+  const effAgg = effArr.length ? aggOf(effArr) : null;
+  const noiseArr = sigs.filter(function (s) { return qOf(s) === "不可比"; });
+  const noiseAgg = noiseArr.length ? aggOf(noiseArr) : null;
+  const e3 = effAgg && effAgg["lag3_h5"], n3 = noiseAgg && noiseAgg["lag3_h5"];
+
   return Object.assign({}, empty, {
     available: true, reason: null, bars: klines.length, signals_n: sigs.length,
     base: base, groups: groups, dirs: dirs,
+    /* 有效集（可比）与噪声集（不可比）分开给，卡面按这个报数 */
+    quality: {
+      rule: "可比性闸门：面积不可比的背驰不计入有效信号；二买三买等结构点不受此限",
+      buckets: qual,
+      effective: effAgg,
+      noise: noiseAgg,
+      effective_n: effArr.length,
+      effective_verdict: (function () {
+        const tag = "有效信号（可比背驰+结构点）" + effArr.length + " 条：";
+        if (!e3) return "有效信号样本不足";
+        if (effArr.length < 10) return "有效信号仅 " + effArr.length + " 条（<10），只披露不判决";
+        if (e3.exc_pct <= 0) return tag + "T+3 净超额 " + e3.exc_pct + "%，转负，只观察";
+        /* 超额为正但单条命中不到一半 = 靠少数大赚撑着，这种不能写「可用」当满仓依据 */
+        if (e3.hit_pct < 50) return tag + "净超额 +" + e3.exc_pct + "%、但命中仅 " + e3.hit_pct + "%（靠少数大赚撑），只能半仓以内";
+        return tag + "净超额 +" + e3.exc_pct + "%、命中 " + e3.hit_pct + "%，可用";
+      })(),
+      noise_n: noiseArr.length,
+      noise_note: !n3 ? "本票无「不可比」信号" :
+        ("不可比 " + noiseArr.length + " 条：净 " + n3.net_pct + "%、命中 " + n3.hit_pct + "%——"
+          + (n3.hit_pct < 55 ? "接近抛硬币，当噪声看，不作下单依据" : "本票上不算噪声，但仍不进有效集")),
+      basis: "40 只真实日线 206 条信号：可比命中 69.8% / 不可比 46.9%（tools/_v645_strata.js）"
+    },
     note: "历史回测：同标的自身历史信号，T+3 入场、扣双边 0.10%、与「任意日期入场」基准比。"
       + "只说明这套信号在这只票上过去值多少，不是收益预测。" +
       (shorten.length ? "极值点→可执行缩水：" + shorten.join("；") : "")
