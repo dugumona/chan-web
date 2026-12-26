@@ -87,7 +87,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g1">① 操作指南（每块怎么用）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：底部只有六个页面：<b>分析 / 选股 / 持仓 / 复盘 / 台账 / 更多</b>。T+0 和 3号不是独立页面，它们是嵌在结果里的卡。<br><b>第一次用，直接看 ⑲ 从选股到买卖点</b>，那里有一套照着点的完整流程；看不懂结论名，翻 ⑱ 结论怎么读。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：底部只有六个页面：<b>分析 / 选股 / 持仓 / 复盘 / 台账 / 更多</b>。T+0 和 3号不是独立页面，它们是嵌在结果里的卡。<br><b>第一次用，直接看 ⑲ 从选股到买卖点</b>，那里有一套照着点的完整流程；看不懂结论名，翻 ⑱ 结论怎么读。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
       <div style="font-weight:700;color:#8e0000;margin-bottom:3px">分析</div>
       <div>直接输代码或名称（A股 601398 / 工商银行 / gsyh，港股 hk00700），点「拉取行情并分析」；离线样例入口已移除，分析统一走真实在线行情。<br>
@@ -126,7 +126,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g2">② 缠论定义 · 形态学（几何部分）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：从一根K线到中枢是怎么一步步算出来的，纯几何、不猜。看数字对不上时来这查定义。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：从一根K线到中枢是怎么一步步算出来的，纯几何、不猜。看数字对不上时来这查定义。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -141,9 +141,9 @@ window.__GUIDE_HTML = `
 
       <div class="fig">
         <svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg">
-          <rect x="10" y="20" width="22" height="60" fill="none" stroke="#888" stroke-width="1.2"/>
-          <line x1="21" y1="8" x2="21" y2="20" stroke="#888" stroke-width="1.2"/>
-          <line x1="21" y1="80" x2="21" y2="96" stroke="#888" stroke-width="1.2"/>
+          <rect x="10" y="20" width="22" height="60" fill="none" stroke="#8b9199" stroke-width="1.2"/>
+          <line x1="21" y1="8" x2="21" y2="20" stroke="#8b9199" stroke-width="1.2"/>
+          <line x1="21" y1="80" x2="21" y2="96" stroke="#8b9199" stroke-width="1.2"/>
           <rect x="50" y="34" width="22" height="34" fill="#ffe0e0" stroke="#c62828" stroke-width="1.2"/>
           <line x1="61" y1="20" x2="61" y2="34" stroke="#c62828" stroke-width="1.2"/>
           <line x1="61" y1="68" x2="61" y2="80" stroke="#c62828" stroke-width="1.2"/>
@@ -169,17 +169,17 @@ window.__GUIDE_HTML = `
       <div class="fig">
         <svg viewBox="0 0 320 148" xmlns="http://www.w3.org/2000/svg">
           <text x="30" y="16" font-size="11" fill="#c62828">顶分型</text>
-          <rect x="20" y="70" width="18" height="26" fill="none" stroke="#888"/><line x1="29" y1="58" x2="29" y2="70" stroke="#888"/><line x1="29" y1="96" x2="29" y2="104" stroke="#888"/>
+          <rect x="20" y="70" width="18" height="26" fill="none" stroke="#8b9199"/><line x1="29" y1="58" x2="29" y2="70" stroke="#8b9199"/><line x1="29" y1="96" x2="29" y2="104" stroke="#8b9199"/>
           <rect x="52" y="34" width="18" height="46" fill="#ffe0e0" stroke="#c62828" stroke-width="1.5"/><line x1="61" y1="20" x2="61" y2="34" stroke="#c62828" stroke-width="1.5"/><line x1="61" y1="80" x2="61" y2="90" stroke="#c62828" stroke-width="1.5"/>
-          <rect x="84" y="66" width="18" height="30" fill="none" stroke="#888"/><line x1="93" y1="54" x2="93" y2="66" stroke="#888"/><line x1="93" y1="96" x2="93" y2="104" stroke="#888"/>
+          <rect x="84" y="66" width="18" height="30" fill="none" stroke="#8b9199"/><line x1="93" y1="54" x2="93" y2="66" stroke="#8b9199"/><line x1="93" y1="96" x2="93" y2="104" stroke="#8b9199"/>
           <line x1="52" y1="28" x2="70" y2="28" stroke="#c62828" stroke-dasharray="3 2"/>
           <line x1="52" y1="84" x2="70" y2="84" stroke="#c62828" stroke-dasharray="3 2"/>
           <text x="24" y="114" font-size="10" fill="#c62828">高点最高 · 低点也最高</text>
 
           <text x="180" y="16" font-size="11" fill="#137333">底分型</text>
-          <rect x="180" y="40" width="18" height="26" fill="none" stroke="#888"/><line x1="189" y1="28" x2="189" y2="40" stroke="#888"/><line x1="189" y1="66" x2="189" y2="74" stroke="#888"/>
+          <rect x="180" y="40" width="18" height="26" fill="none" stroke="#8b9199"/><line x1="189" y1="28" x2="189" y2="40" stroke="#8b9199"/><line x1="189" y1="66" x2="189" y2="74" stroke="#8b9199"/>
           <rect x="212" y="62" width="18" height="46" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/><line x1="221" y1="48" x2="221" y2="62" stroke="#2e7d32" stroke-width="1.5"/><line x1="221" y1="108" x2="221" y2="116" stroke="#2e7d32" stroke-width="1.5"/>
-          <rect x="244" y="36" width="18" height="30" fill="none" stroke="#888"/><line x1="253" y1="24" x2="253" y2="36" stroke="#888"/><line x1="253" y1="66" x2="253" y2="74" stroke="#888"/>
+          <rect x="244" y="36" width="18" height="30" fill="none" stroke="#8b9199"/><line x1="253" y1="24" x2="253" y2="36" stroke="#8b9199"/><line x1="253" y1="66" x2="253" y2="74" stroke="#8b9199"/>
           <text x="180" y="130" font-size="10" fill="#2e7d32">低点最低 · 高点也最低</text>
         </svg>
         <div class="cap">图2 分型：顶分型是上转折，底分型是下转折，各由三根处理后的K线构成</div>
@@ -200,11 +200,11 @@ window.__GUIDE_HTML = `
           <circle cx="130" cy="40" r="4" fill="#2e7d32"/>
           <circle cx="190" cy="90" r="4" fill="#c62828"/>
           <circle cx="250" cy="45" r="4" fill="#2e7d32"/>
-          <text x="24" y="22" font-size="10" fill="#888">顶</text>
-          <text x="60" y="100" font-size="10" fill="#888">底</text>
-          <text x="134" y="32" font-size="10" fill="#888">顶</text>
-          <text x="180" y="105" font-size="10" fill="#888">底</text>
-          <text x="254" y="37" font-size="10" fill="#888">顶</text>
+          <text x="24" y="22" font-size="10" fill="#8b9199">顶</text>
+          <text x="60" y="100" font-size="10" fill="#8b9199">底</text>
+          <text x="134" y="32" font-size="10" fill="#8b9199">顶</text>
+          <text x="180" y="105" font-size="10" fill="#8b9199">底</text>
+          <text x="254" y="37" font-size="10" fill="#8b9199">顶</text>
           <text x="20" y="104" font-size="10" fill="#1a73e8">顶底必须交替，一顶一底才成一笔</text>
         </svg>
         <div class="cap">图3 笔：顶底交替，中间必须有独立K线</div>
@@ -214,7 +214,7 @@ window.__GUIDE_HTML = `
         <b>线段</b>：至少由三笔组成，且前三笔必须有重叠部分。<br>
         <b>特征序列</b>：向上线段的特征序列 = 所有向下笔；向下线段的特征序列 = 所有向上笔。<br>
         <b>线段破坏</b>：特征序列出现反方向分型，即线段被终结。<br>
-        <span style="color:#5f6368">应用里用的是特征序列分型驱动（buildSegmentsFeatureTerminal），旧的三笔固定切法只作对照。</span></div>
+        <span style="color:#6b7078">应用里用的是特征序列分型驱动（buildSegmentsFeatureTerminal），旧的三笔固定切法只作对照。</span></div>
 
       <div class="rule"><b>定义五 · 中枢（核心公式）</b><br>
         某级别走势中，<b>至少三个连续次级别走势类型的重叠部分</b>构成中枢。设构成中枢的各段高点为 H1…Hn、低点为 L1…Ln：<br>
@@ -233,7 +233,7 @@ window.__GUIDE_HTML = `
           <text x="316" y="99" font-size="10" fill="#e65100" text-anchor="end">ZD = max(各段低点)</text>
           <text x="314" y="34" font-size="10" fill="#666" text-anchor="end">GG（最高）</text>
           <text x="314" y="114" font-size="10" fill="#666" text-anchor="end">DD（最低）</text>
-          <text x="20" y="130" font-size="10" fill="#5f6368">重叠区间 [ZD, ZG] 就是中枢，价格在里面对应盘整</text>
+          <text x="20" y="130" font-size="10" fill="#6b7078">重叠区间 [ZD, ZG] 就是中枢，价格在里面对应盘整</text>
         </svg>
         <div class="cap">图4 中枢：三个连续次级别走势的重叠区；ZG 取各高最小值，ZD 取各低最大值</div>
       </div>
@@ -249,13 +249,13 @@ window.__GUIDE_HTML = `
         <b>新生</b>：离开中枢后不再回来，形成新的同级别中枢。<br>
         <b>升级</b>：延伸够 9 笔 = 3 个笔中枢合成 1 个段中枢，也就是本图级别中枢；27 笔才再上一级。<br>
         <b>扩张</b>：两个同级别中枢出现价格重叠区间。<br>
-        <span style="color:#5f6368">应用里中枢的 count / upgraded / level_offset 三个字段就对应这三件事。</span></div>
+        <span style="color:#6b7078">应用里中枢的 count / upgraded / level_offset 三个字段就对应这三件事。</span></div>
     </div>
   </div>
 
   <div class="card">
     <h2 id="g3">③ 缠论定义 · 动力学（力度部分）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：看「力气」够不够——同样创新高，用 MACD 面积比一比，力气小的那一次就是背驰。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：看「力气」够不够——同样创新高，用 MACD 面积比一比，力气小的那一次就是背驰。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div class="rule"><b>概念一 · 背驰</b><br>
@@ -276,11 +276,11 @@ window.__GUIDE_HTML = `
       <div style="text-align:center;margin:10px 0">
         <svg viewBox="0 0 320 132" xmlns="http://www.w3.org/2000/svg" style="max-width:100%">
           <line x1="18" y1="34" x2="302" y2="34" stroke="#bbb"/>
-          <text x="314" y="26" font-size="10" fill="#888" text-anchor="end">DIF/DEA 双线上轴可做多</text>
+          <text x="314" y="26" font-size="10" fill="#8b9199" text-anchor="end">DIF/DEA 双线上轴可做多</text>
           <polyline points="20,20 60,46 100,92 140,70 180,42 220,20 260,14 300,26" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linejoin="round"/>
           <circle cx="100" cy="92" r="4" fill="#c62828"/>
           <text x="60" y="112" font-size="10" fill="#c62828">双线在轴下不追</text>
-          <text x="18" y="128" font-size="10" fill="#888">DIF 与 DEA 同时 &lt; 0：防狼术不做多</text>
+          <text x="18" y="128" font-size="10" fill="#8b9199">DIF 与 DEA 同时 &lt; 0：防狼术不做多</text>
         </svg>
         <div class="cap">图5 防狼术：黄白线双线跌破 0 轴之后不参与做多</div>
       </div>
@@ -289,7 +289,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g4">④ 缠论定理 · 买卖点与区间套</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：哪里进、哪里出，以及为什么要用小一级别去确认大级别的信号。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：哪里进、哪里出，以及为什么要用小一级别去确认大级别的信号。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div class="rule"><b>定理一 · 三类买卖点（判定条件）</b><br>
@@ -329,7 +329,7 @@ window.__GUIDE_HTML = `
           <text x="114" y="80" font-size="10" fill="#e65100">5分钟：精确定位</text>
           <circle cx="160" cy="90" r="4" fill="#c62828"/>
           <text x="168" y="94" font-size="9" fill="#c62828">背驰点</text>
-          <text x="20" y="134" font-size="10" fill="#5f6368">级别越小，点越精确；但能覆盖的时间窗也越短</text>
+          <text x="20" y="134" font-size="10" fill="#6b7078">级别越小，点越精确；但能覆盖的时间窗也越短</text>
         </svg>
         <div class="cap">图7 区间套：同一段走势逐级下钻，每一级的背驰点必须落在上一级的窗口内</div>
       </div>
@@ -354,7 +354,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g5">⑤ 同级别分解 · 定义与操作流程</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：把一段乱糟糟的行情切成一段段同样级别的走势，一段一段处理，别混着看。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：把一段乱糟糟的行情切成一段段同样级别的走势，一段一段处理，别混着看。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div class="rule"><b>定义</b><br>
@@ -385,10 +385,10 @@ window.__GUIDE_HTML = `
           <line x1="90" y1="20" x2="90" y2="136" stroke="#d81b60" stroke-dasharray="5 3"/>
           <line x1="172" y1="20" x2="172" y2="136" stroke="#d81b60" stroke-dasharray="5 3"/>
           <line x1="258" y1="20" x2="258" y2="136" stroke="#d81b60" stroke-dasharray="5 3"/>
-          <text x="20" y="34" font-size="10" fill="#888">段1</text>
-          <text x="96" y="34" font-size="10" fill="#888">段2</text>
-          <text x="180" y="34" font-size="10" fill="#888">段3</text>
-          <text x="264" y="34" font-size="10" fill="#888">段4</text>
+          <text x="20" y="34" font-size="10" fill="#8b9199">段1</text>
+          <text x="96" y="34" font-size="10" fill="#8b9199">段2</text>
+          <text x="180" y="34" font-size="10" fill="#8b9199">段3</text>
+          <text x="264" y="34" font-size="10" fill="#8b9199">段4</text>
           <text x="14" y="146" font-size="10" fill="#d81b60">虚线＝段分界：本级别背驰 或 中枢被有效突破</text>
         </svg>
         <div class="cap">图8 同级别分解：级别不变，只按"是否终结"把走势切段</div>
@@ -398,7 +398,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g6">⑥ 成交量与缠论的配合</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：量和价得往同一个方向使劲才可信；背离的量，等于有人在偷偷出货或进货。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：量和价得往同一个方向使劲才可信；背离的量，等于有人在偷偷出货或进货。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -432,9 +432,9 @@ window.__GUIDE_HTML = `
 
       <div class="rule" style="border-left-color:#2e7d32"><b>六 · 本应用已经接入了这一层（v1.50 起）</b><br>
         每个级别的结构卡上都有一行「量能」判定，用的是下面三个可复算的口径：<br>
-        <span style="color:#5f6368">① 缩量/放量</span> = 末笔均量 ÷ 前一同向笔均量（＜0.85 缩量、＞1.15 放量）<br>
-        <span style="color:#5f6368">② 突破量能</span> = 三买/三卖离开段均量 ÷ 中枢内均量（≥1.3 放量突破、＜1.0 缩量突破）<br>
-        <span style="color:#5f6368">③ 中枢蓄势</span> = 近 5 根均量 ÷ 近 20 根均量（＜0.75 判定为缩量蓄势）<br>
+        <span style="color:#6b7078">① 缩量/放量</span> = 末笔均量 ÷ 前一同向笔均量（＜0.85 缩量、＞1.15 放量）<br>
+        <span style="color:#6b7078">② 突破量能</span> = 三买/三卖离开段均量 ÷ 中枢内均量（≥1.3 放量突破、＜1.0 缩量突破）<br>
+        <span style="color:#6b7078">③ 中枢蓄势</span> = 近 5 根均量 ÷ 近 20 根均量（＜0.75 判定为缩量蓄势）<br>
         结论会直接落到结构卡和操作建议里：缩量突破的三买，操作建议会自动降仓并提示"等回抽放量确认"。</div>
 
       <div style="margin:12px 0 6px;font-weight:700;font-size:12.5px;color:#1a56a0">成交量与缠论配合 · 六步操作流程</div>
@@ -456,7 +456,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g7">⑦ 走势必完美与走势分类</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：任何走势最后只会走成两种：趋势或盘整，没有第三种。所以「说不清」的时候就是盘整。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：任何走势最后只会走成两种：趋势或盘整，没有第三种。所以「说不清」的时候就是盘整。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -496,7 +496,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g8">⑧ 中枢震荡与背驰的两种用法</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：横着磨的时候怎么在中枢上下沿高抛低吸；背了以后是等反转还是等确认。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：横着磨的时候怎么在中枢上下沿高抛低吸；背了以后是等反转还是等确认。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -559,7 +559,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g9">⑨ 缺口与特殊情形</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：跳空留下的空档算不算强，要看它后面回不回补、补了守不守得住。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：跳空留下的空档算不算强，要看它后面回不回补、补了守不守得住。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div class="rule"><b>缺口算不算一笔</b><br>
@@ -586,7 +586,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g10">⑩ 公式速查表</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：所有能算出来的数都抄在这一页，核对数字用，不用背。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：所有能算出来的数都抄在这一页，核对数字用，不用背。</div>
     <div style="font-size:12px;line-height:1.8">
       <table style="width:100%;border-collapse:collapse;font-size:11px">
         <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:38%">量</td><td>公式 / 判据</td></tr>
@@ -613,7 +613,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g11">⑪ T+0 日内回转（底仓做T）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：有底仓才谈得上做T，一天结束时持股数量必须还原——这是唯一判断标准。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：有底仓才谈得上做T，一天结束时持股数量必须还原——这是唯一判断标准。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -693,7 +693,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g12">⑫ 道氏理论（趋势这个词的祖宗）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：只回答一件事：趋势到底确认了没有。不猜顶底，等它自己走出来。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：只回答一件事：趋势到底确认了没有。不猜顶底，等它自己走出来。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -749,7 +749,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g13">⑬ 江恩理论（讲「什么时候」，不讲「什么价」）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：价格不是随时能动，得等时间到点。只留 50% 回撤、时间窗口、45 度线三条能用的。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：价格不是随时能动，得等时间到点。只留 50% 回撤、时间窗口、45 度线三条能用的。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -787,7 +787,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g14">⑭ 波浪理论（给一个「现在是第几浪」的节奏感）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：一涨五浪、一调三浪。别追求数得准，只要知道现在是主升还是最后一冲。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：一涨五浪、一调三浪。别追求数得准，只要知道现在是主升还是最后一冲。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -831,7 +831,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g15">⑮ 牛熊市怎么划分（不是感觉，是结构）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：牛市＝中枢一个个抬高，熊市＝一个个往下掉。看结构，不看跌幅和年头。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：牛市＝中枢一个个抬高，熊市＝一个个往下掉。看结构，不看跌幅和年头。</div>
     <div style="font-size:12px;line-height:1.85;color:#333">
 
       <div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:8px 10px;margin-bottom:12px;color:#1a56a0">
@@ -993,7 +993,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g18">⑱ 结论怎么读（每个标签的人话解释）</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：这一节只回答一件事——页面上弹出这个词，我到底该做什么、不该做什么。结论是“动作建议”，不是“保证涨”。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：这一节只回答一件事——页面上弹出这个词，我到底该做什么、不该做什么。结论是“动作建议”，不是“保证涨”。</div>
 
     <div class="dict-toc" id="g18toc" aria-label="结论词典固定目录">
       <a href="#g18a">① 操作结论</a>
@@ -1009,7 +1009,7 @@ window.__GUIDE_HTML = `
         <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:24%">结论</td><td style="padding:5px">人话解释 / 该怎么做</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#137333">可试单</b></td><td style="padding:5px"><b>可以轻仓买入试单验证</b>：现价已经在买区附近（默认 ±3%），先用小仓位试，不是确认满仓。仓位按卡片给（常见 0–1 成）；跌破止损立刻走；试单阶段<b>不加仓、不摊平</b>。后续走出二买/三买、放量突破或回踩不破，才谈加仓。</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#1a56a0">等回踩</b></td><td style="padding:5px"><b>现在不追</b>：现价高于买区，或还在买区下方没止跌。挂好提醒，等回到买区附近且不破止损再进；没回来就放弃这一只。</td></tr>
-        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#5f6368">观望</b></td><td style="padding:5px"><b>暂不建仓</b>：结构没给做多条件，或现价没站上触发位。空仓也是仓位，不要为了“手痒”开单。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#6b7078">观望</b></td><td style="padding:5px"><b>暂不建仓</b>：结构没给做多条件，或现价没站上触发位。空仓也是仓位，不要为了“手痒”开单。</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#c62828">先离场</b></td><td style="padding:5px"><b>已经跌破止损</b>：先卖出，不补仓、不抄底。止损是纪律，不是预测。</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#b45309">只做反弹</b></td><td style="padding:5px"><b>不是趋势买点</b>：原中枢已失效或只有超短结构，只能在区间下沿做一次快进快出；跌破止损停手，到区间中位就走，不恋战、不重仓。</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#1a56a0">区间操作</b></td><td style="padding:5px"><b>箱体里高抛低吸</b>：下沿附近买、上沿附近卖；跌破下沿止损。不要在中间追。</td></tr>
@@ -1023,11 +1023,11 @@ window.__GUIDE_HTML = `
         <tr style="background:#fafafa;color:#666"><td style="padding:5px;width:24%">公式结论</td><td style="padding:5px">说明</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#8e0000">强共振 · 买</b></td><td style="padding:5px">结构买点 + MACD 底背近（≤3 根）+ 主力吸货/做T加，三条里至少两条同向。是<b>最强一档</b>，但仍要等价格在买区、仍要设止损。</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#b45309">共振 · 买</b></td><td style="padding:5px">有结构买点，且底背或做T加至少一条成立。比“仅结构”多一层确认，可以按仓位试单。</td></tr>
-        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#5f6368">仅结构买点</b></td><td style="padding:5px"><b>只有形态，没有力度确认</b>：MACD 没底背、筹码没吸货。可以观察，不建议直接重仓；等底背/放量/二买再确认。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#6b7078">仅结构买点</b></td><td style="padding:5px"><b>只有形态，没有力度确认</b>：MACD 没底背、筹码没吸货。可以观察，不建议直接重仓；等底背/放量/二买再确认。</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#0b6b38">强共振 · 卖</b></td><td style="padding:5px">结构卖点 + 顶背近 + 做T减同向。持仓要减，不要在这里接。</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#0b6b38">卖点结构</b></td><td style="padding:5px">有卖点形态，但力度确认不完整。先减仓或观望，不追多。</td></tr>
         <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#b26a00">观察 · 底背/做T窗口</b></td><td style="padding:5px"><b>只是“快到位了”，不是买点</b>：底背或做T加出现，但结构买点还没成形。加入自选等确认，不提前接飞刀。</td></tr>
-        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#888">无共振</b></td><td style="padding:5px">公式派没有近期信号。按引擎主口径执行，或直接不做。</td></tr>
+        <tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#8b9199">无共振</b></td><td style="padding:5px">公式派没有近期信号。按引擎主口径执行，或直接不做。</td></tr>
       </table>
       <span style="color:#666">“一买形态命中、但底背已过期”只算形态记忆，<b>不计入买点</b>；页面会写明底背已多少根前。</span>
     </div>
@@ -1071,7 +1071,7 @@ window.__GUIDE_HTML = `
 
   <div class="card">
     <h2 id="g19">⑲ 从选股到买卖点：一套完整操作流程</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：不要一上来就满仓。顺序是<b>选股 → 读结果 → 点分析 → 联动复核 → 看操作结论 → 精确点位 → 小仓试单 → 记录 → 复盘</b>。每一步都能停，不符合就换下一只。</div>
+    <div style="font-size:11px;color:#6b7078;background:#f7f8fa;border-left:3px solid #c9cdd4;padding:5px 8px;border-radius:4px;margin:6px 0 10px"><b>说人话</b>：不要一上来就满仓。顺序是<b>选股 → 读结果 → 点分析 → 联动复核 → 看操作结论 → 精确点位 → 小仓试单 → 记录 → 复盘</b>。每一步都能停，不符合就换下一只。</div>
 
     <div class="flow-toc" id="g19toc" aria-label="完整流程固定目录">
       <a href="#g19s0">0 设开关</a>
@@ -1165,7 +1165,7 @@ window.__GUIDE_HTML = `
     </div>
 
     <h2 id="g20">⑳ 书本战法 1—26 与竞价流水线：怎么用、怎么读</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
       <b>说人话</b>：战法页不是「点一下就出票」的黑箱。书本战法把书上的<b>每一条条件</b>都摊开成步骤，<b>硬判（✔/✘）</b>是书上写死的、<b>对照（—）</b>是书上有但引擎判不了或只给你看的、<b>执行</b>是书上让你自己下单的动作。看清哪一步没过，比看总命中数重要。
     </div>
 
@@ -1275,7 +1275,7 @@ window.__GUIDE_HTML = `
 
   <div class="gsec">
     <h2 id="g21">㉑ 战法15 情绪周期·龙头剖析 + 战法16 蚂蚁上树：书页怎么落到软件里</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
       <b>说人话</b>：这两个战法书上全是<b>定性描述</b>（「情绪冰点」「五根小阳收复失地」）。软件不装作能读懂情绪，而是把每一句换成<b>能算的量价代理</b>，并把「什么时间该做什么」直接做成时刻表，到点自己跑。代理口径全部写在卡片和本节里，你可以据此判断它哪一步判偏了。
     </div>
 
@@ -1369,7 +1369,7 @@ window.__GUIDE_HTML = `
 
   <div class="gsec">
     <h2 id="g22">㉒ 战法 17—22（书页 P63—P84）：六套妖股打法怎么落到软件里</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
       <b>说人话</b>：这六个战法书上都写得像「看图说话」，但每条其实都能落成硬条件。引擎把每一条拆成一步，<b>✔ 硬判</b>能算、<b>— 对照</b>只摆值（板块、题材、量价口诀、参数口径）、<b>执行</b>是书上让你自己下单的动作。战法 20 是全市场里唯一<b>不扫日线</b>的——可转债的规模/年限/配售率不在 A 股行情里，必须你自己录。
     </div>
 
@@ -1425,7 +1425,7 @@ window.__GUIDE_HTML = `
 
   <div class="gsec">
     <h2 id="g23">㉓ 战法 23—26（书页 P85—P99）：两板结构、三阴反包、低价妖股、双阳单阴</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border-left:3px solid #1a4b8c;padding:5px 8px;border-radius:4px;margin:6px 0 10px">
       <b>说人话</b>：这四套全是「主力洗盘 → 再启动」的同一件事的四种画法。书页写得像看图，其实每条都能落成硬条件：量、位置、时间三样互相卡死。引擎把每步都摊开给你看，哪步没过写清楚，不给你「疑似」两个字糊过去。
     </div>
 
@@ -1474,7 +1474,7 @@ window.__GUIDE_HTML = `
 
   <div class="gsec">
     <h2 id="g24">㉔ 界面操作：输入框 / 下拉框 / 按钮 / 搜索框 / 表格与筛选</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
       这一节只讲<b>怎么操作</b>，不讲判据。每个控件都按三句话写：<b>填什么 / 会怎样 / 填错的后果</b>；控件本身的视觉在 v1.60.355 已统一（高度 42、圆角 12、悬停加深边框、聚焦品牌红 + 光环、禁用置灰）。
     </div>
     <div class="flow-toc" id="g24toc" aria-label="界面操作指南固定目录">
@@ -1529,7 +1529,7 @@ window.__GUIDE_HTML = `
 
   <div class="gsec">
     <h2 id="g25">㉕ 战法实测分布：26 个战法在真实行情上到底出不出信号</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
       这一节回答一个具体问题：<b>这 26 个战法，在真实 A 股日线上到底多久出一次「成立」？</b>
       数据是 109 只真实标的的前复权日线（腾讯 fqkline 缓存，最早 2024 年起、最长 460 根），每只按 240 根滚动切片，
       共 <b>21,616 个切片</b>，每个切片对 26 个战法各判一次，合计 <b>562,016 次判定</b>（2026-12-07 执行，脚本 <b>tools/_v356_offline.js</b>，原始结果 <b>tools/_v356_offline.json</b>）。
@@ -1596,7 +1596,7 @@ window.__GUIDE_HTML = `
 
   <div class="gsec">
     <h2 id="g26">㉖ 信号有效期窗口：为什么「晚一天走完」也要算成立</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
       上一节（㉕）摆出的问题是：26 个战法里有 10 个在真实行情上常年在 0 命中。把每个战法拆成逐步 T/F/N 之后，
       根因不是判据写错，而是<b>引擎只在「最后一根 K 线」判成立</b>——书上的形态大多是「几天连着走完」的，
       只要它在你打开软件的前一天走完，之后每天看到的都是「差最后一步」，永远判不出来。
@@ -1667,7 +1667,7 @@ window.__GUIDE_HTML = `
 
   <div class="gsec">
     <h2 id="g27">㉗ 持仓巡检设置怎么存：为什么关掉之后又变回开启</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
       持仓页的「自动巡检」有四组参数：开/关、间隔、只在周一到周五、只在交易时段。这一节讲清楚它们存在哪里、
       为什么旧版「选了关闭等于没关」、以及现在关掉之后到底还留了什么——不是为了解释，而是为了让你能自己验证。
     </div>
@@ -1726,7 +1726,7 @@ window.__GUIDE_HTML = `
 
   <div class="gsec">
     <h2 id="g28">㉘ 后台到底跑不跑：页面定时器 + 系统闹钟的两条腿</h2>
-    <div style="font-size:11px;color:#5f6368;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
+    <div style="font-size:11px;color:#6b7078;background:#f7f9fc;border:1px solid #e6ecf3;border-radius:10px;padding:9px 10px;line-height:1.75">
       「自动巡检开着，切到别的 App 或者锁屏，它还算数吗？」「战法定时任务关掉之后，我设的时刻还在吗？」这一节把「谁在跑、跑不了时怎么办、
       任务为什么会一直在、以及哪些情况下它确实不会跑」讲清楚；<b>5 个内置战法扫描点、自建战法任务、竞价流水线、盘前/收盘提醒、持仓巡检走的是同一套规则</b>。结论先给：<b>进程还活着就真跑，
       进程被系统回收就发通知让你点一下补跑</b>——不假装执行，也不假装没这回事。
@@ -1792,8 +1792,65 @@ window.__GUIDE_HTML = `
     <div class="toc-return">
       <a href="#g28toc">↑ 回本节目录</a>
       <a href="#g27">㉗ 巡检设置怎么存</a>
+      <a href="#g29">㉙ 精度清单怎么读</a>
       <button data-sub="wf" data-anchor="wfTaskBar">去战法任务条</button>
       <button data-sub="trade" data-anchor="rvAutoTask">去持仓任务条</button>
+      <button data-back="more">← 返回更多</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="g29">㉙ 精度清单 10 项怎么读（诊断卡里那串 c1–c10）</h2>
+    <div class="flow-toc" id="g29toc" aria-label="精度清单固定目录">
+      <a href="#g29s0">0 它是什么：自查，不是结论</a>
+      <a href="#g29s1">1 十项各查什么</a>
+      <a href="#g29s2">2 三种颜色：绿 / 红 / 灰</a>
+      <a href="#g29s3">3 真实数据碰出来的三处红</a>
+      <a href="#g29s4">4 红了怎么用：结构层与交易层</a>
+      <a href="#g29s5">5 想自己复算</a>
+    </div>
+
+    <div class="rule" id="g29s0"><b>第 0 步 · 它是引擎对自己的体检，不是新结论</b><br>
+      每次分析跑完，引擎会回头把刚数出来的东西再验一遍：K 线合并有没有递归到底、分型够不够三个条件、笔的两端隔了几根、线段前三笔重不重叠、中枢上下沿有没有倒挂、背驰前后段是不是同一对、买卖点字段齐不齐、止损和目标位站不站得住。
+      <b>这十项不改任何结论</b>，它只回答一句话：<b>这次的结构数字，你敢照抄多少</b>。全绿＝按正常仓位看；报红＝先看红在哪一层，再决定信几分。</div>
+
+    <div class="rule" id="g29s1"><b>第 1 步 · 十项各查什么</b><br>
+      <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+        <tr><th style="text-align:left;padding:4px 6px;background:#faf8f5">项</th><th style="text-align:left;padding:4px 6px;background:#faf8f5">查什么</th><th style="text-align:left;padding:4px 6px;background:#faf8f5">红了意味着</th></tr>
+        <tr><td style="padding:4px 6px"><b>c1</b></td><td style="padding:4px 6px">包含处理递归到底</td><td style="padding:4px 6px">K 线还没合并干净，后面全跟着歪</td></tr>
+        <tr><td style="padding:4px 6px"><b>c2</b></td><td style="padding:4px 6px">分型三根的高低条件</td><td style="padding:4px 6px">转折点认错了，笔就接错</td></tr>
+        <tr><td style="padding:4px 6px"><b>c3</b></td><td style="padding:4px 6px">笔两端至少隔 1 根独立 K 线</td><td style="padding:4px 6px">出了「两头贴在一起」的假笔</td></tr>
+        <tr><td style="padding:4px 6px"><b>c4</b></td><td style="padding:4px 6px">线段前三笔有重叠</td><td style="padding:4px 6px">线段切得太碎，中枢位置会漂</td></tr>
+        <tr><td style="padding:4px 6px"><b>c5</b></td><td style="padding:4px 6px">中枢 ZD ＜ ZG 且 DD≤ZD≤ZG≤GG</td><td style="padding:4px 6px">中枢上下沿倒挂，买卖区会翻</td></tr>
+        <tr><td style="padding:4px 6px"><b>c6</b></td><td style="padding:4px 6px">背驰比较的是同一对、且 c 段是离开段</td><td style="padding:4px 6px">拿错段落比力气，背驰是假的</td></tr>
+        <tr><td style="padding:4px 6px"><b>c7</b></td><td style="padding:4px 6px">背驰面积比算得出来</td><td style="padding:4px 6px">只有定性「看着像」，没有量</td></tr>
+        <tr><td style="padding:4px 6px"><b>c8</b></td><td style="padding:4px 6px">买卖点字段齐（类型/方向/锚点或观察说明）</td><td style="padding:4px 6px">有价没锚，止损和目标都没法复算</td></tr>
+        <tr><td style="padding:4px 6px"><b>c9</b></td><td style="padding:4px 6px">活买点看锚定中枢<b>下沿 ZD</b>；活卖点看<b>上沿 ZG</b></td><td style="padding:4px 6px">信号没有失效线＝只会喊、不会认错</td></tr>
+        <tr><td style="padding:4px 6px"><b>c10</b></td><td style="padding:4px 6px">买要 ZG ＞ 触发价；卖要 ZD ＜ 触发价</td><td style="padding:4px 6px">目标位方向错了，R 值也是假的</td></tr>
+      </table>
+      注：三买、三卖不参与 c10——触发时价格本来就已经在中枢外面，再用「目标越过中枢另一端」判它必然误报。</div>
+
+    <div class="rule" id="g29s2"><b>第 2 步 · 三种状态，别把灰色当绿色</b><br>
+      <b>绿（通过）</b>：这一项有样本、且没硬伤。<b>红（不通过）</b>：这一项查到了硬伤，右侧会写「N 条…」到底几条。<b>灰（n/a）</b>：这一项<b>没样本可查</b>，例如本周期只有 0 条活信号，c9/c10 就没东西可验。<br>
+      <b>灰不等于没问题</b>，它只表示「这项这次没测到你」。所以诊断卡里那句「0 条活信号」要和「全部通过」分开看。</div>
+
+    <div class="rule" id="g29s3"><b>第 3 步 · 真实数据碰出来的三处红（都有代码级复算）</b><br>
+      <b>① 二卖一直没有锚点（c8 红）。</b>用腾讯前复权日线跑 14 只（沪/深/创/科/指数/ETF），工商银行、上证指数、沪深 300ETF 各报 1 条「有价但无锚点」。查下去是同一个原因：二类<b>买</b>点在 v1.60.316 就补了中枢锚，二类<b>卖</b>点漏了镜像，「anchor_zg」「anchor_zd」两个字段都是空。补上「升破 ZG 结构失效、目标看 ZD」之后，14 只全部 0 失败。<br>
+      <b>② 卖点从来没有止损检查（c9 只查多头）。</b>原来 c9 的筛选条件是方向为「多」，等于空头信号可以不带失效线就上卡。现在双向：买看 ZD、卖看 ZG。改完在真实数据上仍有 3 条活卖点（工行 / 上证指数 / 沪深 300ETF 的二卖），明细写「买 0 / 卖 1」，说明空头这一侧真的被算进去了。<br>
+      <b>③ 目标位也只查买（c10）。</b>镜像补成「卖看 ZD＜触发价」，同 3 条全部通过：工行二卖触发 7.139、锚定中枢 5.974–6.514（目标看下沿）、上证 3286.65 对 3216.99、沪深 300ETF 4.731 对 4.41。</div>
+
+    <div class="rule" id="g29s4"><b>第 4 步 · 红了怎么用：前七项看结构，后三项看交易</b><br>
+      <b>c1–c7 是结构层</b>：K 线、分型、笔、线段、中枢、背驰这一路。这几项只要红，<b>结构图本身就别当依据</b>，先换数据源或换周期重跑。<br>
+      <b>c8–c10 是交易层</b>：字段、止损、目标。红了仍可以看结构（趋势方向、中枢位置），但<b>别照抄仓位和止损价</b>——一张没有失效线的卡，等于把「什么时候认错」交给你自己猜。<br>
+      还有一个常被误读的点：c9/c10 只数<b>活信号</b>（没过期、没被本级别确认推翻的）。历史卡片不进统计，所以「0 条」不代表这只票从来没信号。</div>
+
+    <div class="rule" id="g29s5"><b>第 5 步 · 想自己复算</b><br>
+      仓库里 <b>node tools/_v643_precision.js</b> 会拉 14 只真实日线（640–1200 根）跑一遍清单，末行打印「失败项汇总」；<b>node tools/_v643_c910.js</b> 专门看 c9/c10 的双向明细（每个标的打印「买几条 / 卖几条」）。
+      两份都不依赖手填数字，换股票池改脚本顶部数组即可。</div>
+
+    <div class="toc-return">
+      <a href="#g29toc">↑ 回本节目录</a>
+      <a href="#g28">㉘ 后台守护</a>
       <button data-back="more">← 返回更多</button>
     </div>
   </div>

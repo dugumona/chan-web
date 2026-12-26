@@ -392,7 +392,7 @@ function rvNetSelfChk(){
     ["东财涨停池", "https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt&Pageindex=0&pagesize=20&sort=fbt%3Aasc&date=" + rvYmd(new Date())]
   ];
   var rows = [], i = 0;
-  out.innerHTML = '<span style="color:#5f6368">自检中 0/' + CASES.length + '…</span>';
+  out.innerHTML = '<span style="color:#6b7078">自检中 0/' + CASES.length + '…</span>';
   function step(){
     if (i >= CASES.length) { render(); return; }
     var c = CASES[i++], t0 = Date.now();
@@ -404,7 +404,7 @@ function rvNetSelfChk(){
       else line += "　头：" + String(t).slice(0, 40).replace(/\s+/g, " ").replace(/~/g, "·");
       delete RV_FETCH_ERR[c[1]];
       rows.push(line);
-      out.innerHTML = '<span style="color:#5f6368">自检中 ' + i + '/' + CASES.length + '…</span>';
+      out.innerHTML = '<span style="color:#6b7078">自检中 ' + i + '/' + CASES.length + '…</span>';
       step();
     });
   }
@@ -420,7 +420,7 @@ function rvNetSelfChk(){
     out.innerHTML = head +
       (failNames.length ? '<span style="color:#b26a00">· 失败：' + esc(failNames.join("、")) + '</span>' : "") +
       '<span style="color:#6b7078">（' + rvStamp(Date.now()) + '）</span>' +
-      '<div style="margin-top:4px;font-size:10.5px;line-height:1.75;color:#5f6368">' +
+      '<div style="margin-top:4px;font-size:10.5px;line-height:1.75;color:#6b7078">' +
       rows.map(function(r){ return '<div>' + esc(r) + '</div>'; }).join("") + '</div>';
   }
   step();
@@ -489,7 +489,7 @@ function rvNetRefresh(){
   var hint = $("rvNetHint");
   var btn = $("rvNet");
   btn.disabled = true;
-  hint.style.color = "#5f6368";
+  hint.style.color = "#6b7078";
   hint.textContent = "正在拉取：上证/深证指数、黄金原油、标的库现价…";
   var done = [];
   var fail = [];
@@ -1501,7 +1501,7 @@ function rvOpStance(adv, ctx){
       line: "现价 " + Number(p).toFixed(2) + " 已跌破止损 " + stop.toFixed(2) + "，先离场，不补仓、不抄底。" };
   }
   if (/空仓/.test(String(adv.style || ""))) {
-    return { key: "观望", color: "#5f6368",
+    return { key: "观望", color: "#6b7078",
       line: "暂不建仓；等站上 " + num2(adv.target) + " 并回抽不破，才符合做多条件。" };
   }
   if (/超短线/.test(String(adv.style || ""))) {
@@ -2165,11 +2165,11 @@ function rvPickKindBar(){
   var box = $("rvPickKinds");
   if (!box) return;
   var on = rvPickKinds();
-  var h = '<span style="font-size:10.5px;color:#5f6368;margin-right:4px">买点筛选：</span>';
+  var h = '<span style="font-size:10.5px;color:#6b7078;margin-right:4px">买点筛选：</span>';
   RV_PICK_KIND_LIST.forEach(function(k){
     var act = on.indexOf(k) >= 0;
     h += '<span class="chip" data-pickkind="' + k + '" style="cursor:pointer;margin:2px 3px 0 0;font-size:10px;' +
-      (act ? 'background:#e8f0fe;color:#1a4d8f;font-weight:600' : 'background:#f1f3f4;color:#5f6368') + '">' + k + '</span>';
+      (act ? 'background:#e8f0fe;color:#1a4d8f;font-weight:600' : 'background:#f1f3f4;color:#6b7078') + '">' + k + '</span>';
   });
   h += '<span class="chip" data-pickkind="none" style="cursor:pointer;margin:2px 0 0 0;font-size:10px;background:#fff3e0;color:#e65100">不限</span>';
   h += '<div style="font-size:10px;color:#8a8a8a;margin:3px 0 0">' +
@@ -3342,7 +3342,7 @@ function rvScanRow(r, mod){
   }
   /* v1.60.409：全部模式下每行标来源模块，一眼看出这条是选股筛的还是复盘筛的 */
   var modH = (mod && rvScanAllMode(mod) && r.mod)
-    ? '<i style="font-style:normal;font-size:9px;color:#5f6368;border:1px solid #dadce0;border-radius:999px;padding:0 5px;margin-left:4px;white-space:nowrap;display:inline-block">' + esc(r.mod) + '</i>' : '';
+    ? '<i style="font-style:normal;font-size:9px;color:#6b7078;border:1px solid #dadce0;border-radius:999px;padding:0 5px;margin-left:4px;white-space:nowrap;display:inline-block">' + esc(r.mod) + '</i>' : '';
   /* v1.60.409：结构没算出来的票也留记录，但要标明白「没有结构位」，不能看着像买点 */
   var noStructH = (r.watch && !r.buyLo && !r.buyHi)
     ? '<i style="font-style:normal;font-size:9px;color:#8a5a00;border:1px solid #e8d3a3;background:#fff8e1;border-radius:999px;padding:0 5px;margin-left:4px;white-space:nowrap;display:inline-block">无结构位</i>' : '';
@@ -3616,7 +3616,7 @@ function trkPanelHtml(){
   return '<div class="trkp620" style="border:1px solid #dfe3e8;border-radius:8px;padding:8px 9px;margin:6px 0;background:#fbfcfd">' +
     '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:600;color:#202124">' +
       '<span>📈 分析档案跟进</span>' +
-      '<span style="font-weight:400;color:#5f6368">已跟进 ' + j.done + '/' + j.total + ' 条' +
+      '<span style="font-weight:400;color:#6b7078">已跟进 ' + j.done + '/' + j.total + ' 条' +
         (nvGet(TRK_LAST) ? (' · 上次 ' + esc(nvGet(TRK_LAST))) : '') + '</span>' +
     '</div>' +
     '<div style="font-size:11.5px;color:#3c4043;margin-top:4px;line-height:1.6">' +
@@ -3631,9 +3631,9 @@ function trkPanelHtml(){
       '<span class="trkp-btn" data-trkexport="1">导出 CSV</span>' +
       '<span class="trkp-btn" data-trkclose="1">收起</span></div>' +
     (TRK_MSG ? '<div style="font-size:11px;color:#8a5a00;background:#fff8e1;border-left:3px solid #b26a00;padding:5px 7px;border-radius:4px;margin:4px 0">' + esc(TRK_MSG) + '</div>' : '') +
-    tb + (tbSig ? '<div style="font-size:11px;color:#5f6368;margin:6px 0 2px">按信号（触达 ≥3 才列）</div>' + tbSig : '') +
+    tb + (tbSig ? '<div style="font-size:11px;color:#6b7078;margin:6px 0 2px">按信号（触达 ≥3 才列）</div>' + tbSig : '') +
     advH +
-    (TRK_CSV ? '<div style="font-size:11px;color:#5f6368;margin-top:5px">CSV 全文（长按全选复制）：</div>' +
+    (TRK_CSV ? '<div style="font-size:11px;color:#6b7078;margin-top:5px">CSV 全文（长按全选复制）：</div>' +
       '<textarea readonly style="width:100%;height:120px;font-size:10px;font-family:monospace">' + esc(TRK_CSV) + '</textarea>' : '') +
     '<div style="font-size:10px;color:#80868b;margin-top:5px;line-height:1.55">' +
       '口径：记录日当天那根 K 线不参与评估（防前视）；有买区就等价格回到区间，成交价取 min(区间上沿, 当日开盘)，跳空低开按开盘价；' +
@@ -4317,7 +4317,7 @@ function rvTdRender(){
       return (rlz[c] >= 0 ? "+" : "") + rlz[c].toFixed(0) + " " + rvCcyUnit(c);
     }).join(" / ") || ((realized >= 0 ? "+" : "") + realized.toFixed(0));
     h += "　已实现 <b style='color:" + (realized >= 0 ? "#d93025" : "#137333") + "'>" + rlzTxt + "</b>" +
-      "<span style='color:#888;font-size:10px'>（卖出 " + soldCnt + " 笔，其中清仓 " + done.length + " 笔，胜率 " +
+      "<span style='color:#8b9199;font-size:10px'>（卖出 " + soldCnt + " 笔，其中清仓 " + done.length + " 笔，胜率 " +
       Math.round(win / soldCnt * 100) + "%）</span>";
   }
   /* v1.60.346：持仓打板周期——先算好每笔的「第几天/还剩几天/是否到期」，统计行和列表共用 */
@@ -4370,7 +4370,7 @@ function rvTdRender(){
           var stale = mins === null || mins >= 30;
           var stamp = t.curAt ? '（' + rvStamp(t.curAt) + '，' + rvAgo(t.curAt) + '）'
                               : '（时间未知，可能是旧缓存）';
-          return '现价 <b' + (stale ? ' style="color:#888"' : '') + '>' + t.cur.toFixed(2) + '</b>' +
+          return '现价 <b' + (stale ? ' style="color:#8b9199"' : '') + '>' + t.cur.toFixed(2) + '</b>' +
                  '<span style="color:#6b7078">' + stamp + '</span>' +
                  (stale ? ' <span style="color:#b26a00">非实时</span>' : '');
         })() : '<span style="color:#6b7078">未取现价</span>');
@@ -4386,10 +4386,10 @@ function rvTdRender(){
             (t.stop ? '　止损 ' + t.stop.toFixed(2) : '') +
             '　' + (t.qty ? '浮动 ' : '已实现 ') + pnlTxt + '</div>';
     if ((t.soldQty || 0) > 0 && t.qty > 0) {
-      body += '<div style="font-size:10px;color:#888">已卖出 ' + t.soldQty + ' 股，累计实现 ' +
+      body += '<div style="font-size:10px;color:#8b9199">已卖出 ' + t.soldQty + ' 股，累计实现 ' +
               ((t.realized || 0) >= 0 ? "+" : "") + (t.realized || 0).toFixed(0) + ' ' + unit + '</div>';
     }
-    if (t.note) body += '<div style="font-size:10px;color:#888">' + esc(t.note) + '</div>';
+    if (t.note) body += '<div style="font-size:10px;color:#8b9199">' + esc(t.note) + '</div>';
     /* v1.60.346：持仓状态行——第几天、还剩几天、是否该走（按真实日线判板别/连板） */
     if (t.qty > 0 && hw[t.id] && hw[t.id].txt) {
       body += '<div style="font-size:11px;margin-top:2px;color:' + hw[t.id].txt.c + '">周期：' + esc(hw[t.id].txt.txt) + '</div>';
@@ -4479,7 +4479,7 @@ function rvTdRender(){
 function rvTdSay(txt, color){
   var el = $("rvTdHint");
   if (!el) return;
-  el.style.color = color || "#5f6368";
+  el.style.color = color || "#6b7078";
   el.textContent = txt;
 }
 
@@ -4548,7 +4548,7 @@ function rvTdQuote(){
   var all = rvTdLoad();
   var open = all.filter(function(t){ return !t.closed && t.qty > 0; });
   if (!open.length) { $("rvTdHint").textContent = "没有持仓可刷新。"; return Promise.resolve({ n: 0 }); }
-  $("rvTdHint").style.color = "#5f6368";
+  $("rvTdHint").style.color = "#6b7078";
   $("rvTdHint").textContent = "正在拉 " + open.length + " 只持仓的现价…";
   var url = "https://qt.gtimg.cn/q=" + open.map(function(t){ return rvTencentSym(t.code); }).join(",");
   return fetchKlinePromise(url).then(function(txt){
@@ -4697,7 +4697,7 @@ function holdAutoPaintStat(cfg, color, keepSay){
 function holdAutoStat(txt, color){
   var el = $("rvAutoStat");
   if (!el) return;
-  el.style.color = color || "#5f6368";
+  el.style.color = color || "#6b7078";
   el.textContent = txt || "";
 }
 
@@ -4786,7 +4786,7 @@ function holdAutoPaintTask(){
                   : (HOLD_AUTO_LAST ? "上次 " + rvStamp(HOLD_AUTO_LAST) : "尚未跑过");
   el.style.color = color;
   el.innerHTML = '<b style="color:' + color + '">' + dot + " " + esc(head) + "</b>" +
-    '<span style="color:#5f6368"> ｜ 下次 ' + esc(next) + "</span>" +
+    '<span style="color:#6b7078"> ｜ 下次 ' + esc(next) + "</span>" +
     '<span style="color:#8a8a8a"> ｜ 守护 ' + esc(holdAutoGuardText()) + "</span>";
 }
 
@@ -5046,7 +5046,7 @@ function rvTdExport(){
   function finish(r){
     if (r && r.ok) {
       $("rvTdHint").innerHTML = "已保存：<b>" + esc(r.path || nm) + "</b><br>" +
-        '<span style="font-size:11px;color:#5f6368">' +
+        '<span style="font-size:11px;color:#6b7078">' +
         (NATIVE.platform === "ios"
           ? "位置：「文件 → 我的 iPhone → 缠论分析」；点右上「分享」可存到微信/邮件或用 Excel、WPS 打开。"
           : "路径即「文件管理 → 下载 → ChanTheory」，可用 Excel / WPS 直接打开。") +
@@ -5057,7 +5057,7 @@ function rvTdExport(){
     if (r && r.needPerm) {
       NATIVE.requestStorage();
       $("rvTdHint").innerHTML = "需要「存储」权限：已弹出系统授权窗，请点<b>允许</b>，然后再点一次「导出记录」。<br>" +
-        '<span style="font-size:11px;color:#5f6368">若没看到弹窗：设置 → 应用 → 缠论分析 → 权限 → 存储 → 允许。</span>';
+        '<span style="font-size:11px;color:#6b7078">若没看到弹窗：设置 → 应用 → 缠论分析 → 权限 → 存储 → 允许。</span>';
       return;
     }
     $("rvTdHint").innerHTML = "写文件失败：" + esc((r && r.err) || "未知原因") + "<br>下面可手动复制：" +
@@ -5471,7 +5471,7 @@ function rvHotScan(withStocks){
   if ($("rvHotScan").disabled) return;
   if (!licConsume("scan_run","选股扫描")) return;
   $("rvHotScan").disabled = true; $("rvHotOnly").disabled = true;
-  hint.style.color = "#5f6368";
+  hint.style.color = "#6b7078";
   hint.textContent = withStocks ? "正在扫描板块榜、拉成分股、算结构…" : "正在拉取板块榜…";
   var t0 = Date.now();
 
@@ -5618,7 +5618,7 @@ function rvHotScan(withStocks){
 function rvPoolRefresh(silent, cb){
   var btn = $("rvUniNet"), hint = $("rvUniNetHint");
   if (btn) btn.disabled = true;
-  if (hint && !silent) { hint.style.color = "#5f6368"; hint.textContent = "拉取涨幅榜（新浪 A 股 100 只）…"; }
+  if (hint && !silent) { hint.style.color = "#6b7078"; hint.textContent = "拉取涨幅榜（新浪 A 股 100 只）…"; }
   var peMax = rvNum("fPe", 60), pbMax = rvNum("fPb", 10), nmcMin = rvNum("fNmc", 50), amtMin = rvNum("fAmt", 3);
   sinaRank(100, "changepercent", function(list){
     if (btn) btn.disabled = false;
@@ -5761,7 +5761,7 @@ function rvRebuildUni(){
   btn.disabled = true;
   var label0 = btn.textContent;
   btn.textContent = "结构计算中 0/" + RV_UNIVERSE.length + "…";
-  hint.style.color = "#5f6368";
+  hint.style.color = "#6b7078";
   hint.textContent = "正在取数：0/" + RV_UNIVERSE.length + " 只…";
   var pending = RV_UNIVERSE.slice();
   var ok = 0, fail = 0, failNames = [], finished = 0;
@@ -5887,7 +5887,7 @@ function rvRebuildUni(){
 function rvRenderUni(){
   var h = "";
   if (RV_LIVE_TS) {
-    h += '<div style="font-size:11px;color:#5f6368;margin-bottom:5px;line-height:1.6">' +
+    h += '<div style="font-size:11px;color:#6b7078;margin-bottom:5px;line-height:1.6">' +
          '现价与涨跌来自 ' + rvStamp(RV_LIVE_TS) + '（' + rvAgo(RV_LIVE_TS) + '）那次联网刷新' +
          (RV_LIVE_STALE ? '，本次启动是沿用上次结果，点上方「联网刷新盘面数据」更新' : '') + '。</div>';
   }
@@ -5912,7 +5912,7 @@ function rvRenderUni(){
       h += ' <span style="font-size:12px;font-weight:700;color:' + pc + '">' + q.price.toFixed(2) +
            '（' + (q.pct >= 0 ? "+" : "") + q.pct.toFixed(2) + '%）</span>';
       var gap = (q.price - u.entry) / u.entry * 100;
-      h += '<span style="font-size:11px;color:#5f6368"> 距触发价 ' + (gap >= 0 ? "+" : "") + gap.toFixed(2) + '%</span>';
+      h += '<span style="font-size:11px;color:#6b7078"> 距触发价 ' + (gap >= 0 ? "+" : "") + gap.toFixed(2) + '%</span>';
     }
     var noteTxt = u.note ? esc(u.note) : '结构数据未刷新，点下方「按缠论结构重建点位」按实时日线生成';
     h += '<br><span style="color:#777;font-size:11px">触发 ' + u.entry + ' / 止损 ' + u.stop + ' / 目标 ' + u.target + ' — ' + noteTxt + '</span>';
@@ -5924,7 +5924,7 @@ function rvRenderUni(){
     if (isFinite(u.tr)) f.push("换手 " + u.tr.toFixed(2) + "%");
     if (isFinite(u.amt)) f.push("成交 " + u.amt.toFixed(1) + "亿");
     if (isFinite(u.pct)) f.push("当日 " + (u.pct >= 0 ? "+" : "") + u.pct.toFixed(2) + "%");
-    if (f.length) h += '<br><span style="color:#5f6368;font-size:10px">基本面（联网涨幅榜）：' + f.join(" · ") + '</span>';
+    if (f.length) h += '<br><span style="color:#6b7078;font-size:10px">基本面（联网涨幅榜）：' + f.join(" · ") + '</span>';
     if (u.adv) {
       var a = u.adv;
       h += '<div style="margin:6px 0 2px;padding:7px 9px;background:#f3f6fb;border-left:3px solid #2f5d8a;border-radius:4px;font-size:11px;color:#1f2937;line-height:1.6">';
@@ -5955,7 +5955,7 @@ function rvRenderUni(){
     }
     var svg = rvSparkSvg(u);
     if (svg) {
-      h += svg + '<div style="font-size:10px;color:#888">日线最近 ' + u.spark.c.length +
+      h += svg + '<div style="font-size:10px;color:#8b9199">日线最近 ' + u.spark.c.length +
            ' 根收盘折线 · ZG/ZD 为缠论最近一个中枢上下沿 · 触发/止损/目标由中枢推导</div>';
     }
     h += '</div>';

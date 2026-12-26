@@ -215,7 +215,7 @@
       ".cj-ct b{font-size:13px;color:#2b3038}",
       ".cj-ct span{font-size:10px;color:#8a9099;text-align:right}",
       ".cj-cv{width:100%;display:block;border-radius:10px;background:#fff;border:1px solid #efe9e1}",
-      ".cj-lg{display:flex;flex-wrap:wrap;gap:8px;font-size:9.5px;color:#7b818b;margin-top:6px}",
+      ".cj-lg{display:flex;flex-wrap:wrap;gap:8px;font-size:9.5px;color:#8b9199;margin-top:6px}",
       ".cj-lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}",
       ".cj-say{font-size:10.5px;color:#5b6270;line-height:1.7;margin-top:6px}",
       ".cj-retry{margin-top:8px}",

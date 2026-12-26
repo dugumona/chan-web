@@ -3052,7 +3052,7 @@ function attachVolumeVerdict(d, kl){
   var lastC = cands.length ? cands[cands.length - 1] : null;
   var cType = lastC ? String(lastC.type || "") : "";
 
-  var tag = "量能平稳", color = "#5f6368", level = "neutral", txt = "";
+  var tag = "量能平稳", color = "#6b7078", level = "neutral", txt = "";
 
   // ① 背驰段缩量：后段均量 / 前段同向均量
   var divInfo = d.divergence && d.divergence.signal && d.divergence.signal !== "无" && d.divergence.signal !== "力度观察";
@@ -3449,7 +3449,7 @@ function exitStatLine(e){
 function waveDivLine(w){
   if (!w || w.status === 'no_pen') return '';
   const st = w.status;
-  const col = st === 'confirmed' ? '#b3261e' : (st === 'incomparable' ? '#7a5c00' : '#5f6368');
+  const col = st === 'confirmed' ? '#b3261e' : (st === 'incomparable' ? '#7a5c00' : '#6b7078');
   /* v1.60.105：把「用的是哪一层证据」写出来——次级别真用上了就标次级别，用不上就写明为什么退回本级别近似。
      否则读者看到「不可比」会以为是行情结论，其实可能只是 30 分钟数据没覆盖到这一波。 */
   let basisNote = '';
@@ -3572,8 +3572,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.642";
-var APP_VC = 824;
+var APP_VERSION = "1.60.643";
+var APP_VC = 825;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。
@@ -4001,7 +4001,7 @@ var SUBAGENT = (function(){
     SLOTS[mode] = rep;
     return '<div class="card">' +
       '<h2>主智能体校验（子智能体模式）</h2>' +
-      '<div style="font-size:12px;color:#5f6368;line-height:1.65">' + intro + '</div>' +
+      '<div style="font-size:12px;color:#6b7078;line-height:1.65">' + intro + '</div>' +
       '<div style="font-size:11px;color:#8e0000;margin-top:6px">指纹 <b>' + rep.fingerprint +
         '</b> ｜ ' + metaLine + ' ｜ ' + kb + ' KB</div>' +
       '<div style="margin-top:8px">' +
@@ -4089,7 +4089,7 @@ var SUBAGENT = (function(){
   function finishSave(mode, r, nm){
     if (r && r.ok) {
       hint(mode, "已保存 <b>" + esc(r.path || nm) + "</b><br>" +
-        '<span style="font-size:11px;color:#5f6368">' +
+        '<span style="font-size:11px;color:#6b7078">' +
         (NATIVE.platform === "ios"
           ? "位置：文件 → 我的 iPhone → 缠论分析；点右上「分享」可直接发给我。"
           : "位置：文件管理 → 下载 → ChanTheory；用微信/飞书把这个文件发给我。") +
@@ -4376,7 +4376,7 @@ function bpSetAgeCap474(v){
   bpWinSyncChips472();
   var h = $("bpAgeHint474");
   if (h) {
-    h.style.color = cap === 60 ? "#8e0000" : "#5f6368";
+    h.style.color = cap === 60 ? "#8e0000" : "#6b7078";
     h.textContent = cap === 60
       ? "已放宽到 60 根（默认关）：walk-forward 实测 60 根 1,489 条 +3.15%／64.7%，增量里 41–60 根那段 +3.59%／69.8%——但老命中存在幸存者偏差，别据此加仓"
       : "买点年龄上限 26 根（默认）：walk-forward 1,100 条 +2.92%／62.6%；放宽到 60 根为 1,489 条 +3.15%／64.7%（可选，默认关）";
@@ -4407,7 +4407,7 @@ function bpRenderWf475(){
   if (!h) return;
   var t = bpWfLine475();
   h.textContent = t || "外检记账快照缺失（wfledger475.js 未加载）";
-  h.style.color = t ? "#5f6368" : "#8e0000";
+  h.style.color = t ? "#6b7078" : "#8e0000";
 }
 /* v1.60.476 版本链：每版发布记一次逐笔指纹，链上相邻两格不同 = 判据或样本变过。
    三版（474/475/476）目前同指纹 344CF66559EE…，说明这三版没有动 ageCap 与命中集合。 */
@@ -4431,11 +4431,11 @@ function wfChainHtml476(){
   var C = wfChain476(); if (!C) return '<div style="color:#8e0000;font-size:12px">版本链快照缺失（wfchain476.js 未加载）</div>';
   var rows = C.entries.map(function(e, i){
     var c = C.caps && C.caps["26"];
-    return '<tr><td style="border:1px solid #dadce0;padding:5px 9px">v' + e.v + '<span style="color:#70767e">／vc' + e.vc + '</span></td>' +
+    return '<tr><td style="border:1px solid #dadce0;padding:5px 9px">v' + e.v + '<span style="color:#6b7078">／vc' + e.vc + '</span></td>' +
       '<td style="border:1px solid #dadce0;padding:5px 9px;font-family:ui-monospace,Consolas,monospace">' + String(e.det).slice(0, 12) + '</td>' +
       '<td style="border:1px solid #dadce0;padding:5px 9px">' + (e.trades || 0).toLocaleString() + '</td>' +
       '<td style="border:1px solid #dadce0;padding:5px 9px">' + wfChainLabel476(e, i) + '</td>' +
-      '<td style="border:1px solid #dadce0;padding:5px 9px;color:#5f6368">' + (e.note || "") + '</td></tr>';
+      '<td style="border:1px solid #dadce0;padding:5px 9px;color:#6b7078">' + (e.note || "") + '</td></tr>';
   }).join("");
   return '<table style="border-collapse:collapse;font-size:11.5px;width:100%;background:#fff">' +
     '<tr style="background:#e8f0fe"><th style="border:1px solid #dadce0;padding:5px 9px">版本</th>' +
@@ -4449,13 +4449,13 @@ function bpRenderChain476(){
   if (h2) {
     var t2 = wfChainLine476();
     h2.innerHTML = t2 || "版本链快照缺失（wfchain476.js 未加载）";
-    h2.style.color = t2 ? "#5f6368" : "#8e0000";
+    h2.style.color = t2 ? "#6b7078" : "#8e0000";
   }
   var box = $("wfChain476Box");
   if (!box) return;
   var C = wfChain476();
   box.innerHTML = wfChainHtml476() +
-    '<div style="font-size:11.5px;color:#5f6368;margin-top:6px">' +
+    '<div style="font-size:11.5px;color:#6b7078;margin-top:6px">' +
     (C ? (C.entries.length > 1 && C.entries.every(function(e){ return String(e.det) === String(C.now); })
       ? "链上 " + C.entries.length + " 版指纹完全一致：这几版没有动过买点判据与命中集合。"
       : "链上指纹有变化：说明中间某版动过判据或样本，需按报告逐版核对。")
@@ -4475,7 +4475,7 @@ function bpRenderSegHint477(){
   } catch (e) { st = null; }
   var brk = st ? ("本次结果：" + st.n + " 座里未确认 " + st.unc + "（笔还在走 " + st.unc_pen + "、线段未封口 " + st.unc_seg
     + "，其中笔已走完但线段未封口 " + st.unc_seg_only + "）") : "";
-  h.style.color = on ? "#8e0000" : "#5f6368";
+  h.style.color = on ? "#8e0000" : "#6b7078";
   h.textContent = (on
     ? "已开启：段中枢只拿已确认的当证据，未确认的尾座一律不计入。实测开与不开买点完全相同（57→57／115→115），开它只是让证据链更干净"
     : "段中枢确认制（默认关）：130 份真实 CSV 共 365 座段中枢，69 座未确认（18.9%）；全量计入 vs 只认已确认，买点 57→57（26 根）、115→115（60 根），0/130 份有差异——尾座未确认中枢本就参与不进买点")
@@ -4545,7 +4545,7 @@ function bpBoardsHtml(hit, period, win, excluded){
       var stale = (cur && cur !== w)
         ? '<span style="color:#b26a00">；当前输入已改成 <b>' + cur + '</b> 根，未重扫（点「开始扫描」按新窗口重算）</span>'
         : '';
-      return '<div style="font-size:10.5px;color:#5f6368;margin:-2px 0 6px">本次分榜按 <b>' + w +
+      return '<div style="font-size:10.5px;color:#6b7078;margin:-2px 0 6px">本次分榜按 <b>' + w +
         '</b> 根回看算出（买点年龄上限 <b>' + (typeof bpAgeCap474 === "function" ? bpAgeCap474() : 26) + '</b> 根' +
         ((typeof bpAgeCap474 === "function" && bpAgeCap474() === 60) ? '，已放宽' : '') + '）' + stale + '</div>' +
         /* v1.60.475：外检记账（账本里的数字，不是现算的）——一行灰字，说明样本从哪来、这次复用多少 */
@@ -4584,13 +4584,13 @@ function bpBoardsHtml(hit, period, win, excluded){
           if (hs.some(function(x){ return typeof bpTailLv === "function" ? bpTailLv(x) === "hang" : (x.tailLive && x.age > 3); })) nHang++;
         });
         if (!nNew && !nHang) return '';
-        return '<span style="font-size:10px;color:#5f6368;margin-left:6px">末笔未确认 <b style="color:#8e0000">' + (nNew + nHang) +
+        return '<span style="font-size:10px;color:#6b7078;margin-left:6px">末笔未确认 <b style="color:#8e0000">' + (nNew + nHang) +
           '</b> 行（新生 <b>' + nNew + '</b> ｜ 悬挂 <b>' + nHang + '</b>；终点价可能被后续 K 线改写）</span>';
       })() +
     '</div>' +
     board("buy", "买点榜", boards.buy, "#8e0000") +
     board("sell", "卖点榜（只有卖点，用于减仓 / 回避）", boards.sell, "#0b6b38") +
-    board("both", "买卖同时命中（按买点先看，卖点只作减仓提示）", boards.both, "#5f6368") +
+    board("both", "买卖同时命中（按买点先看，卖点只作减仓提示）", boards.both, "#6b7078") +
     /* v1.60.432：「无公式命中」单开一栏。以前这些行被静默丢弃，只在头行给个「结构候选 N 只」的数字，
        想逐只看谁「有结构没公式」得自己翻复核页；现在单独成栏，灰字说明「只作观察」。 */
     board("noHit", "无公式命中（只有结构，观察用不据此下手）", boards.noHit, "#8a6d3b") +
@@ -4820,7 +4820,7 @@ function lvDirOf(res){
   if (tr.indexOf("下跌") >= 0) return "空";
   return "盘整";
 }
-function lvColor(d){ return d === "多" ? "#d93025" : d === "空" ? "#137333" : "#5f6368"; }
+function lvColor(d){ return d === "多" ? "#d93025" : d === "空" ? "#137333" : "#6b7078"; }
 function vdShort(x){ return String(x || "").slice(0, 16); }
 function runMulti(csvList, lvList, meta){
   window.__lastRun = function(){ runMulti(csvList, lvList, meta); };
@@ -4920,7 +4920,7 @@ function renderMulti(items, meta){
 
   // ---- 操作建议 / 四周期 / T+0（与复盘、选股同源；锚定交易级别，最大级别只定方向）----
   h += rvAdviseSetHtml(focusA.res, focusA.kl, focusA.lv, focusA.lv + "·交易级别", "执行计划");
-  h += '<div class="card"><div style="font-size:11px;color:#5f6368;line-height:1.7">' +
+  h += '<div class="card"><div style="font-size:11px;color:#6b7078;line-height:1.7">' +
        '上面这组建议锚定<b>交易级别 ' + esc(focusA.lv) + '</b> 的中枢与走势类型；' +
        '最大级别 <b>' + esc(firstA0.lv) + '</b> 只定方向（' + esc(top) + '），' +
        '执行时用最小级别 ' + esc(items[N-1].lv) + ' 的背驰点做进出场触发。</div></div>';
@@ -4938,7 +4938,7 @@ function renderMulti(items, meta){
   h += '<div>· <b>最小级别精确定位</b>：' + esc(lastA.lv) + ' 重跑同一套流水线，其背驰点时间戳必须落在上级别背驰窗口内，才算区间套通过。</div>';
   h += '<div>· <b>时间不覆盖就标未通过</b>：小级别数据不覆盖上级别信号日期时，直接标「时间未覆盖」，不拿别的时段冒充。</div>';
   h += '</div>';
-  h += '<div style="font-size:11px;color:#5f6368;line-height:1.7;margin-top:8px;padding-top:8px;border-top:1px dashed #e0e0e0">';
+  h += '<div style="font-size:11px;color:#6b7078;line-height:1.7;margin-top:8px;padding-top:8px;border-top:1px dashed #e0e0e0">';
   h += '数据覆盖　' + items.map(function(x){
     return esc(x.lv) + ' ' + x.kl.length + ' 根（' + vdShort(x.kl[0].date) + ' ~ ' + vdShort(x.kl[x.kl.length-1].date) + '）';
   }).join('<br>　　　　　');
@@ -4958,10 +4958,10 @@ function renderMulti(items, meta){
 
   // ---- 逐级区间套表 ----
   h += '<div class="card"><h2>逐级区间套确认（' + N + ' 级）</h2>';
-  h += '<div style="font-size:11px;color:#70757a;margin-bottom:8px">' +
+  h += '<div style="font-size:11px;color:#6b7078;margin-bottom:8px">' +
        '每一行检查：该级别的时间窗是否覆盖上一级最近一笔的起点。不覆盖就说明这一级的数据太短，做不了这一段的时间轴区间套。</div>';
   h += '<table style="width:100%;border-collapse:collapse;font-size:11px">';
-  h += '<tr style="color:#70757a"><td style="padding:4px">级别</td><td>方向</td><td>走势</td><td>中枢</td><td>覆盖上级信号</td></tr>';
+  h += '<tr style="color:#6b7078"><td style="padding:4px">级别</td><td>方向</td><td>走势</td><td>中枢</td><td>覆盖上级信号</td></tr>';
   items.forEach(function(x, i){
     const d = dirs[i];
     /* v1.60.14 这一列必须与本级别走势/方向同口径，不能拿笔中枢顶替 */
@@ -4969,7 +4969,7 @@ function renderMulti(items, meta){
               : ((x.res.pivots_main && x.res.pivots_main.length) ? x.res.pivots_main : (x.res.pivots || []));
     const piv = pvl.length ? pvl[pvl.length - 1] : null;
     const zv = piv ? (piv.ZD.toFixed(2) + "~" + piv.ZG.toFixed(2)) : "—";
-    let cov = "—", covColor = "#5f6368";
+    let cov = "—", covColor = "#6b7078";
     if (i > 0) {
       const upperPens = items[i-1].res.pens || [];
       const upStart = upperPens.length ? String(upperPens[upperPens.length-1].start_date || "") : "";
@@ -4996,13 +4996,13 @@ function renderMulti(items, meta){
 
   // ---- 各级缠论结构大图（与单级别那张同一套 renderChart：K线/笔/中枢/MACD/量）----
   h += '<div class="card"><h2>各级缠论结构图（K线 / 笔 / 中枢 / MACD / 量）</h2>';
-  h += '<div style="font-size:11px;color:#70757a;line-height:1.6;margin-bottom:6px">' +
+  h += '<div style="font-size:11px;color:#6b7078;line-height:1.6;margin-bottom:6px">' +
        '每一级都是同一套流水线画出来的：红绿K线 + 笔 + 中枢虚线 + MACD 副图 + 成交量副图，买卖点标在对应位置。</div>';
   items.forEach(function(x, i){
     h += '<div style="margin-bottom:10px">';
     var ord = (["①","②","③","④","⑤","⑥","⑦","⑧"][i] || String(i + 1));
     h += '<div style="font-size:12px;font-weight:700;margin:6px 0 4px;color:#c62828">' +
-         ord + ' ' + esc(x.lv) + '　<span style="font-weight:400;color:#5f6368;font-size:11px">' +
+         ord + ' ' + esc(x.lv) + '　<span style="font-weight:400;color:#6b7078;font-size:11px">' +
          (i === 0 ? "大级别·定方向" : (i === N-1 ? "最小级别·精确定位" : "中间级别·找买卖点")) +
          ' · ' + x.kl.length + ' 根</span></div>';
     h += '<div class="chart" id="mchart' + i + '"></div></div>';
@@ -5087,12 +5087,12 @@ function renderLinked(day, m30, dayKl, m30Kl, meta, m5, m5Kl){
   h += '<div class="card"><div class="lvl-title">' + (threeLevel ? "三层级别联立" : "两级级别联立") + ' · ' + esc(meta.stock) +
        '<small> · ' + esc(upName) + ' → ' + esc(midName) + (threeLevel ? ' → ' + esc(lowName) : '') + '</small></div>';
   if (V) {
-    const dc = V.day_dir === "多" ? "#d93025" : V.day_dir === "空" ? "#137333" : "#5f6368";
+    const dc = V.day_dir === "多" ? "#d93025" : V.day_dir === "空" ? "#137333" : "#6b7078";
     h += '<div style="background:#f1f6fe;border-left:3px solid #1a73e8;border-radius:6px;padding:10px 12px;margin-bottom:10px">';
     h += '<div style="font-size:13px;font-weight:700;margin-bottom:6px">联立裁决：' + esc(upName) + V.day_dir +
          ' · ' + esc(midName) + V.m30_dir + (threeLevel ? ' · ' + esc(lowName) + V.m5_dir : '') + '</div>';
     h += '<div style="font-size:12px;color:#3c4043;line-height:1.7;margin-bottom:6px">' + esc(V.trend_basis) + '</div>';
-    for (const n of V.notes) h += '<div style="font-size:11px;color:#5f6368;line-height:1.7">· ' + esc(n) + '</div>';
+    for (const n of V.notes) h += '<div style="font-size:11px;color:#6b7078;line-height:1.7">· ' + esc(n) + '</div>';
     h += '<div style="margin-top:8px;font-size:12px;font-weight:600;color:#1a73e8;line-height:1.7">→ ' + esc(V.action) + '</div>';
     h += '</div>';
   }
@@ -5143,7 +5143,7 @@ function renderLinked(day, m30, dayKl, m30Kl, meta, m5, m5Kl){
     h += '<div>· <b>时间不覆盖就标未通过</b>：小级别数据不覆盖信号日期时，直接标「时间未覆盖」，不拿别的时段的分钟数据冒充确认。</div>';
     h += '</div>';
 
-    h += '<div style="font-size:11px;color:#5f6368;line-height:1.7;margin-top:8px;padding-top:8px;border-top:1px dashed #e0e0e0">';
+    h += '<div style="font-size:11px;color:#6b7078;line-height:1.7;margin-top:8px;padding-top:8px;border-top:1px dashed #e0e0e0">';
     h += '数据覆盖　' + esc(upName) + ' ' + dayKl.length + ' 根（' + f(dFirst) + ' ~ ' + f(dLast) + '）';
     h += '　·　' + esc(midName) + ' ' + m30Kl.length + ' 根（' + f(mFirst) + ' ~ ' + f(mLast) + '）';
     if (threeLevel) h += '　·　' + esc(lowName) + ' ' + m5Kl.length + ' 根（' + f(kFirst) + ' ~ ' + f(kLast) + '）';
@@ -5180,23 +5180,23 @@ function renderLinked(day, m30, dayKl, m30Kl, meta, m5, m5Kl){
           不再取证（上一层未成立）/ 未提供」，旧版只认「背驰同向」，于是整张表全是「—」，
           等于把引擎给的证据全吞了；
        ③ 每层把「背驰点日期·价位、与本级别极值差几天」的 detail 露出来，页面才能核对同不同点。 */
-    h += '<div style="font-size:11px;color:#70757a;margin-bottom:8px">区间套不是「时间覆盖」就算过：低级别必须在本级别同一个转折点上背驰（价位同点）。' +
+    h += '<div style="font-size:11px;color:#6b7078;margin-bottom:8px">区间套不是「时间覆盖」就算过：低级别必须在本级别同一个转折点上背驰（价位同点）。' +
       '标「同点背驰」= 拿到了同一个点的次级别背驰；「未确认」= 段内有同向背驰但不在这个价位上；' +
       '「不适用」= 该候选根本不在本级别背驰段里；「不再取证」= 上一层已不成立，逐层向内就不必再看。</div>';
     h += '<table style="width:100%;border-collapse:collapse;font-size:11px">';
     const _lvlName = (cc, i, dflt) => { const x = (cc.chain || [])[i]; return (x && x.level) ? x.level : dflt; };
     const _l1n = tc[0] ? _lvlName(tc[0], 0, midName) : midName;
     const _l2n = tc[0] ? _lvlName(tc[0], 1, lowName) : lowName;
-    h += '<tr style="color:#70757a"><td style="padding:4px">信号</td><td>' + esc(_l1n) + '</td><td>' + esc(_l2n) + '</td><td>结论</td></tr>';
+    h += '<tr style="color:#6b7078"><td style="padding:4px">信号</td><td>' + esc(_l1n) + '</td><td>' + esc(_l2n) + '</td><td>结论</td></tr>';
     for (const c of tc) {
       const ch = c.chain || [];
       const cell = (i) => {
         const x = ch[i];
-        if (!x) return { st: '—', col: '#70757a', det: '' };
+        if (!x) return { st: '—', col: '#6b7078', det: '' };
         const st = String(x.status || '—');
         const col = (st === '同点背驰') ? '#137333'
           : (st === '未确认') ? '#b26a00'
-          : (st.indexOf('不适用') === 0 || st.indexOf('不再取证') === 0 || st.indexOf('未提供') === 0) ? '#5f6368'
+          : (st.indexOf('不适用') === 0 || st.indexOf('不再取证') === 0 || st.indexOf('未提供') === 0) ? '#6b7078'
           : '#b26a00';
         return { st: st, col: col, det: String(x.detail || '') };
       };
@@ -5205,12 +5205,12 @@ function renderLinked(day, m30, dayKl, m30Kl, meta, m5, m5Kl){
       const okAll = c.passed === true;
       const a1 = cell(0), a2 = cell(1);
       h += '<tr style="border-top:1px solid #f1f3f4"><td style="padding:5px">' + esc(c.type) + ' ' + esc(String(c.date || '').slice(0, 10));
-      if (a1.det) h += '<div style="font-size:10px;color:#70767e">' + esc(a1.det.slice(0, 90)) + '</div>';
-      if (a2.det) h += '<div style="font-size:10px;color:#70767e">' + esc(a2.det.slice(0, 90)) + '</div>';
+      if (a1.det) h += '<div style="font-size:10px;color:#6b7078">' + esc(a1.det.slice(0, 90)) + '</div>';
+      if (a2.det) h += '<div style="font-size:10px;color:#6b7078">' + esc(a2.det.slice(0, 90)) + '</div>';
       h += '</td>';
       h += '<td style="color:' + a1.col + '">' + esc(a1.st) + '</td>';
       h += '<td style="color:' + a2.col + '">' + esc(a2.st) + '</td>';
-      h += '<td style="color:' + (okAll ? '#137333' : '#5f6368') + ';font-weight:600">' + (okAll ? '通过' : '未通过') + '</td></tr>';
+      h += '<td style="color:' + (okAll ? '#137333' : '#6b7078') + ';font-weight:600">' + (okAll ? '通过' : '未通过') + '</td></tr>';
     }
     h += '</table></div>';
   }
@@ -5633,7 +5633,7 @@ function posCalcRender(hi, lo, px, dir) {
     return '<div style="color:#c62828;font-size:12px;padding:8px 0">低点和高点请填数字，且高点必须大于低点、低点大于 0。</div>';
   }
   var p = Number(px), hasP = isFinite(p) && p > 0;
-  var h = '<div style="margin-top:8px;font-size:11px;color:#5f6368">这段幅度 ' + o.span.toFixed(2)
+  var h = '<div style="margin-top:8px;font-size:11px;color:#6b7078">这段幅度 ' + o.span.toFixed(2)
     + '（' + o.lo.toFixed(2) + ' → ' + o.hi.toFixed(2) + '），'
     + (o.dir === "up" ? '按「先涨后回撤」算回撤位' : '按「先跌后反弹」算反弹位') + '。</div>';
   h += '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">';
@@ -5651,7 +5651,7 @@ function posCalcRender(hi, lo, px, dir) {
       + '<td style="padding:5px;color:#666">' + dist + '</td></tr>';
   }
   h += '</table>';
-  h += '<div style="margin-top:10px;font-size:11px;color:#5f6368">把这段当 1 浪，3 浪的延伸目标（以这段幅度为基准）：</div>';
+  h += '<div style="margin-top:10px;font-size:11px;color:#6b7078">把这段当 1 浪，3 浪的延伸目标（以这段幅度为基准）：</div>';
   h += '<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">';
   h += '<tr style="background:#fafafa;color:#666"><td style="padding:5px;width:56%">目标</td><td style="padding:5px">价位</td></tr>';
   for (var k = 0; k < o.waves.length; k++) {
@@ -6463,10 +6463,10 @@ function niuniuCore(kl, pens, opts) {
   if (sellHits.length && topDivAge <= 3) sellScore += 25;
   if (tReduce.hit && tReduce.age <= 3) sellScore += 10;
   var net = buyScore - sellScore;
-  var grade = '无共振', color = '#888', bias = '中性';
+  var grade = '无共振', color = '#8b9199', bias = '中性';
   if (buyHits.length && bottomDivAge <= 3 && (accum.lowZone || tAdd.hit)) { grade = '强共振 · 买'; color = '#8e0000'; bias = '买'; }
   else if (buyHits.length && (bottomDivAge <= 3 || tAdd.hit)) { grade = '共振 · 买'; color = '#b45309'; bias = '买'; }
-  else if (buyHits.length) { grade = '仅结构买点'; color = '#5f6368'; bias = '买'; }
+  else if (buyHits.length) { grade = '仅结构买点'; color = '#6b7078'; bias = '买'; }
   else if (sellHits.length && topDivAge <= 3) { grade = '强共振 · 卖'; color = '#0b6b38'; bias = '卖'; }
   else if (sellHits.length) { grade = '卖点结构'; color = '#0b6b38'; bias = '卖'; }
   else if (bottomDivAge <= 3 || tAdd.hit) { grade = '观察 · 底背/做T窗口'; color = '#b26a00'; bias = '中性'; }
@@ -6892,7 +6892,7 @@ function bpWfSummary(){
   var el = $("wfCount");
   if (!el) return;
   var keys = bpCheckedWf();
-  if (!keys.length) { el.textContent = "未启用"; el.style.color = "#5f6368"; el.style.background = "#f1f3f4"; el.style.borderColor = "#e0e0e0"; return; }
+  if (!keys.length) { el.textContent = "未启用"; el.style.color = "#6b7078"; el.style.background = "#f1f3f4"; el.style.borderColor = "#e0e0e0"; return; }
   var names = keys.map(function(k){ var m = (typeof WF !== "undefined" && WF.byKey(k)); return m ? m.short : k; });
   el.textContent = "已选 " + keys.length + "：" + names.join(" + ");
   el.style.color = "#137333"; el.style.background = "#e8f5e9"; el.style.borderColor = "#b7dfba";
@@ -7514,7 +7514,7 @@ function wfAuctionSave(){
   var obj = { zt: zt === "1" ? true : (zt === "0" ? false : null), vr: vr, amt: amt, hands: hands };
   if (!zt && !vr && !amt && !hands) {
     if (typeof WF !== "undefined" && WF.auctionSet) WF.auctionSet(code, null);
-    if (hint) { hint.style.color = "#5f6368"; hint.textContent = "已清除 " + code + " 的竞价数据。"; }
+    if (hint) { hint.style.color = "#6b7078"; hint.textContent = "已清除 " + code + " 的竞价数据。"; }
     return;
   }
   var rec = (typeof WF !== "undefined" && WF.auctionSet) ? WF.auctionSet(code, obj) : null;
@@ -7864,7 +7864,7 @@ function wfScan(){
   var poolCap = (typeof LICX !== "undefined" && LICX.pool) ? LICX.pool() : 200;
   if (limit > poolCap) limit = poolCap;
   window.__wfStop = false;
-  btn.disabled = true; out.innerHTML = ""; hint.style.color = "#5f6368";
+  btn.disabled = true; out.innerHTML = ""; hint.style.color = "#6b7078";
   if (stopBtn) stopBtn.style.display = "";
   hint.textContent = "正在准备股票池（" + (scope === "market" ? "全市场 · 成交额" : scope === "hot" ? "热门板块" : scope === "watch" ? "复盘池" : "自定义代码") + "）…";
   var p, poolNote = "";
@@ -7939,7 +7939,7 @@ function wfScan(){
       var onlyW2 = wfKeys.length === 1 && wfKeys[0] === "w2";
       var h = "";
       /* v1.60.480：结果头也带一次口径归属——结果会被截图/转发，光在控件区写一次不够 */
-      h += '<div id="wfLvOut480" style="font-size:9.5px;color:#5f6368;line-height:1.55;margin:0 0 5px;border-left:2px solid #dadce0;padding-left:5px">' +
+      h += '<div id="wfLvOut480" style="font-size:9.5px;color:#6b7078;line-height:1.55;margin:0 0 5px;border-left:2px solid #dadce0;padding-left:5px">' +
         wfLvHintText480() + '<br><span style="color:#5b6b7a">' + wfFlHintText482() + '</span>' +
         '<br><span style="color:#5b6b7a">' + wfFlHintText483() + '</span>' +
         '<br><span style="color:#5b6b7a">' + wfFlHintText484() + '</span>' +
@@ -8017,7 +8017,7 @@ function wfScan(){
         ? "战法1 有 " + w1un + " 只走到「候选」：第①步竞价涨停试盘、第③步量比/额/手数是 9:15—9:25 竞价口径，日线判不了。" +
           "在「②′ 竞价复核」抄入竞价数据后重跑，才可能变成命中。"
         : "";
-      hint.innerHTML = (poolNote ? '<div style="font-size:10px;color:#5f6368;line-height:1.7">' + esc(poolNote) + '</div>' : "") +
+      hint.innerHTML = (poolNote ? '<div style="font-size:10px;color:#6b7078;line-height:1.7">' + esc(poolNote) + '</div>' : "") +
         esc(head) + (tail ? '<div style="font-size:10px;color:#8a6d3b;line-height:1.7;margin-top:3px">' + tail + '</div>' : "") +
         (w1Note ? '<div style="font-size:10px;color:#8a6d3b;line-height:1.7;margin-top:3px">' + w1Note + '</div>' : "");
       return hit;
@@ -8104,7 +8104,7 @@ function bpSearch(){
   var poolCap = (typeof LICX !== "undefined" && LICX.pool) ? LICX.pool() : 200;
   if (limit > 0 && limit > poolCap) limit = poolCap;
   window.__bpStop = false;
-  btn.disabled = true; out.innerHTML = ""; hint.style.color = "#5f6368";
+  btn.disabled = true; out.innerHTML = ""; hint.style.color = "#6b7078";
   if (stopBtn) stopBtn.style.display = "";
   hint.textContent = "正在准备股票池（" + (scope === "market" ? "全市场 · 成交额" : scope === "hot" ? "热门板块" : scope === "watch" ? "复盘池" : "自定义代码") + "）…";
   var p;
@@ -8407,7 +8407,7 @@ function wfRenderLib(){
       } else {
         h += '<ol style="margin:0 0 0 17px;padding:0;font-size:10.8px;color:#3c4043;line-height:1.8">' +
           (w.conds || []).map(function(c){ return '<li>' + esc(WF.condLabel(c)) + '</li>'; }).join('') + '</ol>';
-        if (w.text || w.desc) h += '<div style="font-size:10px;color:#70767e;margin-top:5px;line-height:1.6;word-break:break-all">原文：' + esc(String(w.text || w.desc).replace(/\n/g, ' / ')) + '</div>';
+        if (w.text || w.desc) h += '<div style="font-size:10px;color:#6b7078;margin-top:5px;line-height:1.6;word-break:break-all">原文：' + esc(String(w.text || w.desc).replace(/\n/g, ' / ')) + '</div>';
         h += '<div style="display:flex;gap:8px;margin-top:7px">' +
           '<button class="mini-btn ghost" style="flex:1;width:auto;height:28px;font-size:11px;color:#1a4b8c;border-color:#cddff5;background:#f7fbff" onclick="wfEditCustom(\'' + esc(w.key) + '\')">编辑</button>' +
           '<button class="mini-btn ghost" style="flex:1;width:auto;height:28px;font-size:11px;color:#8e0000;border-color:#e8c9c9" onclick="wfDelCustom(\'' + esc(w.key) + '\')">删除</button>' +
@@ -8451,7 +8451,7 @@ function wfParsePreview(){
   var p = WF.parseText(text);
   var h = '<div style="color:#137333">识别出 <b>' + p.conds.length + '</b> 条可执行条件' + (p.unparsed.length ? '，<span style="color:#b26a00">' + p.unparsed.length + ' 句没识别</span>' : '') + '：</div>';
   if (p.conds.length) h += '<ol style="margin:3px 0 0 16px;padding:0">' + p.conds.map(function(c){
-    return '<li>' + esc(WF.condLabel(c)) + ' <span style="color:#70767e;font-size:10px">← ' + esc(String(c.raw || "").slice(0, 40)) + '</span></li>';
+    return '<li>' + esc(WF.condLabel(c)) + ' <span style="color:#6b7078;font-size:10px">← ' + esc(String(c.raw || "").slice(0, 40)) + '</span></li>';
   }).join("") + '</ol>';
   if (p.unparsed.length) {
     h += '<div style="color:#b26a00;margin-top:4px">没识别（不会计入判定，可改写）：</div>' +
@@ -8630,7 +8630,7 @@ function wfEmoRender(rows){
   head.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px;line-height:1.7">' +
     '<span>上证 <b style="color:' + (shC >= 0 ? "#b3261e" : "#146c33") + '">' + pct(shC) + '</b></span>' +
     '<span>深成 <b style="color:' + (szC >= 0 ? "#b3261e" : "#146c33") + '">' + pct(szC) + '</b></span>' +
-    '<span style="color:#5f6368">' + esc(bTxt) + '</span></div>' +
+    '<span style="color:#6b7078">' + esc(bTxt) + '</span></div>' +
     '<div style="font-size:10px;color:#8a6d3b;line-height:1.6;margin-top:2px">口径：指数取新浪日线（90 根）；涨跌家数只统计<b>当前扫描池</b>——全市场涨跌家数没有稳定接口，不冒充全市场。</div>';
   ring.innerHTML = WF_EMO9.map(function(e){ return wfEmoChip(e, st ? st.stage : 0); }).join("");
   if (st && st.stage >= 1) {
@@ -8638,9 +8638,9 @@ function wfEmoRender(rows){
     now.innerHTML = '<div style="background:' + (cur.tone === 1 ? "#fdf3f2" : cur.tone === 2 ? "#eef8f2" : "#f7f8fa") +
       ';border:1px solid ' + (cur.tone === 1 ? "#f0c8c4" : cur.tone === 2 ? "#c3e2cf" : "#e2e6ec") + ';border-radius:10px;padding:8px 10px">' +
       '<div style="font-size:12.5px"><b>第 ' + st.stage + ' 阶段 · ' + esc(st.name) + '</b>' +
-      (st.date ? '<span style="color:#5f6368;font-size:10px;margin-left:6px">' + esc(st.date) + '</span>' : '') + '</div>' +
+      (st.date ? '<span style="color:#6b7078;font-size:10px;margin-left:6px">' + esc(st.date) + '</span>' : '') + '</div>' +
       '<div style="font-size:11px;color:#333;line-height:1.65;margin-top:3px">' + esc(cur.act) + '</div>' +
-      '<div style="font-size:10px;color:#5f6368;line-height:1.6;margin-top:3px">引擎代理：当日 ' + pct(st.chg1) + ' · 5 日 ' + pct(st.chg5) +
+      '<div style="font-size:10px;color:#6b7078;line-height:1.6;margin-top:3px">引擎代理：当日 ' + pct(st.chg1) + ' · 5 日 ' + pct(st.chg5) +
       ' · 5 日线 ' + (isFinite(st.ma5) ? st.ma5.toFixed(2) : "—") + ' · 20 日线 ' + (isFinite(st.ma20) ? st.ma20.toFixed(2) : "—") + '</div></div>';
   } else {
     now.innerHTML = '<div style="font-size:11px;color:#b26a00;line-height:1.7">' + esc(err || "还没有指数日线：点「刷新指数」，或等 App 联网后自动取。") + '</div>';
@@ -8648,7 +8648,7 @@ function wfEmoRender(rows){
 }
 function wfEmoRefresh(){
   var hint = $("wfEmoHint");
-  if (hint) { hint.style.color = "#5f6368"; hint.textContent = "正在取上证 / 深成日线…"; }
+  if (hint) { hint.style.color = "#6b7078"; hint.textContent = "正在取上证 / 深成日线…"; }
   return wfIdxEnsure(true).then(function(){
     wfEmoRender(WF_LAST_ROWS);
     if (hint) {
@@ -8902,7 +8902,7 @@ function wfTaskBarPaint(){
     : (lastAny ? "上次 " + lastAny : "—");
   el.style.color = color;
   el.innerHTML = '<b style="color:' + color + '">' + dot + " " + esc(head) + "</b>" +
-    '<span style="color:#5f6368"> ｜ 下次 ' + esc(next) + (on && bestAt ? " · " + esc(bestAt) : "") + "</span>" +
+    '<span style="color:#6b7078"> ｜ 下次 ' + esc(next) + (on && bestAt ? " · " + esc(bestAt) : "") + "</span>" +
     '<span style="color:#8a8a8a"> ｜ 守护 ' + esc(wfGuardText()) + "</span>";
 }
 
@@ -9117,12 +9117,12 @@ function wfPushAlert(a){
 function wfRenderAlert(){
   var box = $("wfAlertList");
   if (!box) return;
-  if (!WF_ALERTS.length) { box.innerHTML = '<div style="color:#5f6368">还没有提醒。定时任务跑完会写在这里。</div>'; return; }
+  if (!WF_ALERTS.length) { box.innerHTML = '<div style="color:#6b7078">还没有提醒。定时任务跑完会写在这里。</div>'; return; }
   box.innerHTML = WF_ALERTS.map(function(a){
     var d = new Date(a.ts);
     var when = wfPad2(d.getMonth() + 1) + "-" + wfPad2(d.getDate()) + " " + wfPad2(d.getHours()) + ":" + wfPad2(d.getMinutes());
     var rows = (a.rows || []).slice(0, 10).map(function(r){
-      return '<div style="font-size:11px;color:#333">' + esc(r.name || "") + ' <span style="color:#888">' + esc(r.code || "") + '</span>' +
+      return '<div style="font-size:11px;color:#333">' + esc(r.name || "") + ' <span style="color:#8b9199">' + esc(r.code || "") + '</span>' +
         (isFinite(r.price) ? ' <span style="margin-left:4px">' + r.price.toFixed(2) + '</span>' : '') +
         (r.hits && r.hits.length ? ' <span style="color:#137333;font-size:10px">' + esc(r.hits.map(function(k){ var m = wfMeta(k); return m ? m.short : k; }).join("+")) + '</span>' : '') + '</div>';
     }).join("");
@@ -9169,7 +9169,7 @@ function wfRunSchedNow(id){
   WF_SCHED.forEach(function(x){ if (x.id === id) s = x; });
   if (!s) return;
   var hint = $("wfHint");
-  if (hint) { hint.style.color = "#5f6368"; hint.textContent = "正在跑定时任务 " + s.at + " …"; }
+  if (hint) { hint.style.color = "#6b7078"; hint.textContent = "正在跑定时任务 " + s.at + " …"; }
   wfSchedRun(s, false, true).then(function(hit){
     s.lastRun = wfYmd(new Date()); wfSaveSched(); wfRenderSched();
     wfSyncAlarm(true);
@@ -9526,8 +9526,8 @@ function wfPipeRender() {
   var cn = same(pick) ? (pick.list || []).length : 0;
   var rn = (run && run.date === today) ? run : {};
   /* v1.60.351：面板改成「三段流水线 + 结果卡」，一眼看清 收池 → 保留 → 精选 的漏斗 */
-  st.innerHTML = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;color:#5f6368">' +
-      '<span style="background:' + (cfg.on ? "#e8f5e9" : "#f1f3f4") + ';color:' + (cfg.on ? "#137333" : "#5f6368") +
+  st.innerHTML = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;color:#6b7078">' +
+      '<span style="background:' + (cfg.on ? "#e8f5e9" : "#f1f3f4") + ';color:' + (cfg.on ? "#137333" : "#6b7078") +
       ';border:1px solid ' + (cfg.on ? "#b7dfba" : "#e0e3e8") + ';border-radius:5px;padding:0 6px;font-weight:700">' +
       (cfg.on ? "⚡ 自动跑 · 开" : "自动跑 · 关") + '</span>' +
       '<span>今日 ' + esc(today) + '</span>' +
@@ -9563,7 +9563,7 @@ function wfPipeRender() {
     (keep.list || []).slice(0, 8).forEach(function (x) {
       rows.push('<div style="display:flex;gap:6px;align-items:center;padding:3px 2px"><span style="flex:0 0 46px;font-size:10.5px;font-weight:700;color:#202124">' + esc(x.c) + "</span>" +
         '<span style="flex:1;min-width:0;font-size:10.5px;color:#3c4043;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.n || "") + "</span>" +
-        '<span style="flex:0 0 auto;font-size:9.5px;color:#5f6368">' + (x.gap == null ? "—" : x.gap.toFixed(2)) + "% · 量比 " + (isFinite(x.vr) ? x.vr.toFixed(2) : "—") + "</span></div>");
+        '<span style="flex:0 0 auto;font-size:9.5px;color:#6b7078">' + (x.gap == null ? "—" : x.gap.toFixed(2)) + "% · 量比 " + (isFinite(x.vr) ? x.vr.toFixed(2) : "—") + "</span></div>");
     });
   }
   if (pn) {
@@ -9571,7 +9571,7 @@ function wfPipeRender() {
     (pool.list || []).slice(0, 8).forEach(function (x) {
       rows.push('<div style="display:flex;gap:6px;align-items:center;padding:3px 2px"><span style="flex:0 0 46px;font-size:10.5px;font-weight:700;color:#202124">' + esc(x.c) + "</span>" +
         '<span style="flex:1;min-width:0;font-size:10.5px;color:#3c4043;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.n || "") + "</span>" +
-        '<span style="flex:0 0 auto;font-size:9.5px;color:#5f6368">' + (x.price || 0).toFixed(2) + " / 涨停 " + (x.lim || 0).toFixed(2) + "</span></div>");
+        '<span style="flex:0 0 auto;font-size:9.5px;color:#6b7078">' + (x.price || 0).toFixed(2) + " / 涨停 " + (x.lim || 0).toFixed(2) + "</span></div>");
     });
     if (pn > 8) rows.push('<div style="color:#8a8f99;font-size:9.5px;margin-top:2px">… 另有 ' + (pn - 8) + " 只</div>");
   }
@@ -9644,7 +9644,7 @@ function wfPipeBindUI() {
       wfPipeSet(WF_PIPE.runKey, {});
       WF_PIPE.lastErr = "";
       var hint = $("wfPipeHint");
-      if (hint) { hint.style.color = "#5f6368"; hint.textContent = "池子已清空（三个阶段的今日记录也清了，可重跑）。"; }
+      if (hint) { hint.style.color = "#6b7078"; hint.textContent = "池子已清空（三个阶段的今日记录也清了，可重跑）。"; }
       wfPipeRender();
     };
   }
@@ -9871,7 +9871,7 @@ function ctNameDropRender(){
     (n ? '这些名字不会进缓存，也不会出现在记录列表里。' : '目前没有拦截记录。') + '</div>';
   if (n) {
     h += '<table style="width:100%;font-size:10.5px;border-collapse:collapse">' +
-      '<thead><tr style="color:#5f6368;border-bottom:1px solid #e8eaed">' +
+      '<thead><tr style="color:#6b7078;border-bottom:1px solid #e8eaed">' +
       '<th style="text-align:left;font-weight:500;padding:2px 0">时间</th>' +
       '<th style="text-align:left;font-weight:500">代码</th>' +
       '<th style="text-align:left;font-weight:500">被拒的名字</th>' +
@@ -9879,7 +9879,7 @@ function ctNameDropRender(){
     CT_NAME_DROP.slice().reverse().forEach(function (r) {
       var d = new Date(r.at || Date.now());
       h += '<tr style="border-bottom:1px solid #f1f3f4">' +
-        '<td style="padding:2px 0;color:#70767e">' + (d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' : '') + d.getDate() +
+        '<td style="padding:2px 0;color:#6b7078">' + (d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' : '') + d.getDate() +
         ' ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes() + '</td>' +
         '<td><b>' + esc(ctNameClean(r.code) || "—") + '</b></td>' +
         '<td>' + esc(String(r.name || "—")) + '</td>' +
@@ -10125,7 +10125,7 @@ function sbBind(){
     if (!list || !list.length) { hide(); return; }
     box.innerHTML = list.map(function(x, i){
       return '<div class="sbi" data-i="' + i + '" style="padding:7px 10px;border-bottom:1px solid #f1f1f1;font-size:13px;cursor:pointer">' +
-        '<b>' + esc(x.name) + '</b> <span style="color:#888">' + esc(x.code) + '</span>' +
+        '<b>' + esc(x.name) + '</b> <span style="color:#8b9199">' + esc(x.code) + '</span>' +
         '<span style="float:right;color:#bbb;font-size:11px">' + esc(x.py) + '</span></div>';
     }).join("");
     box.__list = list;
@@ -10162,7 +10162,7 @@ function sbBindTdInput(inp, box, codeEl, nameEl){
     if (!list || !list.length) { hide(); return; }
     box.innerHTML = list.map(function(x, i){
       return '<div data-i="' + i + '" style="padding:7px 10px;border-bottom:1px solid #f1f1f1;font-size:13px;cursor:pointer">' +
-        '<b>' + esc(x.name) + '</b> <span style="color:#888">' + esc(x.code) + '</span>' +
+        '<b>' + esc(x.name) + '</b> <span style="color:#8b9199">' + esc(x.code) + '</span>' +
         '<span style="float:right;color:#bbb;font-size:11px">' + esc(x.py || "") + '</span></div>';
     }).join("");
     box.__list = list;
@@ -10235,7 +10235,7 @@ if ($("toHoldBtn")) {
       setTimeout(function(){
         $("rvTdPrice").focus();
         $("rvTdPrice").scrollIntoView({block: "center"});
-        $("rvTdHint").style.color = "#5f6368";
+        $("rvTdHint").style.color = "#6b7078";
         $("rvTdHint").textContent = "已把 " + code + (useName ? " " + useName : "") +
           " 带进表单；按真实成交价和股数填写后点「登记买入」。";
       }, 150);
@@ -10520,7 +10520,7 @@ if ($("licAct")) {
     var v = ($("licCode").value || "").trim();
     if (!v) { $("licHint").style.color = "#d93025"; $("licHint").textContent = "请先粘贴授权码"; return; }
     /* Android 走同步返回、iOS 走原生异步回调，统一在 done 里更新界面 */
-    $("licHint").style.color = "#5f6368";
+    $("licHint").style.color = "#6b7078";
     $("licHint").textContent = "正在校验…";
     LIC.activate(v, function(r){
       if (r && r.ok) {
@@ -10537,7 +10537,7 @@ if ($("licAct")) {
   $("licClear").onclick = function(){
     if (!confirm("确定清除本机授权？清除后「选股扫描」和「三级及以上联立」会恢复限制。")) return;
     LIC.clear(function(){
-      $("licHint").style.color = "#5f6368";
+      $("licHint").style.color = "#6b7078";
       $("licHint").textContent = "已清除本机授权。";
     });
   };
@@ -10550,7 +10550,7 @@ if ($("licAct")) {
       $("licCopy").textContent = "已复制";
       setTimeout(function(){ $("licCopy").textContent = "复制"; }, 1500);
     } else {
-      $("licHint").style.color = "#5f6368";
+      $("licHint").style.color = "#6b7078";
       $("licHint").textContent = "长按上方机器码框手动复制：" + LIC.machine();
     }
   };
@@ -10861,7 +10861,7 @@ function agRenderOut(scale){
   var modeTxt = isMulti ? (agMultiLevels().join(" → ")) : (scale === 240 ? "日线" : "30分钟");
   var h = '<div class="card" style="margin-top:10px"><h2>扫描结果（' + esc(modeTxt) + ' · 按结构强度排序）</h2>';
   if (isMulti){
-    h += '<div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:6px">' +
+    h += '<div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:6px">' +
          '多级联立模式：每只标的都跑了上面这条级别链，从大级别到小级别逐个分解，方向由最大级别定、买点由最小级别定。</div>';
   }
   h += '<div style="font-size:11px;line-height:1.7;background:' + (sameAll ? "#e8f5e9" : "#fff3e0") +
@@ -10896,7 +10896,7 @@ function agRenderOut(scale){
         return '<span style="color:' + c + '">' + esc(lv.replace("分钟","分")) + esc(d) + '</span>';
       }).join('<br>');
       var vc = r.multi.vLevel === "strong" ? plColor(r.multi.top === "多" ? 1 : -1)
-             : (r.multi.vLevel === "warn" ? "#b26a00" : "#5f6368");
+             : (r.multi.vLevel === "warn" ? "#b26a00" : "#6b7078");
       h += '<td style="font-size:10px;line-height:1.5">' + lvTxt +
            '<div style="color:' + vc + ';font-weight:700;margin-top:2px">' + esc(r.multi.verdict) + '</div>' +
            (r.multi.covN ? '<div style="color:#6b7078;font-size:9px">时间覆盖 ' + r.multi.covOk + '/' + r.multi.covN + '</div>' : '') +
@@ -10910,8 +10910,8 @@ function agRenderOut(scale){
     if (ct) h += '<br><span style="color:' + ct.c + ';font-size:10px">套：' + ct.t + '</span>';
     h += '</td>';
     h += '<td style="color:' + tone + ';white-space:nowrap">' + (r.score > 0 ? "+" : "") + r.score + '</td></tr>';
-    h += '<tr style="border-bottom:1px solid #f2f2f2"><td colspan="6" style="padding:0 4px 6px;font-size:10px;color:#888;line-height:1.6">' + esc(r.why) +
-         (isMulti && r.multi ? '<br><span style="color:#70757a">量能：' + r.multi.volTags.map(esc).join(" · ") + '</span>' : '') +
+    h += '<tr style="border-bottom:1px solid #f2f2f2"><td colspan="6" style="padding:0 4px 6px;font-size:10px;color:#8b9199;line-height:1.6">' + esc(r.why) +
+         (isMulti && r.multi ? '<br><span style="color:#6b7078">量能：' + r.multi.volTags.map(esc).join(" · ") + '</span>' : '') +
          '</td></tr>';
   });
   h += '</table></div>';
@@ -10927,7 +10927,7 @@ function agRenderOut(scale){
          (mAll.length ? "（" + mAll.map(function(r){ return esc(r.u.name); }).join("、") + '）' : '') +
          '　·　小级别反向调整 <b style="color:#b26a00">' + mWarn.length + '</b> 只' +
          '　·　盘整/分歧 <b>' + mNeu.length + '</b> 只';
-    h += '<br><span style="color:#5f6368">只有「全级别同向」才给 +5 分加分；小级别反向会自动扣分，避免在大级别看多、小级别已转空时追多。</span></div>';
+    h += '<br><span style="color:#6b7078">只有「全级别同向」才给 +5 分加分；小级别反向会自动扣分，避免在大级别看多、小级别已转空时追多。</span></div>';
   }
   h += '强结构（≥4 分）：<b>' + (strong.length ? strong.map(function(r){ return esc(r.u.name) + "（" + r.score + "）"; }).join("、") : "无") + '</b><br>';
   h += '弱势/回避（≤-2 分）：' + (ok.filter(function(r){ return r.score <= -2; }).map(function(r){ return esc(r.u.name); }).join("、") || "无") + '<br>';
@@ -10949,7 +10949,7 @@ function agRenderOut(scale){
       (ct2 ? '<span style="font-size:9px;color:' + ct2.c + '">套·' + ct2.t + '</span>' : '') +
       '<br><span style="font-size:10px;color:#aaa">结构 ' + r.score + ' 分 · ' + esc(last ? last.type : "无信号") +
       (r.m30div ? ' · ' + esc(r.m30div) : '') + '</span>' +
-      (plan ? '<br><span style="font-size:9px;color:#888">触发 ' + agFmt(plan.entry) + ' ／ 止损 ' + agFmt(plan.stop) + '（' + (AG_STOP_PCT * 100).toFixed(0) + '%） ／ 参考位 ' + agFmt(plan.target) + '（不强制止盈）' + (plan.lowQuality ? '<span style="color:#c47f17"> ／ 0~3 分档仅观察</span>' : '') + '</span>' : '') +
+      (plan ? '<br><span style="font-size:9px;color:#8b9199">触发 ' + agFmt(plan.entry) + ' ／ 止损 ' + agFmt(plan.stop) + '（' + (AG_STOP_PCT * 100).toFixed(0) + '%） ／ 参考位 ' + agFmt(plan.target) + '（不强制止盈）' + (plan.lowQuality ? '<span style="color:#c47f17"> ／ 0~3 分档仅观察</span>' : '') + '</span>' : '') +
       (r.lower ? '<br><span style="font-size:9px;color:#bbb">' + esc(r.lower) + '</span>' : '') + '</div>';
     if (plan && !plan.lowQuality) {
       var key = "K" + regList.length;
@@ -11187,7 +11187,7 @@ function agGroupTable(list){
   });
   if (!any) return '<div style="color:#6b7078;font-size:10px">暂无已验证的带区间套记录（新区间套结论随信号一起入库，老记录标「未记录」）。</div>';
   return '<table style="width:100%;border-collapse:collapse;font-size:10px;margin:2px 0">' +
-    '<tr style="color:#888;text-align:left"><th>区间套</th><th>已验证</th><th>胜率</th><th>平均盈亏</th></tr>' + rows + '</table>';
+    '<tr style="color:#8b9199;text-align:left"><th>区间套</th><th>已验证</th><th>胜率</th><th>平均盈亏</th></tr>' + rows + '</table>';
 }
 
 /* ===== v1.14 复盘视图：把一笔历史信号后来怎么走的画出来 =====
@@ -11352,7 +11352,7 @@ function agAlarmStateText(){
   var po = cfg.preOn !== false, qo = cfg.postOn !== false;
   return "盘前提醒 <b>" + esc(pre) + "</b>" + (po ? "（开）" : "（<span style=\"color:#8a6f5e\">关 · 时刻保留</span>）") +
     " ／ 收盘复盘 <b>" + esc(post) + "</b>" + (qo ? "（开）" : "（<span style=\"color:#8a6f5e\">关 · 时刻保留</span>）") +
-    "<br><span style=\"color:#5f6368\">每天按这两个时刻由系统闹钟提醒；关掉只是不响，时刻不改，重新打开即沿用。</span>";
+    "<br><span style=\"color:#6b7078\">每天按这两个时刻由系统闹钟提醒；关掉只是不响，时刻不改，重新打开即沿用。</span>";
 }
 
 function agSaveAlarms(){

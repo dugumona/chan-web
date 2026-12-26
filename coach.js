@@ -82,7 +82,7 @@ var COACH = (function(){
 
   /* ---------- 本地四段 ---------- */
   function stanceColor(k){
-    return k==="可试单"?"#137333":(k==="先离场"?"#c62828":(k==="只做反弹"?"#b45309":(k==="等回踩"||k==="区间操作"?"#1a56a0":"#5f6368")));
+    return k==="可试单"?"#137333":(k==="先离场"?"#c62828":(k==="只做反弹"?"#b45309":(k==="等回踩"||k==="区间操作"?"#1a56a0":"#6b7078")));
   }
   function posText(price,zd,zg){
     if(!isFinite(price)||!isFinite(zd)||!isFinite(zg)) return "中枢位置待定";
@@ -367,7 +367,7 @@ var COACH = (function(){
         }
       }catch(err){}
     });
-    if(per.length>1) preview += '<br><span style="font-size:11px;color:#5f6368">各级结论：'+per.join(' · ')+'</span>';
+    if(per.length>1) preview += '<br><span style="font-size:11px;color:#6b7078">各级结论：'+per.join(' · ')+'</span>';
     try {
       var audit = (typeof rvLevelAuditText === "function") ? rvLevelAuditText(items) : "";
       if(audit) preview += '<br><span style="font-size:11px;color:#8e0000">级别校验：'+audit+'</span>';

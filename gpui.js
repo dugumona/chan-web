@@ -334,7 +334,7 @@ function fetchIntl() {
     var el = $("gpProg");
     if (!el) return;
     el.innerHTML = html;
-    el.style.color = color || "#5f6368";
+    el.style.color = color || "#6b7078";
   }
 
   /* ============================ 维度选择 UI ============================ */
@@ -897,17 +897,17 @@ function fetchIntl() {
     dims.forEach(function (k) {
       var d = G.DIM_MAP[k], s = dim[k];
       var v = s && isFin(s.score) ? s.score : null;
-      var col = v === null ? "#bbb" : (v >= 70 ? "#137333" : (v >= 55 ? "#5f6368" : "#8e0000"));
+      var col = v === null ? "#bbb" : (v >= 70 ? "#137333" : (v >= 55 ? "#6b7078" : "#8e0000"));
       h += '<span style="font-size:10.5px;color:#444">' + esc2(d.name) +
         ' <b style="color:' + col + '">' + (v === null ? "—" : v) + "</b></span>";
     });
     return h + "</div>";
   }
   function verdict(score) {
-    if (score === null || !isFin(score)) return { t: "数据不足", c: "#5f6368" };
+    if (score === null || !isFin(score)) return { t: "数据不足", c: "#6b7078" };
     if (score >= 75) return { t: "可跟进", c: "#137333" };
     if (score >= 65) return { t: "可观察·小仓", c: "#8a6d00" };
-    if (score >= 55) return { t: "观望", c: "#5f6368" };
+    if (score >= 55) return { t: "观望", c: "#6b7078" };
     return { t: "回避", c: "#8e0000" };
   }
 
@@ -919,7 +919,7 @@ function fetchIntl() {
      可跟进 = 买点成立（非观望）+ 盈亏比 ≥1.2 + 分 ≥58（约前 15%）+ 所在板块分 ≥65。 */
   var STK_T = { follow: 58, observe: 54, avoid: 48, rr: 1.2, sector: 65 };
   function stockVerdict(score, plan, secScore) {
-    if (!isFin(score)) return { t: "数据不足", c: "#5f6368", tier: "none", why: "维度分缺失" };
+    if (!isFin(score)) return { t: "数据不足", c: "#6b7078", tier: "none", why: "维度分缺失" };
     var okPlan = !!(plan && plan.kind && !plan.watch);
     var rr = okPlan && isFin(plan.rr) ? plan.rr : null;
     /* 买区必须贴现价：三买预备允许 -20% 的回抽等待区，但那是「等回抽」，不是现在能跟进 */
@@ -934,7 +934,7 @@ function fetchIntl() {
                     (rr < STK_T.rr ? "盈亏比 " + rr + " < " + STK_T.rr
                                    : "板块分 " + (isFin(secScore) ? secScore : "—") + " < " + STK_T.sector)) };
     if (score >= STK_T.avoid)
-      return { t: "观望", c: "#5f6368", tier: "watch",
+      return { t: "观望", c: "#6b7078", tier: "watch",
                why: okPlan ? "分 " + score + " < 可观察线 " + STK_T.observe
                            : "买点未成立（" + ((plan && plan.kind) || "无结构") + "）" };
     return { t: "回避", c: "#8e0000", tier: "avoid", why: "分 " + score + " < " + STK_T.avoid };
@@ -1031,7 +1031,7 @@ function fetchIntl() {
     var line = stockLine(sk, c, v, plan);
     var canWrap = (typeof CORE !== "undefined" && CORE && CORE.cardWrap);
     var top = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">' +
-      '<div><b style="font-size:13px">' + esc2(sk.name) + '</b> <span style="font-size:11px;color:#888">' + esc2(sk.code) + '</span></div>' +
+      '<div><b style="font-size:13px">' + esc2(sk.name) + '</b> <span style="font-size:11px;color:#8b9199">' + esc2(sk.code) + '</span></div>' +
       '<div style="font-size:12px"><b>' + (isFin(sk.price) ? sk.price.toFixed(2) : "—") + '</b> ' +
       '<span style="color:' + ((sk.chg || 0) >= 0 ? "#d93025" : "#137333") + '">' +
       (isFin(sk.chg) ? (sk.chg >= 0 ? "+" : "") + sk.chg.toFixed(2) + "%" : "—") + '</span></div></div>';
@@ -1048,9 +1048,9 @@ function fetchIntl() {
     if (plan && plan.watch) {
       /* 买点未成立：只给观察位，不给止损/止盈，避免出现「止损高于现价」这种自相矛盾的数字 */
       h += '<div style="margin-top:6px;font-size:11.5px;line-height:1.75">' +
-        '<div><b>买点：观望</b> <span style="color:#888;font-size:10px">' + esc2(plan.levelText || "") + '</span></div>' +
+        '<div><b>买点：观望</b> <span style="color:#8b9199;font-size:10px">' + esc2(plan.levelText || "") + '</span></div>' +
         '<div>观察位 <b>' + px2(plan.buyLo) + "~" + px2(plan.buyHi) + '</b>' +
-        (isFin(plan.distPct) ? '<span style="color:#888">（距现价 ' + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + '%，站回才算）</span>' : '') +
+        (isFin(plan.distPct) ? '<span style="color:#8b9199">（距现价 ' + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + '%，站回才算）</span>' : '') +
         '</div>' +
         '<div style="color:#8e0000">止损 / 止盈 / 持仓周期：<b>买点未成立，暂不给</b>（先等站回中枢下沿）</div>' +
         '<div>仓位 <b>' + esc2(sk.pos.text) + '</b></div>' +
@@ -1058,9 +1058,9 @@ function fetchIntl() {
         '</div>';
     } else if (plan) {
       h += '<div style="margin-top:6px;font-size:11.5px;line-height:1.75">' +
-        '<div><b>买点：' + esc2(plan.kind) + '</b>' + (sk.plan && sk.plan.levelText ? ' <span style="color:#888;font-size:10px">' + esc2(plan.levelText) + '</span>' : '') + '</div>' +
+        '<div><b>买点：' + esc2(plan.kind) + '</b>' + (sk.plan && sk.plan.levelText ? ' <span style="color:#8b9199;font-size:10px">' + esc2(plan.levelText) + '</span>' : '') + '</div>' +
         '<div>买区 <b>' + plan.buyLo.toFixed(2) + "~" + plan.buyHi.toFixed(2) + '</b>' +
-        (isFin(plan.distPct) ? '<span style="color:#888">（距现价 ' + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + '%）</span>' : '') +
+        (isFin(plan.distPct) ? '<span style="color:#8b9199">（距现价 ' + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + '%）</span>' : '') +
         ' ｜ 止损 <b style="color:#8e0000">' + plan.stop.toFixed(2) + '</b>（' + plan.stopPct.toFixed(1) + '%）' +
         ' ｜ 止盈1 <b style="color:#137333">' + plan.tp1.toFixed(2) + '</b>（+' + plan.tp1Pct.toFixed(1) + '%）' +
         ' ｜ 止盈2 <b style="color:#137333">' + plan.tp2.toFixed(2) + '</b>（+' + plan.tp2Pct.toFixed(1) + '%）</div>' +
@@ -1099,7 +1099,7 @@ function fetchIntl() {
           fmtAmt(r.amt) + (isFin(r.vol) && r.vol > 0 ? " / " + (r.vol / 1e4).toFixed(0) + " 万股" : "") +
           " @" + (isFin(r.price) ? r.price.toFixed(2) : "—") +
           (isFin(r.premium) ? (r.premium >= 0 ? "（溢价 " : "（折价 ") + Math.abs(r.premium).toFixed(1) + "%）" : "") +
-          " <span style=\"color:#888\">" + esc2((r.buyer || "—").slice(0, 14)) + " ← " + esc2((r.seller || "—").slice(0, 14)) + "</span></div>";
+          " <span style=\"color:#8b9199\">" + esc2((r.buyer || "—").slice(0, 14)) + " ← " + esc2((r.seller || "—").slice(0, 14)) + "</span></div>";
       });
     }
 
@@ -1141,7 +1141,7 @@ function fetchIntl() {
   function renderStockGate(g) {
     if (!g) return "";
     var h = '<div class="card" style="padding:10px 12px">';
-    var c = g.follow ? "#137333" : (g.observe ? "#8a6d00" : "#5f6368");
+    var c = g.follow ? "#137333" : (g.observe ? "#8a6d00" : "#6b7078");
     h += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
       '<h2 style="margin-bottom:2px">可跟进个股</h2>' +
       '<div style="font-size:11px;color:#444">本次 <b>' + g.n + '</b> 只 · 可跟进 <b style="color:' + c + '">' + g.follow +
@@ -1154,7 +1154,7 @@ function fetchIntl() {
       h += '<div style="margin-top:5px">';
       g.items.forEach(function (x) {
         h += '<div style="font-size:11px;color:#333;line-height:1.7;border-top:1px dashed #eee;padding-top:4px">' +
-          '<b>' + esc2(x.name) + '</b> <span style="color:#888">' + esc2(x.code) + " · " + esc2(x.s) + '</span>' +
+          '<b>' + esc2(x.name) + '</b> <span style="color:#8b9199">' + esc2(x.code) + " · " + esc2(x.s) + '</span>' +
           ' ｜ 分 <b>' + x.score + '</b> ｜ ' + esc2(x.kind) +
           ' ｜ 买区 <b>' + px2(x.buyLo) + "~" + px2(x.buyHi) + '</b>' +
           (isFin(x.dist) ? '（距现价 ' + (x.dist >= 0 ? "+" : "") + x.dist.toFixed(1) + '%）' : "") +
@@ -1193,7 +1193,7 @@ function fetchIntl() {
       " ｜ 成交 " + fmtAmt(s.amount) + " ｜ 涨停 " + (s.zt || 0) + " 家" +
       (s.lead ? " ｜ 领涨 " + esc2(s.lead) : "") +
       (s.candN != null ? " ｜ 候选 " + s.candN + " 只 / 深挖 " + (s.digN || 0) + " / 展示 " + (s.shownN || 0) : "") + "</div>";
-    h += '<div style="font-size:10.5px;color:#5f6368;margin-top:3px">板块分 = 热度 ' + sc.heat + "（35%）· 环境 " + (sc.env == null ? "—" : sc.env) + "（25%）· 成分股 " + (sc.stocks == null ? "—" : sc.stocks) + "（40%）</div>";
+    h += '<div style="font-size:10.5px;color:#6b7078;margin-top:3px">板块分 = 热度 ' + sc.heat + "（35%）· 环境 " + (sc.env == null ? "—" : sc.env) + "（25%）· 成分股 " + (sc.stocks == null ? "—" : sc.stocks) + "（40%）</div>";
     h += dimBars(s.dim, ["theme", "policy", "intl", "zt", "macro", "idx"].filter(function (k) { return ((GPD.last && GPD.last.dims) || []).indexOf(k) >= 0; }));
     /* 驱动理由：取各维第一条证据 */
     var drives = [];
@@ -1265,7 +1265,7 @@ function fetchIntl() {
     ["hf_XAU", "hf_CL", "usIXIC", "usSOXX", "hkHSI"].forEach(function (k) {
       var q = iq[k];
       if (!q || !isFin(q.chg)) return;
-      h += '<span style="margin-left:12px;color:#5f6368">' + esc2(q.name || k) + " " +
+      h += '<span style="margin-left:12px;color:#6b7078">' + esc2(q.name || k) + " " +
         (q.chg >= 0 ? "+" : "") + q.chg.toFixed(2) + "%</span>";
     });
     h += "</div>";
@@ -1335,7 +1335,7 @@ function fetchIntl() {
       if (r && r.sectors && Date.now() - r.ts < 24 * 3600e3) {
         GPD.last = r;
         render(r);
-        setProg("已恢复上次股评（" + fmtTime(r.ts) + "），可点上面按钮重新生成。", "#5f6368");
+        setProg("已恢复上次股评（" + fmtTime(r.ts) + "），可点上面按钮重新生成。", "#6b7078");
       }
     } catch (e) {}
   }
@@ -1374,7 +1374,7 @@ function fetchIntl() {
       GPD.last = null;
       try { localStorage.removeItem(GPD.KEY); } catch (e) {}
       if ($("gpOut")) $("gpOut").innerHTML = "";
-      setProg("已清空。", "#5f6368");
+      setProg("已清空。", "#6b7078");
     };
     restore();
   }

@@ -279,7 +279,7 @@ var EVO = (function(){
     var r=rec.review;
     if (!r){
       var c=cfg();
-      return '<div style="color:#5f6368">'+(c.url?'待复核：点「复核这次分析」调用中转服务。':'未配置中转地址；点「复核这次分析」会复制审计包和指令，可粘贴给任意大模型。')+'</div>';
+      return '<div style="color:#6b7078">'+(c.url?'待复核：点「复核这次分析」调用中转服务。':'未配置中转地址；点「复核这次分析」会复制审计包和指令，可粘贴给任意大模型。')+'</div>';
     }
     if (r.verdict==="error") return '<div style="color:#c62828">'+e(r.summary)+'</div>';
     var col=r.verdict==="pass"?"#137333":(r.verdict==="fail"?"#c62828":"#b26a00");
@@ -290,7 +290,7 @@ var EVO = (function(){
     if (r.findings && r.findings.length){
       h+='<div style="margin-top:4px">';
       r.findings.slice(0,5).forEach(function(x){
-        var sc=x.severity==="high"?"#c62828":(x.severity==="medium"?"#b26a00":"#5f6368");
+        var sc=x.severity==="high"?"#c62828":(x.severity==="medium"?"#b26a00":"#6b7078");
         h+='<div style="font-size:11px;line-height:1.55;border-top:1px dashed #eee;padding-top:3px">'+
           '<b style="color:'+sc+'">['+e(x.severity)+'] '+e(x.rule_id)+'</b> '+e(x.evidence)+
           (x.suggestion?' <span style="color:#666">→ '+e(x.suggestion)+'</span>':'')+'</div>';
@@ -308,14 +308,14 @@ var EVO = (function(){
     var highs=rec.findings.filter(function(x){return x.severity==="high";});
     var h='<div class="card" id="evoCard-'+rec.id+'" style="border-left:3px solid #8e0000">'+
       '<h2>自主进化 · 本次审计 <span style="font-size:10px;color:#999;font-weight:400">'+e(rules().version)+'</span></h2>'+
-      '<div style="font-size:11px;color:#5f6368;line-height:1.7">'+
+      '<div style="font-size:11px;color:#6b7078;line-height:1.7">'+
       '审计记录 <b style="font-family:monospace">#'+e(rec.fingerprint||rec.id)+'</b> · '+e(rec.rule_version||rules().version)+' ｜ 本地检查 <b style="color:'+col+'">'+e(label)+'</b>'+
       '（'+rec.findings.length+' 条，其中高优先级 '+highs.length+'）<br>'+
       '确定性检查先跑：K线完整性、笔交替/端点、段引用、中枢 ZD/ZG、买卖点方向、止损/目标顺序；模型只审自洽，不预测涨跌。</div>';
     if (rec.findings.length){
       h+='<div style="font-size:11px;margin-top:4px">';
       rec.findings.slice(0,4).forEach(function(x){
-        var sc=x.severity==="high"?"#c62828":(x.severity==="medium"?"#b26a00":"#5f6368");
+        var sc=x.severity==="high"?"#c62828":(x.severity==="medium"?"#b26a00":"#6b7078");
         h+='<div style="line-height:1.5"><b style="color:'+sc+'">['+e(x.severity)+'] '+e(x.rule_id)+'</b> '+e(x.evidence)+'</div>';
       });
       h+='</div>';
@@ -685,7 +685,7 @@ var EVO = (function(){
      401/403 = Key 问题；404 / 模型不存在 = 模型 ID 或接入点问题；429 = 限流；超时 = 网络或地址不通。 */
   function testOut(msg, color){
     var el=document.getElementById("evoTestOut"); if (!el) return;
-    el.innerHTML=String(msg).replace(/\n/g,"<br>"); el.style.color=color||"#5f6368"; el.style.whiteSpace="pre-wrap";
+    el.innerHTML=String(msg).replace(/\n/g,"<br>"); el.style.color=color||"#6b7078"; el.style.whiteSpace="pre-wrap";
   }
   function errClass(status){
     if (status===401||status===403) return "Key 无效或无该模型权限（去控制台确认 ARK_API_KEY / 令牌，注意不要带 Bearer 前缀重复）";

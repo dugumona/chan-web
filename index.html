@@ -90,17 +90,17 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <input id="klineReq" type="number" min="60" max="5000" step="1" placeholder="留空=自动">
     </div>
     <span class="fld-hint509">留空=用「更多设置→拉取根数」里的按周期值；两处都没填则自动：日线 2400→1500→1023→600，分钟 1023</span>
-    <div id="sbName" style="font-size:11px;color:#5f6368;margin-top:3px;min-height:14px"></div>
+    <div id="sbName" style="font-size:11px;color:#6b7078;margin-top:3px;min-height:14px"></div>
     <div id="sbBox" style="display:none;margin-top:4px;border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#fff"></div>
     <div style="margin-top:8px;background:#f7f9fc;border:1px solid #e3e8f0;border-radius:8px;padding:8px 10px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div style="font-size:11px;color:#1a56a0;line-height:1.6"><b>自动配级别</b>：<span id="autoTripleTxt">周线定方向 · 日线交易 · 30分钟定精确买卖点</span></div>
         <label style="font-size:12px;white-space:nowrap;display:flex;align-items:center;flex:0 0 auto"><input type="checkbox" id="autoTripleChk" checked style="width:auto;margin:0 4px 0 0">开启</label>
       </div>
-      <div style="font-size:10px;color:#5f6368;margin-top:6px;line-height:1.6">
+      <div style="font-size:10px;color:#6b7078;margin-top:6px;line-height:1.6">
         级别链（缠论原文，唯一口径）：<b>1分钟 → 5分钟 → 30分钟 → 日线 → 周线 → 月线 → 季线 → 年线</b>；60/15 分钟不在这条链上，选了就按相邻两级夹位配套。
       </div>
-      <div id="autoTripleNote" style="font-size:10px;color:#888;margin-top:4px;line-height:1.6">
+      <div id="autoTripleNote" style="font-size:10px;color:#8b9199;margin-top:4px;line-height:1.6">
         开启后按「大一级定方向 + 本级交易 + 小一级定精确买卖点」自动补拉数据；关闭则只算当前周期。三层需要 Pro 授权，未授权自动降为两级。
       </div>
     </div>
@@ -108,7 +108,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn ghost" id="toHoldBtn" style="margin-top:6px">计入持仓（用当前标的登记买入）</button>
     <div class="d" id="onlineHint" style="font-size:10px;color:#6b7078;margin-top:5px"></div>
     <div id="srcTag" style="font-size:11px;color:#0a7d3b;margin-top:4px;min-height:14px"></div>
-    <div style="font-size:10px;color:#888;margin-top:6px;line-height:1.6">
+    <div style="font-size:10px;color:#8b9199;margin-top:6px;line-height:1.6">
       备用数据源（通达信 MCP）、本地缓存、文档阅读已统一收进底部「<b>设置</b>」板块。
     </div>
   </div>
@@ -129,16 +129,16 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div id="lvPickWrap" style="display:none">
     <label class="fld">级别组合（自由勾选，2~8 级；按周期从大到小自动排序）</label>
     <div class="lvchips" id="lvChips"></div>
-    <div id="lvOrder" style="font-size:11px;color:#70757a;margin-top:7px;line-height:1.6"></div>
+    <div id="lvOrder" style="font-size:11px;color:#6b7078;margin-top:7px;line-height:1.6"></div>
   </div>
 </div>
 
-<button class="btn" id="runBtn">开 始 分 析</button>
+<button class="btn ghost" id="runBtn">开 始 分 析</button>
 <div id="status"></div>
 <div class="result" id="result"></div>
 
   <div class="card"><h2>⑤ 分析筛选记录（每次分析 / 扫描追加一条）</h2>
-        <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次「开始分析」或「开始扫描」把出了结构计划的票记一条：哪天、几点、名称与代码、当时现价、买入区间（区间原样保留）、止损、止盈。同一次结果只记一行，跑几次留几组，不覆盖历史；加入持仓按区间中值带止损进交易登记。</div>
+        <div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:4px">每次「开始分析」或「开始扫描」把出了结构计划的票记一条：哪天、几点、名称与代码、当时现价、买入区间（区间原样保留）、止损、止盈。同一次结果只记一行，跑几次留几组，不覆盖历史；加入持仓按区间中值带止损进交易登记。</div>
         <div id="rvLogAna" style="margin-top:4px"></div></div>
 
     </div><!--/viewAnalyze-->
@@ -186,7 +186,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <span class="chip" data-t="low">低空经济</span>
     </div>
     <button class="mini-btn" id="rvNet">联网刷新盘面数据</button>
-    <div id="rvNetHint" style="font-size:11px;color:#5f6368;margin-top:6px;line-height:1.6"></div>
+    <div id="rvNetHint" style="font-size:11px;color:#6b7078;margin-top:6px;line-height:1.6"></div>
     <button class="mini-btn" id="rvRun">生成复盘与次日展望</button>
     <div style="font-size:10px;color:#6b7078;margin-top:6px">「联网刷新」自动填：上证收盘/昨日最低/两市成交额（东财指数）、黄金/原油涨跌（新浪外盘）、标的库现价（腾讯批量）。<b>涨停家数与板块涨停</b>取东财涨停池，<b>费半</b>取腾讯 usSOXX（费半 ETF，指数代理）。规则打分 R6/R7/R8 为本地计算，不做个股推荐。</div>
   </div>
@@ -202,7 +202,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div class="card">
     <h2>③ 自主进化 · 规则库</h2>
     <div id="rvRules"></div>
-    <div style="font-size:11px;color:#888;margin-top:6px">规则来源 evolution/evolution_log.md；样本数来自下方信号台账，n≥5 才显示命中率。</div>
+    <div style="font-size:11px;color:#8b9199;margin-top:6px">规则来源 evolution/evolution_log.md；样本数来自下方信号台账，n≥5 才显示命中率。</div>
   </div>
 
   <div class="card">
@@ -216,7 +216,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <div style="flex:1 1 46%"><label class="fld">成交额 ≥（亿）</label><input type="text" id="fAmt" value="3"></div>
     </div>
     <button class="mini-btn" id="rvUniNet" style="margin-top:6px">联网刷新标的池（涨幅榜 + 基本面过滤）</button>
-    <div id="rvUniNetHint" style="font-size:10px;color:#5f6368;margin:4px 0 8px;line-height:1.6"></div>
+    <div id="rvUniNetHint" style="font-size:10px;color:#6b7078;margin:4px 0 8px;line-height:1.6"></div>
     <button class="mini-btn accent" id="rvRebuild">按缠论结构重建点位（并生成结构图）</button>
     <div style="font-size:10px;color:#6b7078;margin:-2px 0 8px">逐只拉日线 → 算最近中枢 ZD/ZG/GG/DD → 生成 触发价/止损/目标，替换手写数字；结果存本机，下次打开沿用。</div>
     <div id="rvUniTable" style="font-size:12px;line-height:1.9"></div>
@@ -226,7 +226,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
   <div class="card">
     <h2>⑤ 复盘筛选记录</h2>
-    <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次「按缠论结构重建点位」就追加一条列表记录：哪一天、几点筛的、筛到的名称与代码、筛选时现价、买入参考（触发价，区间就显示区间）、止损、止盈。跑几次就留几组，历史不覆盖。点「加入持仓」带价带止损进交易登记。</div>
+    <div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:4px">每次「按缠论结构重建点位」就追加一条列表记录：哪一天、几点筛的、筛到的名称与代码、筛选时现价、买入参考（触发价，区间就显示区间）、止损、止盈。跑几次就留几组，历史不覆盖。点「加入持仓」带价带止损进交易登记。</div>
     <div id="rvLogReview" style="font-size:12px;line-height:1.85"></div>
   </div>
 
@@ -317,7 +317,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <label class="bpt on"><input type="checkbox" data-bp-type="class3" checked><span>类三买</span></label>
       <label class="bpt on"><input type="checkbox" data-bp-type="class2" checked><span>类二买</span></label>
     </div>
-    <div style="font-size:10.5px;color:#5f6368;line-height:1.7;margin-top:6px">「中枢升级」（连续三座中枢区间重叠 → 合成上一级别中枢）只有长历史样本才构得出：15 分钟深样本 1/2 份、日线长样本 1 份（payh_long），其余日线样本 0 座（v1.60.438 剔除「来源混级」后实测 123 份）。且要求三座来源<b>同级别</b>——延伸已升级的中枢不能当本级别用。日线判不出趋势时，点结果行里「↑ 复核 ›」直接切到上一级周期看。</div>
+    <div style="font-size:10.5px;color:#6b7078;line-height:1.7;margin-top:6px">「中枢升级」（连续三座中枢区间重叠 → 合成上一级别中枢）只有长历史样本才构得出：15 分钟深样本 1/2 份、日线长样本 1 份（payh_long），其余日线样本 0 座（v1.60.438 剔除「来源混级」后实测 123 份）。且要求三座来源<b>同级别</b>——延伸已升级的中枢不能当本级别用。日线判不出趋势时，点结果行里「↑ 复核 ›」直接切到上一级周期看。</div>
   </div>
   <div class="bpt-wrap">
     <div class="bpt-lb">卖点类型（可多选，全部不选＝不筛卖点）</div>
@@ -336,7 +336,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn ghost" id="bpStopBtn" style="display:none;flex:0 0 28%;margin-top:0">停止</button>
   </div>
   <div id="bpLicLine" style="font-size:10.5px;color:#8e0000;margin-top:4px;line-height:1.6"></div>
-  <div id="bpHint" style="font-size:11px;color:#5f6368;margin-top:5px;line-height:1.5"></div>
+  <div id="bpHint" style="font-size:11px;color:#6b7078;margin-top:5px;line-height:1.5"></div>
   <div id="bpOut" style="font-size:12px;line-height:1.8;margin-top:6px"></div>
 </div>
 <details class="analysis-detail" id="quickScan">
@@ -362,7 +362,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <h2>① 板块热度榜（联网）</h2>
     <button class="mini-btn ghost" id="rvHotOnly">刷新板块榜</button>
     <div id="rvHotStamp" style="font-size:10px;color:#8a8a8a;margin:4px 0 2px"></div>
-    <div id="rvHotHint" style="font-size:11px;color:#5f6368;margin-bottom:6px">取东财行业板块（496 个）实时涨幅 / 真实涨停家数 / 主力净流入，按热度分排序。</div>
+    <div id="rvHotHint" style="font-size:11px;color:#6b7078;margin-bottom:6px">取东财行业板块（496 个）实时涨幅 / 真实涨停家数 / 主力净流入，按热度分排序。</div>
     <div id="rvHotOut" style="font-size:12px;line-height:1.85"></div>
   </div>
 
@@ -371,14 +371,14 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn" id="rvHotScan">扫描并生成操作建议</button>
     <div id="rvPickKinds" style="margin:6px 0 2px;line-height:1.7"></div>
     <div id="rvPickStamp" style="font-size:10px;color:#8a8a8a;margin:4px 0 2px"></div>
-    <div id="rvPickHint" style="font-size:11px;color:#5f6368;margin-bottom:6px">从热度前 8 的板块拉成分股，剔除已涨停 / 主力净流出 / 换手>25%，按主力净流入选股，再逐只算日线结构给出买入区间、止损、止盈、周期、仓位。上面的「买点筛选」勾选后，只留含该类缠论买点（一买/二买/三买/类一买/类三买/盘整背驰买点）候选的票。</div>
+    <div id="rvPickHint" style="font-size:11px;color:#6b7078;margin-bottom:6px">从热度前 8 的板块拉成分股，剔除已涨停 / 主力净流出 / 换手>25%，按主力净流入选股，再逐只算日线结构给出买入区间、止损、止盈、周期、仓位。上面的「买点筛选」勾选后，只留含该类缠论买点（一买/二买/三买/类一买/类三买/盘整背驰买点）候选的票。</div>
     <div id="rvPickOut" style="font-size:12px;line-height:1.85"></div>
   </div>
 </details>
 
 <div class="card">
   <h2>③ 选股筛选记录</h2>
-  <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次扫描命中并算出操作建议的票会逐只记一行：哪天、几点、筛选时现价、买入参考（区间就显示区间）、止损、止盈。每次扫描都追加，同一只票多次命中就留多条，历史不覆盖。点「加入持仓」直接带价带止损进交易登记。</div>
+  <div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:4px">每次扫描命中并算出操作建议的票会逐只记一行：哪天、几点、筛选时现价、买入参考（区间就显示区间）、止损、止盈。每次扫描都追加，同一只票多次命中就留多条，历史不覆盖。点「加入持仓」直接带价带止损进交易登记。</div>
   <div id="rvLogPick" style="font-size:12px;line-height:1.85"></div>
 </div>
 </div>
@@ -402,7 +402,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <span style="cursor:pointer;color:#4b5563;background:#f7f8fa;border:1px solid #e2e6ec;border-radius:6px;padding:2px 7px" onclick="wfOpenAll(0)">全部收起</span>
     </span>
   </h2>
-  <div style="font-size:11px;color:#5f6368;line-height:1.65;margin-bottom:6px">
+  <div style="font-size:11px;color:#6b7078;line-height:1.65;margin-bottom:6px">
     勾选要跑的战法（多个按<b>并集</b>：命中任一即入选）。点名称或右侧「展开」看逐条条件；模板与自定义可「编辑」改名改条件，书本战法的口径固定在引擎里、不可改。
   </div>
   <div class="ctl-search" id="wfQueryWrap">
@@ -425,7 +425,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 <div class="card">
   <h2>② 新建 / 编辑战法 · 写操作分解</h2>
   <div id="wfEditBar" style="display:none;align-items:center;gap:8px;background:#fdeeec;border:1px solid #f0cdc8;color:#8e0000;border-radius:8px;padding:6px 9px;font-size:11px;margin-bottom:7px"></div>
-  <div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:6px">
+  <div style="font-size:11px;color:#6b7078;line-height:1.7;margin-bottom:6px">
     一行一步，写一条判据。<details style="display:inline-block"><summary style="display:inline;color:#8e0000;cursor:pointer;font-weight:600">能识别这 19 类条件（点开看写法）</summary>
     <div style="color:#333;margin-top:4px">高开 1%~5% · 涨幅 ≥3% · 量比 ≥1 · 成交额 1000万~6000万 · 手数 3000~50000 · 股价 5~30 元 ·
     站上 20 日线 · 5 日线上穿 10 日线 · 创 60 日新高 · 突破平台 · 回撤 ≤10% · 缩量 · 放量 · 收阳线 ·
@@ -445,7 +445,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
 <div class="card">
   <h2>②′ 竞价流水线（战法10 · 书本 9:15 / 9:25 / 9:30 三步 · 全自动）</h2>
-  <div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:6px">
+  <div style="font-size:11px;color:#6b7078;line-height:1.7;margin-bottom:6px">
     书页的三段操作做成一条自动流水线：<b>A</b> 9:15—9:20 扫全市场、把摸过涨停价的「涨停试盘」股全部收藏；<b>B</b> 9:25 只留高开 1%~5%；<b>C</b> 9:30 用机构特征（量比 1~5 · 成交额 100~6000 万 · 手数 3000~50000）+ 日线图形细筛，剔除上涨遇阻、多方减缓。战法1 的第①③步由它写入，不再手抄。
   </div>
   <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px">
@@ -466,7 +466,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn plain" id="wfPipeClear" style="flex:0 0 30%;height:34px;margin-top:0">清空池子</button>
   </div>
   <div id="wfPipeOut" style="font-size:11.5px;line-height:1.85;margin-top:7px"></div>
-  <div id="wfPipeHint" style="font-size:10.5px;color:#5f6368;line-height:1.65;margin-top:5px">
+  <div id="wfPipeHint" style="font-size:10.5px;color:#6b7078;line-height:1.65;margin-top:5px">
     源：新浪涨幅榜（前 300 只，分页 100）取候选 → 腾讯批量快照（现价/昨收/今开/最高/量比/成交额/手数/流通市值/涨停价）。A 段价 ≥ 涨停价×0.999 即记「试盘并收藏」，窗口内每 2 分钟补扫一次取并集；B、C 各跑一次。
   </div>
 </div>
@@ -483,7 +483,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div style="display:flex;gap:8px;margin-top:7px">
     <button class="mini-btn plain" id="wfEmoRefreshBtn" style="flex:1;height:36px;margin-top:0">刷新指数（上证 / 深成）</button>
   </div>
-  <div id="wfEmoHint" style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-top:5px">指数日线取自新浪，缓存 5 分钟；阶段判定跟着最新一根日线走，盘中不变（日线口径）。</div>
+  <div id="wfEmoHint" style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-top:5px">指数日线取自新浪，缓存 5 分钟；阶段判定跟着最新一根日线走，盘中不变（日线口径）。</div>
 </div>
 
 <div class="card">
@@ -502,18 +502,18 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <label class="fld" style="margin-top:6px">自定义代码（选「自定义」时用，逗号或空格分隔）</label>
   <input id="wfCodes" type="text" placeholder="600519, 000001" autocomplete="off">
   <div style="font-size:10px;color:#8a6d3b;line-height:1.6;margin-top:4px">日线 320 根 · 只判战法条件，不判缠论买点</div>
-  <div id="wfLvHint480" style="font-size:9.5px;color:#5f6368;line-height:1.55;margin-top:3px;border-top:1px dashed #dadce0;padding-top:3px"></div>
+  <div id="wfLvHint480" style="font-size:9.5px;color:#6b7078;line-height:1.55;margin-top:3px;border-top:1px dashed #dadce0;padding-top:3px"></div>
   <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
     <button class="mini-btn" id="wfScanBtn" style="flex:1;background:#0f7b3f;border-color:#0f7b3f;color:#fff">按战法选股</button>
     <button class="mini-btn ghost" id="wfStopBtn" style="display:none;flex:0 0 24%;margin-top:0">停止</button>
   </div>
-  <div id="wfHint" style="font-size:11px;color:#5f6368;margin-top:5px;line-height:1.6"></div>
+  <div id="wfHint" style="font-size:11px;color:#6b7078;margin-top:5px;line-height:1.6"></div>
   <div id="wfOut" style="font-size:12px;line-height:1.8;margin-top:6px"></div>
 </div>
 
 <div class="card">
   <h2>③′ 战法时刻表（内置 · 全自动）</h2>
-  <div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:4px">
+  <div style="font-size:11px;color:#6b7078;line-height:1.7;margin-bottom:4px">
     书页把一天拆成几个时间点，这里就是那张表 —— <b>不用手动点</b>：竞价三段走②′ 流水线，五个扫描点走④ 里的内置任务（已默认建好，不能删、只能关）。
   </div>
   <div id="wfPlanList" style="font-size:12px;line-height:1.7"></div>
@@ -523,7 +523,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
 <div class="card">
   <h2>③″ 可转债三项录入（战法20 · 集思录照抄，不自动抓）</h2>
-  <div style="font-size:11px;color:#5f6368;line-height:1.7">
+  <div style="font-size:11px;color:#6b7078;line-height:1.7">
     战法20 只看三条：<b>剩余规模 ≤5 亿</b> · <b>剩余年限 &gt;5.5 年</b> · <b>股东配售率 &gt;60%</b>。可转债的这三项不在 A 股日线里，集思录也没有公开接口，所以这里手动填一遍，战法20 立刻按你填的数判（缺哪项就标哪项「未判定」，绝不替你猜）。
   </div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;font-size:11.5px">
@@ -536,12 +536,12 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 </div>
 <div class="card">
   <h2>④ 定时任务</h2>
-  <div style="font-size:11px;color:#5f6368;line-height:1.7">
+  <div style="font-size:11px;color:#6b7078;line-height:1.7">
     内置 5 个扫描点（09:35 / 10:30 / 14:30 / 14:55 / 15:05）已按书页战法配好，打开就在跑；也可以自己按<b>当时勾选的战法</b>另建。结果写进下面「战法提醒」。<br>
     <span style="color:#8a6d3b">任务保存后<b>一直有效</b>：改时刻/开关即存，切页、刷新、杀进程都不会被重置回默认。<b>只有两件事会替换它</b>——重新设置，或点「关闭」（关掉只停表，时刻/星期/战法全保留，随时可再启用）。</span><br>
     <span style="color:#1a56a0">后台也会跑：到点由系统闹钟（AlarmManager）唤醒；进程还活着就真跑一轮，被系统回收就发通知点一下补跑。当前守护状态见下面任务条。</span>
   </div>
-  <div id="wfTaskBar" style="font-size:11.5px;line-height:1.6;margin-top:7px;padding:6px 8px;background:#f7f8fa;border:1px solid #e6e9ee;border-radius:8px;color:#5f6368">正在读任务…</div>
+  <div id="wfTaskBar" style="font-size:11.5px;line-height:1.6;margin-top:7px;padding:6px 8px;background:#f7f8fa;border:1px solid #e6e9ee;border-radius:8px;color:#6b7078">正在读任务…</div>
   <div class="row" style="align-items:flex-end;margin-top:6px">
     <div style="flex:0 0 46%"><label class="fld">时间</label><input id="wfSchedAt" type="time" value="09:25"></div>
     <div style="flex:1"><label class="fld">重复</label>
@@ -561,12 +561,12 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
 <div class="card">
   <h2>⑤ 战法提醒</h2>
-  <div id="wfAlertList" style="font-size:12px;line-height:1.75;color:#5f6368">还没有提醒。定时任务跑完会写在这里。</div>
+  <div id="wfAlertList" style="font-size:12px;line-height:1.75;color:#6b7078">还没有提醒。定时任务跑完会写在这里。</div>
 </div>
 
 <div class="card">
   <h2>⑥ 战法筛选记录</h2>
-  <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次「按战法选股」命中的票逐只记一行（每次追加，不覆盖历史），含命中战法、筛选时价格、买入参考（区间就显示区间）与止损/止盈（止损=近 10 日最低 −0.5%，止盈=2R），点「加入持仓」直接进交易登记。</div>
+  <div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:4px">每次「按战法选股」命中的票逐只记一行（每次追加，不覆盖历史），含命中战法、筛选时价格、买入参考（区间就显示区间）与止损/止盈（止损=近 10 日最低 −0.5%，止盈=2R），点「加入持仓」直接进交易登记。</div>
   <div id="rvLogWf" style="font-size:12px;line-height:1.85"></div>
 </div>
 </div>
@@ -594,7 +594,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   </div>
   <button class="mini-btn" id="gpRun" style="margin-top:8px">生成股评（真实数据 · 约 30~60 秒）</button>
   <button class="mini-btn ghost" id="gpClear" style="margin-top:6px">清空结果</button>
-  <div id="gpProg" style="font-size:11px;color:#5f6368;margin-top:6px;line-height:1.65"></div>
+  <div id="gpProg" style="font-size:11px;color:#6b7078;margin-top:6px;line-height:1.65"></div>
   <div id="gpLicNote" style="display:none;font-size:10.5px;color:#8e0000;margin-top:5px;line-height:1.6"></div>
   <div style="font-size:10px;color:#6b7078;margin-top:6px;line-height:1.6">
     维度缺失时显式写「—」并注明不参与合成，不拿中性分冒充已分析。买区/止损/止盈由本级别中枢与买卖点推导，价位次序（止损 &lt; 买区 &lt; 止盈）由程序强制。<br>
@@ -605,7 +605,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 <div id="gpOut"></div>
 
   <div class="card"><h2>② 股评筛选记录（每次生成追加一条）</h2>
-        <div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:4px">每次「生成股评」评估到的票逐只记一条：哪天、几点、名称与代码、当时价、买区、止损、止盈。买区是区间就原样保留区间（如 26.78~27.10），加入持仓按区间中值带止损进交易登记；买点未成立的只给观察区间，止损止盈记「—」。</div>
+        <div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:4px">每次「生成股评」评估到的票逐只记一条：哪天、几点、名称与代码、当时价、买区、止损、止盈。买区是区间就原样保留区间（如 26.78~27.10），加入持仓按区间中值带止损进交易登记；买点未成立的只给观察区间，止损止盈记「—」。</div>
         <div id="rvLogGp" style="margin-top:4px"></div></div>
 
 </div><!--/viewGp-->
@@ -678,7 +678,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <button class="mini-btn ghost" id="rvTdAudit">按结构复核持仓</button>
     </div>
     <div id="rvTdAuditBox" style="display:none;font-size:11.5px;line-height:1.7;margin:6px 0 8px;padding:7px 9px;background:#fafafa;border-left:3px solid #8e0000;border-radius:4px"></div>
-    <div id="rvTdHint" style="font-size:11px;color:#5f6368;margin-bottom:6px">登记后自动按现价算浮动盈亏；每笔可「卖出 N 股」分批结算，「平仓」等于把剩余全部卖出。</div>
+    <div id="rvTdHint" style="font-size:11px;color:#6b7078;margin-bottom:6px">登记后自动按现价算浮动盈亏；每笔可「卖出 N 股」分批结算，「平仓」等于把剩余全部卖出。</div>
     <div id="rvTdStats" style="font-size:12px;color:#333;font-weight:700;margin:6px 0"></div>
     <div id="rvTdList" style="font-size:12px;line-height:1.9"></div>
 </div>
@@ -704,7 +704,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn" id="rvAutoSaveBtn" style="flex:1 1 45%">保存并应用</button>
     <button class="mini-btn ghost" id="rvAutoRunBtn" style="flex:1 1 45%">立即巡检</button>
   </div>
-  <div id="rvAutoStat" style="font-size:11.5px;color:#5f6368;line-height:1.6">尚未巡检</div>
+  <div id="rvAutoStat" style="font-size:11.5px;color:#6b7078;line-height:1.6">尚未巡检</div>
   <div id="rvAutoBanner" style="display:none;margin-top:6px"></div>
 </div>
 
@@ -739,8 +739,8 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <h2>⓪ 授权与激活</h2>
     <div id="licState" style="font-size:12px;color:#333;font-weight:700;margin-bottom:6px">读取中…</div>
     <div id="licMatrix" class="lic-matrix"></div>
-    <div id="licQuota" style="font-size:10px;color:#5f6368;line-height:1.7;margin-bottom:6px"></div>
-    <div style="font-size:11px;color:#5f6368;margin-bottom:4px">本机机器码（发给软件方换授权码）：</div>
+    <div id="licQuota" style="font-size:10px;color:#6b7078;line-height:1.7;margin-bottom:6px"></div>
+    <div style="font-size:11px;color:#6b7078;margin-bottom:4px">本机机器码（发给软件方换授权码）：</div>
     <div style="display:flex;gap:8px;align-items:center">
       <input type="text" id="licMachine" readonly style="flex:1;font-family:monospace;letter-spacing:1px">
       <button class="mini-btn ghost" id="licCopy" style="flex:0 0 30%;margin:0">复制</button>
@@ -756,7 +756,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
   <div class="card">
     <h2>① 数据源与备用线路</h2>
-    <div style="font-size:11px;color:#5f6368;line-height:1.75;margin-bottom:4px">
+    <div style="font-size:11px;color:#6b7078;line-height:1.75;margin-bottom:4px">
       在线行情按 <b>新浪 → 同花顺（可选，需 Key）→ 东财 → 腾讯 → 通达信 MCP（可选）</b> 的顺序自动兜底，任一路失败自动切下一路；
       东财按 IP 限流，失败后自动冷却 10 分钟；全部失败才会报错，不会用假数据顶上。
     </div>
@@ -775,7 +775,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <button class="mini-btn" id="mcpTestBtn" style="flex:1">测试连接</button>
       <button class="mini-btn ghost" id="mcpSaveBtn" style="flex:1">保存配置</button>
     </div>
-    <div id="mcpHint" style="font-size:10px;color:#888;margin-top:5px;line-height:1.5"></div>
+    <div id="mcpHint" style="font-size:10px;color:#8b9199;margin-top:5px;line-height:1.5"></div>
     <div style="font-size:10px;color:#8a8a8a;margin-top:4px;line-height:1.6">
       MCP 属积分计费服务，单次约 1~2 积分，查询失败不扣分；不填 Key 完全不启用，不产生任何消耗。
     </div>
@@ -798,7 +798,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <button class="mini-btn" id="thsTestBtn" style="flex:1">自检（快照/历史/批量）</button>
       <button class="mini-btn ghost" id="thsSaveBtn" style="flex:1">保存配置</button>
     </div>
-    <div id="thsHint" style="font-size:10px;color:#888;margin-top:5px;line-height:1.5"></div>
+    <div id="thsHint" style="font-size:10px;color:#8b9199;margin-top:5px;line-height:1.5"></div>
   </div>
 
   <div class="card">
@@ -818,7 +818,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
   <div class="card">
     <h2>④ 原文口径（v1.60.201）</h2>
-    <div style="font-size:11px;color:#5f6368;line-height:1.75;margin-bottom:4px">
+    <div style="font-size:11px;color:#6b7078;line-height:1.75;margin-bottom:4px">
       原文没给的阈值集中在这里，改完下一次分析生效。默认面积比 0.70、变慢 0.80、回抽 3 根收盘。
     </div>
     <div class="row">
@@ -826,7 +826,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <div><label class="fld">变慢比（诊断）</label><input type="number" id="cfgSlow" step="0.05" min="0.30" max="1.20" placeholder="0.80"></div>
       <div><label class="fld">回抽收盘根数</label><input type="number" id="cfgReenter" step="1" min="1" max="10" placeholder="3"></div>
     </div>
-    <label style="display:flex;gap:6px;align-items:center;font-size:11px;color:#5f6368;margin-top:6px">
+    <label style="display:flex;gap:6px;align-items:center;font-size:11px;color:#6b7078;margin-top:6px">
       <input type="checkbox" id="cfgPivotStrict" style="width:auto">
       严格中枢（单位=次级别走势类型；需次级别数据，可能明显改变结论，默认不开）
     </label>
@@ -893,7 +893,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
   <div class="card" id="aboutCard">
     <h2>⑥ 关于</h2>
-    <div style="font-size:11px;color:#5f6368;line-height:1.9">
+    <div style="font-size:11px;color:#6b7078;line-height:1.9">
 
 <span style="color:#0b5cad">v1.60.493 <b>加权体检：换掉触发等权，一半的「显著」就消失了——撤回两格、降级一格、保留两格</b>：①上一版 48 格全是<b>触发等权</b>（w=n_s），信号多的标的说话更响。本版在同一网格上换三种口径：<b>W0 触发等权（基线）</b>、<b>W1 标的等权（w=1）</b>、<b>W2 流动性加权（w=中位成交额/层内中位，clip 0.5–3）</b>，三者共用同一加权 SE 公式。②先把偏置量出来：<b>超大盘 2–3% 档仅 96 个触发，其中 29 个（30%）来自一只 601899（116 次，层内中位只有 36 次）</b>；大中盘 18%（000001 179 次）、微盘 16%、小市值只有 7%——超大盘那几格本来就是「一只标的的故事」。③<b>撤回两格</b>：大中盘 H20 1–2% 的 <b>+0.416%（t=0.48）→ −0.041% → −0.576%</b>、2–3% 的 <b>+1.015%（t=1.29）→ +0.509% → −0.052%</b>——正号只在触发等权下成立，改判「<b>大中盘 1–3% 无结论</b>」。④<b>降级一格</b>：小市值 2–3% 方向不变（H20 −2.193% → −2.092% → −1.970%），但 W2 下四个持有期 t 只有 <b>−1.24 / −1.90 / −1.68 / −1.85</b>，<b>显著性口径敏感</b>，从「结构性」降为「方向稳定、显著性等更多标的」。⑤<b>保留两格</b>：微盘 2–3% H20 <b>−3.999%（−2.63）→ −3.501%（−2.89）→ −3.789%（−2.45）</b>，W0 与 W2 四个持有期全过 2（W1 仅 H3 差 0.03：−1.97）；大中盘 3–5% H20 <b>−1.559%（−2.63）→ −1.934%（−2.87）→ −1.745%（−2.70）</b>，三口径全过。⑥<b>48 格里 7 格在 W0/W1 之间翻符号</b>（超大盘 H20 2–3%：+0.414% → −1.317% → −1.624%），原本就无结论，现在有证据。⑦口径纪律（规格新增 §20）：<b>任何「显著」必须先过标的等权这一关</b>；<b>集中度 &gt;25% 的格子只能称「某只标的的证据」，不得称「某层的证据」</b>；方向与显著性分开判——方向稳但显著性口径敏感，只能叫「方向稳定」。⑧落地：战法页加<b>第十三段</b>（<code>wfFlHintText493</code>，基础段 + 十二段 fl = 十三段）；<code>wf.js</code> 的 <code>PEER.w1</code> 增登 <code>liq</code>（三口径定义 + 集中度 + robust/retracted/downgraded + 7 次翻转，verdict=weight_checked），横幅加「加权体检」行；<b><code>chan.js</code> 未改</b>（sha 前缀 A58A384F9848 与 v1.60.490 包内一致）。⑨规格新增 §20「加权体检」：三种口径并报、集中度 25% 门槛、方向/显著性分开判、撤回必须写进日志。回归：专项 <b>44/44</b>、v492 44/44、v491 35/35、v490 38/38、v489 36/36、v488 45/45、v487 47/47、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,319 / 缺失 0。</span>
 <span style="color:#0b5cad">v1.60.492 <b>分档三维表：毒档是结构性的，不随持有期漂移——小票 2–3% 在四个持有期全过 −2</b>：①上一版只报 H20，一格定生死太脆。本版把 <b>H3 / H5 / H10 / H20 × 三档 × 四层</b> 全填满（48 格），口径一字不动（触发筛子、留一法同侪、成本 0.3%、聚类 SE、月块 bootstrap 全同 v491），格内 n&lt;50 只报 n 与均值不报 t。②<b>小市值 20 只</b>的 2–3% 档：H3 <b>−1.159%（t=−2.29）</b>、H5 <b>−2.027%（−2.44）</b>、H10 <b>−2.063%（−2.57）</b>、H20 <b>−2.193%（−2.57）</b>——<b>四个持有期全负且全部过 2</b>，不是 H20 的偶然。③<b>微盘</b>的 2–3% 档：H3 −1.186%（−2.63）、H5 −1.339%（−3.35）、H10 −2.406%（−3.08）、H20 <b>−3.999%（−2.63）</b>——<b>越长越亏</b>，幅度随持有期单调加深。④<b>大中盘</b>的 3–5% 档：H3 +0.149%（还正）、H5 −0.506%（−1.43）、H10 <b>−1.112%（t=−1.90）</b>、H20 <b>−1.559%（−2.63）</b>——从 10 日起持续为负，<b>毒性顺序仍与小票相反</b>。⑤<b>超大盘 12 格全平</b>：|t| 最大 1.04（H5 1–2%），均值全在 ±0.6% 内，一档都没有。⑥上一版漏掉的一格：<b>小市值 1–2% 档 H3 −0.732%（t=−3.25）、H5 −0.773%（−3.57）也是亏的</b>，但 H10 −0.404%、H20 <b>−0.054%（−0.11）</b> 塌平——<b>短打会流血、拿 20 日反而不亏</b>；故 v491 写的「1–2% 可观察」修正为「<b>小票/微盘短打连 1–2% 也不追，只有中期可观察</b>」。⑦档内再切：2–3% 拆 2.0–2.5% / 2.5–3.0%，小市值 H20 <b>−2.067%（−2.01）/ −2.421%（−1.96）</b>、微盘 <b>−5.408%（t=−3.41）/ −2.304%（−1.10）</b>——<b>两半都负</b>，这一档整段是资金冲量区，不是某个小数点的巧合（微盘下半是全表最深格）。⑧结论：<b>毒档位置随市值反向、且与持有期无关</b>，是结构性的；纪律再收一格（小票短打 1–2% 也不追），仓位照旧一分不给。⑨落地：战法页加<b>第十二段</b>（<code>wfFlHintText492</code>，基础段 + 十一段 fl = 十二段）；<code>wf.js</code> 的 <code>PEER.w1</code> 增登 <code>grid</code>（48 格精简 + sub23，verdict=structural），横幅加「毒档不漂移」行；<b><code>chan.js</code> 未改</b>（sha 前缀 A58A384F9848 与 v1.60.490 包内一致）。⑩规格新增 §19「三维表」：格内 n&lt;50 不报显著性、必须四持有期同看、毒档须在 ≥2 个持有期成立才算结构性。回归：专项 <b>44/44</b>、v491 35/35、v490 38/38、v489 36/36、v488 45/45、v487 47/47、v486 45/45、v485 43/43、v484 37/37、v483 28/28、v482 26/26、v481 33/33、v480 18/18、v479 21/21、v478 21/21、v477 16/16、v476 17/17、v475 20/20、v474 17/17、v462 405/405、golden 5/5、静态候选 1,318 / 缺失 0。</span>
@@ -1028,7 +1028,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     </div>
     <details class="analysis-detail" id="changelog">
       <summary>本版修复日志（点击展开；历史版本已按版本归档为文件，App 内只显示当前版本）</summary>
-      <div style="font-size:11px;color:#5f6368;line-height:1.9">
+      <div style="font-size:11px;color:#6b7078;line-height:1.9">
                                     <span style="color:#8e0000">v1.60.369 <b>① 毛病</b>：空 catch 静默、写失败仍提示已保存、触控 25–26px、断链只写“等次级别”。<b>② 改法</b>：__diag 60 条 + setItem 回读 + 触控 30–32px + seg_pivots 归因 + 失败四类 + alert 改 toast。<b>③ 验证</b>：13/13、8 视图 smallTap 116→0、回归 EXIT=0、包检全绿。<b>④ 边界</b>：诊断环仅本次运行，引擎判据零改动。</span>
 
 <span style="color:#8e0000">v1.60.368 <b>① 毛病</b>：关掉「自动配级别」后点「拉取行情并分析」，提示 <b>拉取失败：lower is not defined</b>——K 线其实已经拉下来了，挂在回填次级别那一步。<b>② 改法</b>：app.js 单级别在线入口 <b>lowerLevel: lower &amp;&amp; low.level</b> → <b>low &amp;&amp; low.level</b>（该分支只在自动配级别关闭时执行，所以勾选开着永远看不到这个错）。<b>③ 验证</b>：tools/_v368_off.js 用真实 K 线替掉网络真跑该路径——拉取成功 460 根（日线）· 次级别 30分钟 1,023 根，分析 23,396 字符、pageerror 0；v366 页面套件 24 例与 31 套件全量回归不变。<b>④ 边界</b>：本次只修这一处变量名，单级别路径的其余行为（是否自动挂次级别、拉不到时如实标「未接次级别」）不变。</span>
@@ -1137,13 +1137,14 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <button class="more-link" data-sub="more" data-anchor="evoHome"><b>自主进化</b><small>审计、模型复核、结果打分、进化包与回滚</small></button>
       <button class="more-link" data-sub="cb"><b>可转债 · 本周预上市</b><small>真实正股价 + 同评级溢价中位数 → 上市首日合理价、一手收益与 A/B/C/D 评级</small></button>
       <button class="more-link" data-sub="qc"><b>口径体检 · 40 格</b><small>逐格看清哪一格真的通过：股本 ±20%、停牌 5/10/20、北交所</small></button>
+<button class="more-link" data-sub="guide" data-anchor="g29"><b>㉙ 精度清单怎么读</b><small>诊断卡里那串 c1–c10：各查什么、红了怎么用、灰不是绿</small></button>
       <button class="more-link" data-sub="settings"><b>设置与关于</b><small>授权、数据源、原文阈值、版本与更新日志</small></button>
     </div>
   </div>
 
   <div class="card" id="wfChain476Card">
     <h2>外检记账 · 版本链</h2>
-    <div style="font-size:11.5px;color:#5f6368;line-height:1.6;margin:0 0 8px">
+    <div style="font-size:11.5px;color:#6b7078;line-height:1.6;margin:0 0 8px">
       每版发布记一次「逐笔指纹」（3,876 笔买点命中按 key 排序后 sha256）。链上相邻两格相同 = 这几版没有动过买点判据与命中集合；一旦不同，就说明中间那版改过口径，需按报告逐版核对。
     </div>
     <div id="wfChain476Box"></div>
@@ -1363,10 +1364,10 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div class="card" id="moreStatus">
     <h2>诊断与修复</h2>
     <div id="agStatus" style="font-size:12px;line-height:1.9"></div>
-    <div id="setStoreInfo" style="font-size:11px;color:#5f6368;line-height:1.8;margin-top:6px"></div>
-    <div id="vpInfo" style="font-size:10.5px;color:#70767e;line-height:1.6;margin-top:6px"></div>
+    <div id="setStoreInfo" style="font-size:11px;color:#6b7078;line-height:1.8;margin-top:6px"></div>
+    <div id="vpInfo" style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-top:6px"></div>
     <button class="mini-btn" id="netSelfChk" style="margin-top:6px">取数链路自检（6 条接口逐条测）</button>
-    <div id="netSelfOut" style="font-size:11px;color:#5f6368;line-height:1.7;margin-top:5px"></div>
+    <div id="netSelfOut" style="font-size:11px;color:#6b7078;line-height:1.7;margin-top:5px"></div>
     <button class="mini-btn ghost" id="setSyncBtn" style="margin-top:8px">重建设置镜像（同步到原生存储）</button>
     <button class="mini-btn ghost" id="setClearSrcBtn" style="margin-top:6px">清空通达信 MCP 配置</button>
     <button class="mini-btn ghost" id="setClearCoolBtn" style="margin-top:6px">重置数据源冷却（网络恢复后立刻重试）</button>
@@ -1383,7 +1384,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
   <div class="card" id="chainSwCard">
     <h2>口径实验（背驰判定）</h2>
-    <div class="more-note" style="font-size:11px;color:#5f6368;margin-bottom:6px">
+    <div class="more-note" style="font-size:11px;color:#6b7078;margin-bottom:6px">
       内置 WebView 打不开控制台，所以把三个 <code>window</code> 开关搬到界面。默认<b>全不勾</b>＝出厂口径（130 份真实 CSV 全量趋势 168,602 对）；勾上后回到「分析」页<b>重跑一次</b>才按新口径算，不在本页直接改数。
     </div>
     <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.6;margin:3px 0">
@@ -1419,7 +1420,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
   <div class="card">
     <h2>运行边界</h2>
-    <div class="more-note" style="font-size:11px;color:#5f6368">
+    <div class="more-note" style="font-size:11px;color:#6b7078">
       · 没有常驻后台进程：盘前/收盘提醒是系统闹钟，点通知才回到「选股」跑自选池扫描。<br>
       · 信号台账存本机 <code>ct_signals_v1</code>，覆盖安装不丢，卸载会清空；导出在「台账」。<br>
       · 选股扫描的是公开行情，失败只跳过该只，不用假数据顶上；结论只是结构初判。
@@ -1442,7 +1443,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
 
 <div class="card" id="labCard">
     <h2>怎么看 / 怎么复盘 / 怎么练</h2>
-    <div style="font-size:10.5px;color:#5f6368;line-height:1.65;margin-bottom:6px">
+    <div style="font-size:10.5px;color:#6b7078;line-height:1.65;margin-bottom:6px">
       本地导入通达信 <b>vipdoc</b>（只读，不上传、不改原文件），或直接输代码在线拉取；先有数据，再选「同屏看」「逐根回放」「练习」。级别梯固定为 年→月→周→日→30分钟→5分钟→1分钟，30分钟由 5分钟×6 合成，周/年由日线聚合。
     </div>
     <div class="lab-import">
@@ -1460,7 +1461,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       </div>
       <div id="labOnlineHint" style="font-size:10px;color:#6b7078;line-height:1.6;margin-top:3px">复权口径以实际返回源为准（新浪通常不复权，腾讯日线前复权）；港美股 1 分钟可能不足。</div>
     </div>
-    <div id="labDataSummary" style="font-size:11px;color:#5f6368;line-height:1.7;margin:4px 0 6px"></div>
+    <div id="labDataSummary" style="font-size:11px;color:#6b7078;line-height:1.7;margin:4px 0 6px"></div>
 
     <div class="lab-tabs" id="labTabs">
       <div class="lab-tab on" data-lab="look">怎么看</div>
@@ -1503,7 +1504,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
         <button class="mini-btn" id="labReplayFwd5">+5</button>
       </div>
       <div class="chart" id="labReplayChart" style="height:250px"></div>
-      <div id="labReplayInfo" style="font-size:11px;color:#5f6368;line-height:1.7;margin:4px 0"></div>
+      <div id="labReplayInfo" style="font-size:11px;color:#6b7078;line-height:1.7;margin:4px 0"></div>
       <div style="font-size:11px;font-weight:700;color:#c62828;margin:8px 0 2px">结构事件雷达</div>
       <div id="labRadar" style="font-size:11px;line-height:1.65;max-height:170px;overflow:auto"></div>
     </div>

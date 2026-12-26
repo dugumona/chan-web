@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  var V = "1.60.642";
+  var V = "1.60.643";
   var EM = "https://datacenter-web.eastmoney.com/api/data/v1/get";
   var KL = "https://push2his.eastmoney.com/api/qt/stock/kline/get";
   var COLS = "SECURITY_CODE,SECUCODE,SECURITY_NAME_ABBR,LISTING_DATE,PUBLIC_START_DATE,BOND_START_DATE,RATING," +
@@ -527,9 +527,9 @@
       ".cb-row.g-a{border-left-color:#0f7b3f}.cb-row.g-b{border-left-color:#2f6f9f}.cb-row.g-c{border-left-color:#b26a00}.cb-row.g-d{border-left-color:#c62828}.cb-row.g-x{border-left-color:#9aa0a6}",
       ".cb-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}",
       ".cb-h b{font-size:14px;color:#2b3038}",
-      ".cb-rate{font-style:normal;font-size:9.5px;border:1px solid #dadce0;border-radius:999px;padding:0 5px;color:#5f6368}",
+      ".cb-rate{font-style:normal;font-size:9.5px;border:1px solid #dadce0;border-radius:999px;padding:0 5px;color:#6b7078}",
       ".cb-h em{margin-left:auto;font-style:normal;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px}",
-      ".cb-h em.a{color:#0b6b38;background:#e9f6ee}.cb-h em.b{color:#22587f;background:#e9f2f9}.cb-h em.c{color:#8a5a00;background:#fdf4e3}.cb-h em.d{color:#b3261e;background:#fdeceb}.cb-h em.x{color:#5f6368;background:#f1f3f4}",
+      ".cb-h em.a{color:#0b6b38;background:#e9f6ee}.cb-h em.b{color:#22587f;background:#e9f2f9}.cb-h em.c{color:#8a5a00;background:#fdf4e3}.cb-h em.d{color:#b3261e;background:#fdeceb}.cb-h em.x{color:#6b7078;background:#f1f3f4}",
       ".cb-h small{font-size:10px;color:#8a9099}",
       ".cb-kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;margin:4px 0 2px}",
       ".cb-kv.g3{grid-template-columns:repeat(3,minmax(0,1fr))}",
@@ -614,7 +614,7 @@
       ".cb-chip-s.on{font-weight:700}",
       ".cb-chip{box-shadow:0 1px 1px rgba(31,26,20,.03)}",
       ".cb-chip.on{background:linear-gradient(180deg,#fdf5f3,#fbeae7);box-shadow:0 1px 2px rgba(165,33,33,.10)}",
-      ".cb-stage{font-style:normal;font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:#f1f3f4;color:#5f6368}",
+      ".cb-stage{font-style:normal;font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:#f1f3f4;color:#6b7078}",
       ".cb-stage.st-apply{background:#fdeceb;color:#b3261e}",
       ".cb-stage.st-reg{background:#fbeff0;color:#8e1414}",
       ".cb-stage.st-lc{background:#eef3fb;color:#22587f}",
@@ -685,7 +685,7 @@
     ".ipo-est-listed .ipo-est-ref{display:inline-block;font-style:normal;font-size:9px;line-height:1.5;color:#8a6a16;background:#fdf6e4;border:1px solid #eadcbb;border-radius:4px;padding:0 4px;margin:1px 0 0}",
       /* v1.60.585：跑赢/跑输角标 + 前瞻块 */
       ".ipo-exc-badge{display:inline-block;cursor:pointer;margin-left:6px;padding:1px 6px;border-radius:9px;font-style:normal;font-size:9.5px;font-weight:700;vertical-align:middle;white-space:nowrap;line-height:1.5}",
-      ".ipo-exc-badge.win{background:#fdecea;color:#b3261e}",      ".ipo-exc-badge.lose{background:#e8f5e9;color:#1b5e20}",      ".ipo-exc-badge.eq{background:#f1f3f4;color:#5f6368}",      ".ipo-fwd{margin-top:8px;padding:9px 10px;border:1px solid #e7e0cf;border-radius:10px;background:#fffdf6}",      ".ipo-fwd u{display:block;font-size:11px;font-weight:700;color:#8a6d1f;text-decoration:none;margin-bottom:5px}",      ".ipo-fwd-row{font-size:11px;line-height:1.6;color:#4a4a4a;margin-top:3px}",      ".ipo-fwd-row b{color:#222}",      ".ipo-fwd-row.off{color:#9a9a9a;font-style:italic}",      ".ipo-exc-d{margin:8px 2px 2px;padding:8px 10px;border:1px solid #e6dcc8;border-radius:9px;background:#fffdf6}",
+      ".ipo-exc-badge.win{background:#fdecea;color:#b3261e}",      ".ipo-exc-badge.lose{background:#e8f5e9;color:#1b5e20}",      ".ipo-exc-badge.eq{background:#f1f3f4;color:#6b7078}",      ".ipo-fwd{margin-top:8px;padding:9px 10px;border:1px solid #e7e0cf;border-radius:10px;background:#fffdf6}",      ".ipo-fwd u{display:block;font-size:11px;font-weight:700;color:#8a6d1f;text-decoration:none;margin-bottom:5px}",      ".ipo-fwd-row{font-size:11px;line-height:1.6;color:#4a4a4a;margin-top:3px}",      ".ipo-fwd-row b{color:#222}",      ".ipo-fwd-row.off{color:#9a9a9a;font-style:italic}",      ".ipo-exc-d{margin:8px 2px 2px;padding:8px 10px;border:1px solid #e6dcc8;border-radius:9px;background:#fffdf6}",
       ".ipo-exc-d-h{font-size:10.5px;font-weight:700;color:#8a6a2f;margin-bottom:4px}",
       ".ipo-exc-d-h i{margin-left:6px;font-size:9.5px;font-weight:400;color:#a9a29a;font-style:normal}",
       ".ipo-exc-d-row{display:flex;justify-content:space-between;gap:8px;font-size:11px;line-height:1.7}",

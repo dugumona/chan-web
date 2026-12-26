@@ -18,7 +18,7 @@
   function setMsg(t, color) {
     var el = $("wfSyncMsg");
     if (!el) return;
-    el.style.color = color || "#5f6368";
+    el.style.color = color || "#6b7078";
     el.innerHTML = t;
   }
 
@@ -82,7 +82,7 @@
       + '</div>'
       + '<button class="mini-btn" id="wfGoLic" style="width:100%;height:34px;margin-top:8px;font-size:12.5px;padding:0"'
       + ' onclick="if(window.__wfGoLic)window.__wfGoLic()">去「更多 → ⓪ 授权与激活」</button>'
-      + '<div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-top:6px">'
+      + '<div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-top:6px">'
       + '机器码在那一页最上面，发来换授权码粘贴进去即可；新机试用期内按高级授权全功能，这块会直接可用。'
       + (st && st.on ? '<br><span style="color:#b26a00">你之前把「自动接收」开成了常开——设置会照旧保存，但免费/基础授权下它不会发任何请求，升级后按你原来的设置继续跑。</span>' : "")
       + '</div></div>';
@@ -108,7 +108,7 @@
     var c = cnt();
     var hs = root.SYNC ? root.SYNC.history() : [];
     var last = hs.length ? (new Date(hs[0].at).toLocaleString() + " · 来自 " + esc(hs[0].from)) : "还没有接收过";
-    return '<div style="font-size:11px;color:#5f6368;line-height:1.7;margin-bottom:6px">'
+    return '<div style="font-size:11px;color:#6b7078;line-height:1.7;margin-bottom:6px">'
       + "本机现有 <b>自定义战法 " + c.st + "</b> 个（可扫描 <b>" + c.cond + "</b> · 结构类翻不动 " + c.struct + " · 笔记 " + c.note
       + "）、<b>分析记录 " + c.sg + "</b> 条。"
       + (c.struct ? '<br><span style="color:#8a6d00">「结构类翻不动 ' + c.struct + "」这批战法用缠论语言写，但翻不成日线能判的条件"
@@ -150,7 +150,7 @@
       + '主源不通时自动换镜像（jsDelivr 三个域，同一份池）'
       + (st.src && st.tries > 1 ? '<span style="color:#0f7b3f;margin-left:2px">· 上次走的是「' + esc(st.src) + '」</span>' : "")
       + '</label>'
-      + '<div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-top:5px">'
+      + '<div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-top:5px">'
       + "口径：<b>每天 " + esc(st.atTime || "09:00") + " 自动收一次</b>，同一天只收一次；打开 App 时如果今天还没收过，会立刻补一次。"
       + '<br>' + guard + "。"
       + "<br>只追加：冲突保留本地、不覆盖你改过的战法、不动内置战法判据。"
@@ -214,7 +214,7 @@
     return ''
       + '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;margin-top:8px;background:#fbfcfe">'
       + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">③ 用真实 K 线复算（算真实胜率与平均 R）</div>'
-      + '<div style="font-size:10.5px;color:#5f6368;line-height:1.6;margin-bottom:6px">'
+      + '<div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:6px">'
       + '对台账里最近 <b>40 条</b>记录（最多 <b>12 只</b>票），拉真实日线，按 sync.js 的 replay 口径逐条判'
       + '入场 / 止损 / 止盈 / 到期，再给战法建议。拉的是真行情，慢一点是正常的。</div>'
       + '<button class="mini-btn plain" id="wfSyncReplay" style="width:100%;height:34px;margin-top:0;font-size:12px">开始复算（真实行情）</button>'
@@ -426,7 +426,7 @@
       if (!sc || !sc.rows || !sc.rows.length) { o.innerHTML = ""; return; }
       var COLOR = { A: "#0f7b3f", B: "#8a6d00", C: "#b00020", "—": "#6b7078" };
       var h = '<div style="font-size:11px;font-weight:700;color:#1a4b8c;margin-bottom:3px">⑥ 战法评分卡（按战法聚合，真实 K 线复算）</div>'
-        + '<div style="font-size:10.5px;color:#5f6368;margin-bottom:4px">档位门槛：可判定 ≥' + sc.minN
+        + '<div style="font-size:10.5px;color:#6b7078;margin-bottom:4px">档位门槛：可判定 ≥' + sc.minN
         + " 条、平均 R ≥" + sc.minR + "、来源 ≥" + sc.minSrc + " 个，三条全过才是 A（可晋升内置候选）。</div>";
       sc.rows.slice(0, 6).forEach(function (x) {
         h += '<div style="border-top:1px dashed #e2e6ec;padding:4px 0">'

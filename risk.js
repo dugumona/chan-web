@@ -439,7 +439,7 @@
     lots = lots || [];
     var h = '<h2>风控 · 仓位（30 本书单变成可算的判据）</h2>';
 
-    h += '<div style="font-size:10px;color:#5f6368;line-height:1.7;margin-bottom:6px">'
+    h += '<div style="font-size:10px;color:#6b7078;line-height:1.7;margin-bottom:6px">'
       + '<b>这一层只回答三件事</b>：这个信号值不值得下单、下多少、错了在哪走。它<b>不新增买卖点</b>，'
       + '买卖点仍由缠论结构决定（上方候选卡）。数字全部取自本次真实 K 线（至 ' + esc(p.date) + '），不猜。</div>';
 
@@ -456,11 +456,11 @@
       + ' value="' + p.unitLimit + '" data-rk="unit" onchange="RISK.setCfg(this)"'
       + ' style="width:38px;max-width:38px;flex:0 0 38px;box-sizing:border-box;font-size:11px;padding:1px 4px;border:1px solid #cbd5e1;border-radius:4px"></label>'
       + '<span style="color:#8a94a6;font-size:9.5px;flex:1 1 100%">改完即时重算（本金 1万–500万、风险 0.5–3%）</span>'
-      + '<span style="flex:1 1 100%;display:flex;align-items:center;gap:5px;font-size:10px;color:#5f6368">止损口径'
+      + '<span style="flex:1 1 100%;display:flex;align-items:center;gap:5px;font-size:10px;color:#6b7078">止损口径'
       + '<button type="button" onclick="RISK.setStopMode(\'far\')" style="font-size:10px;padding:1px 7px;border-radius:9px;white-space:nowrap;flex:0 0 auto;line-height:1.6;border:1px solid '
-      + (p.stopMode === "far" ? "#1a56a0;background:#e8f0fb;color:#1a56a0" : "#cbd5e1;background:#fff;color:#5f6368") + '">更远（默认）</button>'
+      + (p.stopMode === "far" ? "#1a56a0;background:#e8f0fb;color:#1a56a0" : "#cbd5e1;background:#fff;color:#6b7078") + '">更远（默认）</button>'
       + '<button type="button" onclick="RISK.setStopMode(\'near\')" style="font-size:10px;padding:1px 7px;border-radius:9px;white-space:nowrap;flex:0 0 auto;line-height:1.6;border:1px solid '
-      + (p.stopMode === "near" ? "#1a56a0;background:#e8f0fb;color:#1a56a0" : "#cbd5e1;background:#fff;color:#5f6368") + '">更近</button>'
+      + (p.stopMode === "near" ? "#1a56a0;background:#e8f0fb;color:#1a56a0" : "#cbd5e1;background:#fff;color:#6b7078") + '">更近</button>'
       + '<span style="color:#8a94a6">（79,232 个真实入场点：更远期望 R −0.07 / 更近 −0.17，同一 4N 目标）</span></span>'
       + '</div>';
 
@@ -513,7 +513,7 @@
       fmt(p.entry), fmt(p.stop), fmt(p.target), '<b>' + fmt(p.R, 2) + '</b>',
       (isFinite(p.shares) ? p.shares + ' 股' : '—')
     ];
-    h += '<div style="display:flex;font-size:9.5px;color:#5f6368;text-align:center;padding:3px 0;border-bottom:1px dashed #e0e0e0">'
+    h += '<div style="display:flex;font-size:9.5px;color:#6b7078;text-align:center;padding:3px 0;border-bottom:1px dashed #e0e0e0">'
       + '<span style="flex:1.2 1 0;min-width:0">' + cols[0] + '</span>'
       + cols.slice(1).map(function (c) { return '<span style="flex:1 1 0;min-width:0">' + c + '</span>'; }).join("") + '</div>'
       + '<div style="display:flex;font-size:12px;text-align:center;padding:4px 0;align-items:center">'
@@ -529,14 +529,14 @@
       '<b style="color:' + (limitHit ? "#8e0000" : "#0b6b38") + '">' + fmt(p.units, 2) + '</b>',
       (isFinite(p.exposure) ? pctF(p.exposure) : '—')
     ];
-    h += '<div style="display:flex;font-size:9.5px;color:#5f6368;text-align:center;padding:3px 0;margin-top:2px;border-bottom:1px dashed #e0e0e0">'
+    h += '<div style="display:flex;font-size:9.5px;color:#6b7078;text-align:center;padding:3px 0;margin-top:2px;border-bottom:1px dashed #e0e0e0">'
       + uCols.map(function (c) { return '<span style="flex:1 1 0;min-width:0">' + esc(c) + '</span>'; }).join("") + '</div>'
       + '<div style="display:flex;font-size:12px;text-align:center;padding:4px 0 2px">'
       + uVals.map(function (v) { return '<span style="flex:1 1 0;min-width:0">' + v + '</span>'; }).join("") + '</div>';
 
     /* 批次成本：同一只票分多批登记时，按成本分行列出（成本差异不改单位数，但决定先卖哪批） */
     if (lots.length) {
-      h += '<div style="font-size:9.5px;color:#5f6368;line-height:1.7;margin:1px 0 2px">'
+      h += '<div style="font-size:9.5px;color:#6b7078;line-height:1.7;margin:1px 0 2px">'
         + '<b>持仓批次</b> ' + lots.slice(0, 4).map(function (x) {
             return (isFinite(x.price) ? fmt(x.price) : '—') + ' × ' + x.qty + ' 股';
           }).join(' · ')
@@ -602,7 +602,7 @@
     }
     h += '</div>';
 
-    h += '<div style="font-size:10px;color:#5f6368;line-height:1.8;margin:4px 0 6px">'
+    h += '<div style="font-size:10px;color:#6b7078;line-height:1.8;margin:4px 0 6px">'
       + '止损='
       + (isFinite(p.stop)
           ? (p.stopBasis.indexOf("结构位") >= 0 ? '<b>结构位</b>' : '<b>2N</b>') + '（' + esc(p.stopBasis) + '），止损优先于一切'
@@ -619,7 +619,7 @@
       h += '<div style="font-size:10px;color:#8a6d00;line-height:1.7">· ' + esc(n) + '</div>';
     });
 
-    h += '<div style="font-size:10px;color:#5f6368;line-height:1.7;margin-top:5px">'
+    h += '<div style="font-size:10px;color:#6b7078;line-height:1.7;margin-top:5px">'
       + '<b>纪律三条</b>（道格拉斯《交易心理分析》+《自律的交易者》）：'
       + '①单笔风险固定 1–2%，连续 3 笔亏损当轮减半；'
       + '②至少 20 笔同规则样本才评估系统好坏，单笔输赢不做归因；'

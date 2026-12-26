@@ -2100,20 +2100,33 @@ function precisionChecklistOf(o) {
     else if (!hasAnchor) cbad++;
   });
   add("c8", "买卖点条件字段齐备（类型/方向/锚点或观察说明）", cs.length, cbad, cbad ? cbad + " 条候选字段不全" : cs.length + " 条候选字段齐备");
-  /* 9 止损位明确（活买点：跌破锚定中枢另一端） */
+  /* 9 止损位明确（活买点：跌破锚定中枢另一端）
+     v1.60.643 镜像：此前只查多头活买点，空头活卖点的止损（升破锚定中枢上沿 ZG）无人过问——
+     等于「卖点可以没有失效线就上卡」。补成双向：多查 anchor_zd、空查 anchor_zg。 */
   const liveB = cs.filter(function (c) { return c.price !== null && c.dir === "多" && !c.stale_kind && !c.stale_from_current && !c.pen_unconfirmed; });
-  let stopBad = 0;
-  liveB.forEach(function (c) { if (typeof c.anchor_zd !== "number") stopBad++; });
-  add("c9", "止损位明确（活买点有中枢另一端）", liveB.length, stopBad, stopBad ? stopBad + " 条活买点缺止损锚" : liveB.length + " 条活买点止损锚齐备");
+  const liveS = cs.filter(function (c) { return c.price !== null && c.dir === "空" && !c.stale_kind && !c.stale_from_current && !c.pen_unconfirmed; });
+  let stopBad = 0, stopBadB = 0, stopBadS = 0;
+  liveB.forEach(function (c) { if (typeof c.anchor_zd !== "number") { stopBad++; stopBadB++; } });
+  liveS.forEach(function (c) { if (typeof c.anchor_zg !== "number") { stopBad++; stopBadS++; } });
+  add("c9", "止损位明确（活买点看锚定中枢下沿 / 活卖点看上沿）", liveB.length + liveS.length, stopBad,
+    stopBad ? (stopBadB ? stopBadB + " 条活买点缺止损锚" : "") + (stopBadB && stopBadS ? "；" : "")
+      + (stopBadS ? stopBadS + " 条活卖点缺撤销线" : "")
+      : liveB.length + liveS.length + " 条活信号锚点齐备（买 " + liveB.length + " / 卖 " + liveS.length + "）");
   /* 10 目标位合理（买：目标在中枢上沿、高于现价）
      v1.60.378：三买触发时价格已经在中枢上沿之上，再用「ZG > 触发价」判目标必然误报；
      目标位检查只对一买/二买这类「从中枢下方起来」的买点成立，三买单列不参与本项。 */
   const targetB = liveB.filter(function (c) { return !/三买/.test(String(c.type || "")); });
-  let tgtBad = 0;
+  /* v1.60.643 镜像：空头一侧目标位=锚定中枢下沿 ZD，须低于触发价（卖点是往下做），三卖同样不参与。 */
+  const targetS = liveS.filter(function (c) { return !/三卖/.test(String(c.type || "")); });
+  let tgtBad = 0, tgtBadS = 0;
   targetB.forEach(function (c) {
     if (typeof c.anchor_zg !== "number" || typeof c.price !== "number" || !(c.anchor_zg > c.price)) tgtBad++;
   });
-  add("c10", "目标位合理（一买/二买目标 ZG > 触发价）", targetB.length, tgtBad, tgtBad ? tgtBad + " 条目标位不合理" : targetB.length + " 条目标位合理");
+  targetS.forEach(function (c) {
+    if (typeof c.anchor_zd !== "number" || typeof c.price !== "number" || !(c.price > c.anchor_zd)) { tgtBad++; tgtBadS++; }
+  });
+  add("c10", "目标位合理（买看 ZG>触发价 / 卖看 ZD<触发价，三买三卖不参与）", targetB.length + targetS.length, tgtBad,
+    tgtBad ? tgtBad + " 条目标位不合理" + (tgtBadS ? "（其中空头 " + tgtBadS + " 条）" : "") : targetB.length + targetS.length + " 条目标位合理");
   const okN = items.filter(function (x) { return x.ok === true; }).length;
   const failN = items.filter(function (x) { return x.ok === false; }).length;
   const naN = items.filter(function (x) { return x.ok === null; }).length;
@@ -7267,6 +7280,17 @@ function buySellCandidates(pens, pivots, div, lastClose, difLast, lowerAnalysis,
             pen_idx: i + 2, date: rally.end_date, is_current: (i + 2) >= pens.length - 2,
             macd_zero_cross: crossedZeroS, dif_min_after: (dMin === null ? null : round4(dMin)),
             bsp_overlap_3s: overlap3S, overlap_zd: round4(pivDivS.ZD),
+            /* v1.60.643 镜像补齐：二买在 v1.60.316 就给了中枢锚（anchor_zg/zd/nn），二卖一直没给——
+               真机真实数据（工行 / 上证指数 / 沪深300ETF）上，精度复核 c8 因此报「有价无锚」，
+               卖点的止损/目标无法复算。锚定一卖前上涨趋势的最后一个中枢 pivDivS：
+               升破 ZG 即结构失效，目标看 ZD，与二买 / 三卖口径完全对称。只补字段，不动判定。 */
+            anchor_pivot_idx: (pivots.indexOf(pivDivS) >= 0 ? pivots.indexOf(pivDivS) : null),
+            anchor_pivot_kind: (pivDivS.kind || "pen"),
+            anchor_zg: round4(pivDivS.ZG),
+            anchor_zd: round4(pivDivS.ZD),
+            anchor_dd: (pivDivS.DD === undefined ? null : round4(pivDivS.DD)),
+            anchor_gg: (pivDivS.GG === undefined ? null : round4(pivDivS.GG)),
+            anchor_note: "锚定一卖前中枢（ZG " + f4(pivDivS.ZG) + " / ZD " + f4(pivDivS.ZD) + "）：升破 ZG 结构失效，目标看 ZD",
             pivot_pos: ptS.tag, pivot_pos_text: ptS.text, pivot_pos_label: "一卖前上涨趋势的最后一个中枢", third_wave: thirdStateS,
             seg1_trend: s1tS.tag, seg2_trend: s2tS.tag,
             /* v1.60.42 镜像：二卖判据原始量落盘 */
