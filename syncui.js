@@ -84,7 +84,7 @@
       + ' onclick="if(window.__wfGoLic)window.__wfGoLic()">去「更多 → ⓪ 授权与激活」</button>'
       + '<div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-top:6px">'
       + '机器码在那一页最上面，发来换授权码粘贴进去即可；新机试用期内按高级授权全功能，这块会直接可用。'
-      + (st && st.on ? '<br><span style="color:#b26a00">你之前把「自动接收」开成了常开——设置会照旧保存，但免费/基础授权下它不会发任何请求，升级后按你原来的设置继续跑。</span>' : "")
+      + (st && st.on ? '<br><span style="color:#8a5200">你之前把「自动接收」开成了常开——设置会照旧保存，但免费/基础授权下它不会发任何请求，升级后按你原来的设置继续跑。</span>' : "")
       + '</div></div>';
   }
   function cnt() {
@@ -280,7 +280,7 @@
     /* 授权门：绕过界面直接点到入口（旧缓存页面）时也要拦，并且给出去哪儿激活 */
     if (!proOK()) {
       setMsg("自动接收是高级授权功能：当前档位 " + esc(tierName()) + "，免费版不会自动收别人的战法。"
-        + '去「更多 → ⓪ 授权与激活」粘贴授权码即可。', "#b26a00");
+        + '去「更多 → ⓪ 授权与激活」粘贴授权码即可。', "#8a5200");
       return;
     }
     if (btn) { btn.disabled = true; btn.textContent = "正在收…"; }
@@ -337,7 +337,7 @@
       var c = root.SYNC.setPullCfg({ mirror: !!pmr.checked });
       paint();
       setMsg(c.mirror ? "已开启镜像回退：主源不通时自动依次试 jsDelivr 三个域（同一份池）。"
-        : "已关闭镜像回退：只用主源，主源不通这一天就收不到。", c.mirror ? "#0f7b3f" : "#b26a00");
+        : "已关闭镜像回退：只用主源，主源不通这一天就收不到。", c.mirror ? "#0f7b3f" : "#8a5200");
     };
   }
 
@@ -351,7 +351,7 @@
     var recs = all.filter(function (x) { return x && x.code && x.day && x.stop && x.tp && (x.buyLo || x.buyHi); })
       .slice(-40);
     if (!recs.length) {
-      if (out) out.innerHTML = '<span style="color:#b26a00">台账里没有可复算的记录（要同时有代码、记录日、买区、止损、目标）。'
+      if (out) out.innerHTML = '<span style="color:#8a5200">台账里没有可复算的记录（要同时有代码、记录日、买区、止损、目标）。'
         + '先去战法扫描或分析页跑出一批记录，或者等下次自动接收（别人的战法与记录会自己进来）。</span>';
       return;
     }

@@ -18,7 +18,7 @@ function shortBlock(dDaban, klDaban, dT0, klT0, skipT0){
     h += '<div style="margin-top:2px">' + esc(db.role) + '</div>';
     h += '<div style="font-size:11px;color:#666">' + esc(db.detail) + '</div>';
     /* v1.60.344 板别：10cm/20cm/30cm/ST 5cm 的统计口径不通用，逐档说明，别再拿一套阈值套所有板 */
-    if (db.board_note) h += '<div style="font-size:11px;color:#b26a00;margin-top:2px">' + esc(db.board_note) + '</div>';
+    if (db.board_note) h += '<div style="font-size:11px;color:#8a5200;margin-top:2px">' + esc(db.board_note) + '</div>';
     h += '<div style="margin-top:4px"><b>建议：</b>' + esc(db.mode) + '</div>';
     h += '<div><b>买入区：</b>' + esc(db.entry) + '</div>';
     h += '<div><b>止损：</b>' + esc(db.stop) + '</div>';
@@ -26,7 +26,7 @@ function shortBlock(dDaban, klDaban, dT0, klT0, skipT0){
     h += '<div><b>仓位：</b>' + esc(db.posAdvice) + '</div>';
     /* v1.60.345 持有周期：打板最容易亏的不是选错票，是拿太久 */
     if (db.holdPlan) h += '<div style="display:block"><b>持有周期：</b>' + esc(db.holdPlan) + '</div>';
-    if (db.hold_note) h += '<div style="font-size:11px;color:#8b9199;margin-top:2px">' + esc(db.hold_note) + '</div>';
+    if (db.hold_note) h += '<div style="font-size:11px;color:#6b7078;margin-top:2px">' + esc(db.hold_note) + '</div>';
     h += '</div>';
   }
   if (skipT0) { h += '<div style="font-size:11px;color:#6b7078;margin-top:6px">打板/低吸规则来源：游资打板 / 低吸战法；T+0 见上方「T+0 做T建议」（中枢口径，与复盘/选股同一套）。</div>'; return h; }
@@ -34,16 +34,16 @@ function shortBlock(dDaban, klDaban, dT0, klT0, skipT0){
   h += '<div class="cand ' + (t0.ok === false ? "watch" : "") + '">';
   h += '<span class="tag">' + esc(t0.mode) + '</span>';
   h += '<div style="margin-top:2px">' + esc(t0.reason) + '</div>';
-  if (t0.fxNote) h += '<div style="font-size:11px;color:#b26a00;margin-top:4px">' + esc(t0.fxNote) + '</div>';
+  if (t0.fxNote) h += '<div style="font-size:11px;color:#8a5200;margin-top:4px">' + esc(t0.fxNote) + '</div>';
   if (t0.ok !== false) {
     h += '<div style="margin-top:4px"><b>买回区：</b>' + esc(t0.buyZone) + '</div>';
     h += '<div><b>卖出区：</b>' + esc(t0.sellZone) + '</div>';
     h += '<div><b>仓位：</b>' + esc(t0.positionAdvice) + '</div>';
     h += '<div><b>差价目标：</b>' + esc(t0.target) + '</div>';
     h += '<div><b>收盘纪律：</b>' + esc(t0.stop) + '</div>';
-    h += '<div style="font-size:11px;color:#8b9199;margin-top:3px">日内振幅 ' + (t0.amp ? t0.amp.toFixed(2) + '%' : '—') +
+    h += '<div style="font-size:11px;color:#6b7078;margin-top:3px">日内振幅 ' + (t0.amp ? t0.amp.toFixed(2) + '%' : '—') +
       (t0.intraday ? ' ｜ 白线 ' + t0.intraday.white.toFixed(2) + ' / 黄线 ' + t0.intraday.vwap.toFixed(2) + '（' + (t0.intraday.strong ? '偏强' : '偏弱') + '）' : '') + '</div>';
-    h += '<div style="font-size:11px;color:#8b9199;margin-top:3px">' + esc((t0.discipline || []).join('；')) + '</div>';
+    h += '<div style="font-size:11px;color:#6b7078;margin-top:3px">' + esc((t0.discipline || []).join('；')) + '</div>';
   }
   h += '</div>';
   h += '<div style="font-size:11px;color:#6b7078;margin-top:6px">打板/做T规则来源：youzhi-daban（游资打板·低吸）、t0-trading（T+0 日内回转）；仅技术推演，不构成投资建议。</div>';
@@ -53,11 +53,11 @@ function shortBlock(dDaban, klDaban, dT0, klT0, skipT0){
 /* v1.60.337 数据体检条：充分/勉强/不足三档上色，判据逐条摊开（只读，不改判定） */
 function dataHealthHtml(dh){
   if (!dh || !dh.available) return '';
-  var col = dh.grade === '充分' ? '#0b6b38' : (dh.grade === '不足' ? '#c62828' : '#b26a00');
+  var col = dh.grade === '充分' ? '#0b6b38' : (dh.grade === '不足' ? '#c62828' : '#8a5200');
   var bg = dh.grade === '充分' ? '#f3f8f3' : (dh.grade === '不足' ? '#fdf3f2' : '#fdf8ef');
   var bad = (dh.checks || []).filter(function (c) { return !c.ok && !c.soft; });
   var soft = (dh.checks || []).filter(function (c) { return !c.ok && c.soft; });
-  var srcTxt = /^未回传/.test(String(dh.source)) ? '<span style="color:#b26a00">' + esc(dh.source) + '</span>' : esc(dh.source);
+  var srcTxt = /^未回传/.test(String(dh.source)) ? '<span style="color:#8a5200">' + esc(dh.source) + '</span>' : esc(dh.source);
   return '<div style="font-size:11px;line-height:1.6;margin:2px 0 6px;padding:5px 8px;border-radius:5px;background:' + bg
     + ';border-left:3px solid ' + col + '">'
     + '<b style="color:' + col + '">数据体检（v1.60.348）：' + esc(dh.grade) + '</b>　'
@@ -70,7 +70,7 @@ function dataHealthHtml(dh){
     + (dh.gap_basis ? ('<br><span style="color:#78909c">缺口口径：' + esc(dh.gap_basis) + '</span>') : '')
     + (dh.coarse_note ? ('<br><span style="color:#8e0000">粗级别说明：' + esc(dh.coarse_note) + '</span>') : '')
     + (dh.thresholds ? ('<br><span style="color:#9aa5ad">判据阈值：' + esc(dh.thresholds)
-      + '（更多 → 数据体检阈值' + (dh.cfg_custom ? ' · <b style="color:#b26a00">已自定义</b>'
+      + '（更多 → 数据体检阈值' + (dh.cfg_custom ? ' · <b style="color:#8a5200">已自定义</b>'
         : (dh.cfg_level ? ' · <b>' + esc(dh.cfg_level) + '档默认</b>' : ' · 默认')) + '）</span>') : '')
     + '</div>';
 }
@@ -122,7 +122,7 @@ function structCard(d, klines, label, lvName){
      本级别不成趋势。两者不一致时必须当场说明，不能让「上涨趋势」四个字单独站着。 */
   var _st334 = s.strict_trend || null;
   var _strictLine = (_st334 && _st334.last_kind && /上涨|下跌/.test(_trendCard) && /扩张|相交/.test(_st334.last_kind))
-    ? '<br><b style="color:#b26a00">严格口径（第20课定理二）</b>：' + esc(_st334.last_kind)
+    ? '<br><b style="color:#8a5200">严格口径（第20课定理二）</b>：' + esc(_st334.last_kind)
       + ' — 相邻中枢波动区间 [DD,GG] 重叠即「扩张」，按原文属更大级别中枢，本级别不构成趋势；'
       + '上面这句是 [ZD,ZG] 操作口径，两条并列披露，买卖点判定不变'
     : '';
@@ -265,7 +265,7 @@ function structCard(d, klines, label, lvName){
             + '<td>' + esc(lay || '-') + '</td>'
             + '<td>' + esc(p.passed ? '-' : (R[p.fail_reason] || p.fail_reason || '-')) + '</td></tr>';
         }).join('');
-        out += '<details style="margin-top:3px"><summary style="cursor:pointer;color:#1a73e8">逐信号取证台账（' + all.length + ' 条，点开看每层切了多少根、跳过哪级）</summary>'
+        out += '<details style="margin-top:3px"><summary style="cursor:pointer;color:#1558b0">逐信号取证台账（' + all.length + ' 条，点开看每层切了多少根、跳过哪级）</summary>'
           + '<div style="max-height:220px;overflow:auto;margin-top:3px"><table style="width:100%;border-collapse:collapse;font-size:9.5px">'
           + '<tr style="background:#f1f3f4"><th>类型</th><th>日期</th><th>向</th><th>结论</th><th>逐层（层级·级别·是否hit·根数·背驰日）</th><th>失败原因</th></tr>'
           + rows + '</table></div></details>';
@@ -508,7 +508,7 @@ function structCard(d, klines, label, lvName){
         var _ma = _v3.ma_cross_area || {}, _tr = _v3.trend_confirmed || {}, _d3o = _v3.div_outcome3 || {}, _up = _v3.pivot_upgrade || {}, _mm = _v3.level_mismatch || {};
         _m2.push('<b>v1.60.326 原文补全</b>：均线相交面积（S35）' +
           (_ma.valid ? ('面积缩小 ' + (_ma.shrink_share === null ? 'NA' : (_ma.shrink_share * 100).toFixed(1) + '%') +
-            '（' + (_ma.n_new_extreme || 0) + ' 组 · 只披露）') : ('<span style="color:#b26a00">作废：</span>' + esc(_ma.note || ''))) +
+            '（' + (_ma.n_new_extreme || 0) + ' 组 · 只披露）') : ('<span style="color:#8a5200">作废：</span>' + esc(_ma.note || ''))) +
           '｜趋势确认（S66）' + (_tr.confirmed ? '<b>已形成</b>' : '未形成') + '（上移中枢 ' + (_tr.up_pair_n || 0) +
           ' / 三买 ' + (_tr.third_after_n || 0) + ' / 向上背驰 ' + (_tr.up_div_n || 0) + '，按' + esc(_v3.trend_pivot_basis || '') + '）' +
           '｜背驰后三分类（S65）<b>' + esc(_d3o.state || 'NA') + '</b>（' + esc(_d3o.why || '') + '）' +
@@ -549,7 +549,7 @@ function structCard(d, klines, label, lvName){
             return '<br>中枢震荡监视器（v1.60.335 · 第44课）：末中枢 ' + _om.ZD + '~' + _om.ZG + '（高度 ' + _om.height + '）内 '
               + '越过边界的试探 <b>' + _om.probes + '</b> 次（上 ' + _om.probes_up + ' / 下 ' + _om.probes_down + '），逐次幅度 '
               + esc((_om.amps || []).join('→') || '—') + ' → <b style="color:'
-              + (/发散/.test(_om.trend) ? '#b26a00' : (/收敛/.test(_om.trend) ? '#0b6b38' : '#6b7078')) + '">' + esc(_om.trend) + '</b>'
+              + (/发散/.test(_om.trend) ? '#8a5200' : (/收敛/.test(_om.trend) ? '#0b6b38' : '#6b7078')) + '">' + esc(_om.trend) + '</b>'
               + (_om.last_dir ? ('；最近一次' + _om.last_dir + '试探 ' + _om.last_amp + ' 倍中枢高度' + (_om.last_date ? '（' + esc(String(_om.last_date).slice(0, 10)) + '）' : '')) : '')
               + '<br><span style="color:#6d4c41">' + esc(_om.note || '') + '。原文只给「监视器」提法、未给量化阈值，本节只做读数，不作买卖依据。</span>';
           })() +
@@ -558,7 +558,7 @@ function structCard(d, klines, label, lvName){
             var _si = (d.structure || {}).surface_inner;
             if (!_si || !_si.available) return '';
             var _col = (_si.state === 'same_long' || _si.state === 'same_short') ? '#0b6b38'
-              : (_si.state === 'undetermined' ? '#6b7078' : '#b26a00');
+              : (_si.state === 'undetermined' ? '#6b7078' : '#8a5200');
             return '<br>表里关系（v1.60.336 · 第43课）：里 <b>' + esc(_si.inner || '未定') + '</b>'
               + ( _si.inner_basis ? '（' + esc(_si.inner_basis) + '）' : '') +
               '　表 <b>' + esc(_si.surface || '中') + '</b>'
@@ -833,8 +833,8 @@ function structCard(d, klines, label, lvName){
   if (_dp.length) {
     var _sc = { clear: 0, mild: 0, slight: 0, unknown: 0 };
     _dp.forEach(function (x) { if (x && _sc[x.strength] !== undefined) _sc[x.strength]++; });
-    h += '<div style="font-size:11px;line-height:1.6;margin:6px 0 2px;padding:5px 8px;border-radius:5px;background:#fafafa;border-left:3px solid #1a73e8">'
-      + '<b style="color:#1a73e8">背驰面积分级</b>　明显小于 ' + _sc.clear + ' · 小于但有限 ' + _sc.mild + ' · 只略小于 ' + _sc.slight
+    h += '<div style="font-size:11px;line-height:1.6;margin:6px 0 2px;padding:5px 8px;border-radius:5px;background:#fafafa;border-left:3px solid #1558b0">'
+      + '<b style="color:#1558b0">背驰面积分级</b>　明显小于 ' + _sc.clear + ' · 小于但有限 ' + _sc.mild + ' · 只略小于 ' + _sc.slight
       + (_sc.unknown ? ' · 不可算 ' + _sc.unknown : '') + '（共 ' + _dp.length + ' 对）<br>'
       + '<span style="color:#6b7078">原文用「面积明显小于」；"明显"只在第一档字面成立，第三档（比值 &gt; 0.8）只够作弱背驰，看信号时按力度打折。</span>'
       + (function () {
@@ -850,7 +850,7 @@ function structCard(d, klines, label, lvName){
             if (c.dif) d2++;
           });
           if (!t) return '';
-          return '<br><span style="color:#1a73e8">三证同向</span>　面积减弱 ' + a + ' / ' + t + ' · 幅度减弱 ' + m + ' / ' + t + ' · DIF 降低 ' + d2 + ' / ' + t
+          return '<br><span style="color:#1558b0">三证同向</span>　面积减弱 ' + a + ' / ' + t + ' · 幅度减弱 ' + m + ' / ' + t + ' · DIF 降低 ' + d2 + ' / ' + t
             + '<span style="color:#6b7078">（原文未给阈值，面积比 0.5/0.8、幅度比 0.9、DIF 比 0.9 为本引擎设定，属参数层）</span>';
         })() + '</div>';
         /* v1.60.316 §六 背驰强度三档（文档口径；反转率 30/60/85% 未验证，不展示为概率） */
@@ -964,11 +964,11 @@ function structCard(d, klines, label, lvName){
   if (_pc && _pc.items && _pc.items.length) {
     var _pcColor = _pc.fail_items ? '#8e0000' : '#0b6b38';
     var _pcRate = (typeof _pc.pass_rate === 'number') ? ('，通过率 ' + _pc.pass_rate + '%') : '';
-    h += '<div style="margin:6px 0 2px;padding:5px 8px;border-radius:5px;background:#f7f9fc;border-left:3px solid #1a73e8;font-size:10px;line-height:1.55">' +
+    h += '<div style="margin:6px 0 2px;padding:5px 8px;border-radius:5px;background:#f7f9fc;border-left:3px solid #1558b0;font-size:10px;line-height:1.55">' +
       '<b style="color:" + _pcColor + "">精度复核清单（§八 10 项）：通过 ' + _pc.ok_items + ' · 失败 ' + _pc.fail_items + ' · 不适用 ' + _pc.na_items + _pcRate + '</b>';
     _pc.items.forEach(function (it) {
       var mk = it.ok === true ? '✓' : (it.ok === false ? '✕' : '—');
-      var c2 = it.ok === true ? '#0b6b38' : (it.ok === false ? '#8e0000' : '#9aa0a6');
+      var c2 = it.ok === true ? '#0b6b38' : (it.ok === false ? '#8e0000' : '#6b7078');
       h += '<div style="color:' + c2 + '">' + mk + ' ' + esc(it.name) + '<span style="color:#6b7078">（' + esc(it.detail) + '）</span></div>';
     });
     /* §五 中枢段数三档：文档口径对照，不参与判定 */
@@ -1087,7 +1087,7 @@ function pivotLevelBlockHtml(d){
      v1.60.0：口径可由用户手动切成笔中枢，提示随实际 pivot_mode 变 */
   const pmode = (d && d.pivot_mode) ? d.pivot_mode : ((d && d.pivot_fallback) ? "pen" : "seg");
   h += '<div style="font-size:10px;line-height:1.6;margin:-2px 0 6px;color:'
-    + (d.pivot_fallback ? "#c62828" : (pmode === "pen" ? "#b26a00" : "#1a56a0")) + '">'
+    + (d.pivot_fallback ? "#c62828" : (pmode === "pen" ? "#8a5200" : "#1a56a0")) + '">'
     + (d.pivot_fallback
         ? '主口径已回退：线段不足 3 段，构不出段中枢 → 买卖点/背驰/结构按<b>笔中枢</b>算（次级别，仅供参考）'
         : (pmode === "pen"
@@ -1139,7 +1139,7 @@ function pivotLevelBlockHtml(d){
   }
   /* v1.60.1：段中枢太少（<2）时结构信息不够判趋势，直接建议换口径对照，别让用户对着一个中枢硬猜 */
   if (pmode === "seg" && !d.pivot_fallback && pseg.length > 0 && pseg.length < 2) {
-    h += '<div style="font-size:10px;line-height:1.6;margin:-4px 0 6px;color:#b26a00">'
+    h += '<div style="font-size:10px;line-height:1.6;margin:-4px 0 6px;color:#8a5200">'
       + '只有 ' + pseg.length + ' 个段中枢：结构信息偏少，趋势容易退化成盘整。'
       + '点上面「笔中枢」切成计算口径对照着看（笔中枢信号更密，但级别低一档、易多给买点）。</div>';
   }
@@ -1567,7 +1567,7 @@ function candsBlock(d, lvName){
       /* v1.60.387：双口径定位——同一座段中枢「箱内最后一小座笔中枢」的沿，与主口径沿并列。
          聚合箱沿可能远离最后一次小盘整，沿差越大，说明按主沿判定的触发点挪位越多。 */
       if (c.sub_edge_check && c.sub_edge_check.sub_edge > 0) {
-        var _se = c.sub_edge_check, _sc = _se.move === 'same' ? '#1b5e20' : '#b26a00';
+        var _se = c.sub_edge_check, _sc = _se.move === 'same' ? '#1b5e20' : '#8a5200';
         h += '<div style="font-size:10px;color:' + _sc + '">双口径定位：主沿 ' + _se.main_edge + ' / 子沿 '
           + _se.sub_edge + '（差 ' + _se.edge_diff_pct + '%）· ' + esc(_se.judge || '') + '</div>';
       }
@@ -2132,7 +2132,7 @@ function reboundBlock(d){
     h += '<br>第一次回试：' + r.retest.date + ' 到 ' + r.retest.edge + (r.retest.open ? '（进行中）' : '');
   }
   h += '<br><b style="color:' + color + '">阶段 ' + st + ' · ' + esc(r.stage_label) + '</b>'
-    + '<span style="color:#8b9199;font-size:11px">（依据：' + esc(r.confirmed_by || "本级别笔（近似）") + '）</span>';
+    + '<span style="color:#6b7078;font-size:11px">（依据：' + esc(r.confirmed_by || "本级别笔（近似）") + '）</span>';
   h += '<br>' + esc(r.action);
   /* v1.60.117：最弱反弹档（只到 DD/GG）不是「不买」，是「一买安全但别耗时间」——两个字段显式印出来 */
   if (r.first_bp_safety === "absolute" || r.exit_urgency === "asap") {
@@ -2480,7 +2480,7 @@ function aftermathBlock(a){
     const ok = a.judge_source === '次级别';
     h += '<b style="color:' + (ok ? '#1b5e20' : '#b3261e') + '">判别级别：' + esc(a.judge_level) + '</b>';
     if (!ok && a.rev_local) {
-      h += '<span style="color:#8b9199">（本级别一笔实际到 ' + a.rev_local.high + '/' + a.rev_local.low + ' @ ' + esc(String(a.rev_local.date || '—')) + '，级别不同、幅度差得远，仅供对照）</span>';
+      h += '<span style="color:#6b7078">（本级别一笔实际到 ' + a.rev_local.high + '/' + a.rev_local.low + ' @ ' + esc(String(a.rev_local.date || '—')) + '，级别不同、幅度差得远，仅供对照）</span>';
     }
     h += '<br>';
   }
@@ -2494,10 +2494,10 @@ function aftermathBlock(a){
       const gcol = (g.ok === true) ? '#1b5e20' : ((g.ok === false) ? '#b3261e' : '#7a5c00');
       h += '<b style="color:' + gcol + '">' + gateName + '：' + verdict + '</b> · ' + esc(g.note) + '<br>';
     } else {
-      h += '<span style="color:#8b9199">' + gateName + '：不适用 · ' + esc(g.note || '') + '</span><br>';
+      h += '<span style="color:#6b7078">' + gateName + '：不适用 · ' + esc(g.note || '') + '</span><br>';
     }
   }
-  if (a.action) h += '<span style="color:#1a73e8">操作：' + esc(a.action) + '</span>';
+  if (a.action) h += '<span style="color:#1558b0">操作：' + esc(a.action) + '</span>';
   /* v1.60.122：kind=0 / kind=3 在真实扫描里 0 例，必须登记且标明是否构造得出 */
   if (a.zero_scan && a.zero_scan.length) {
     h += '<div style="font-size:11px;color:#6b7078;line-height:1.8">零例分支登记（' + a.zero_scan.length + ' 条）：'
@@ -2556,7 +2556,7 @@ function bpFocusCardHtml(d, klines, meta){
     }
     if (still) ok++;
     rows += '<div style="margin-top:3px">' + esc(txt) +
-      ' <b style="color:' + (still ? "#137333" : "#b26a00") + '">' + (still ? "同口径仍在窗口内" : "本次重算未再命中") + '</b></div>';
+      ' <b style="color:' + (still ? "#137333" : "#8a5200") + '">' + (still ? "同口径仍在窗口内" : "本次重算未再命中") + '</b></div>';
   });
   var status = checked
     ? (ok === checked ? "同口径复核通过：" + ok + "/" + checked + " 个选股命中点在本次分析中仍成立。"
@@ -2576,7 +2576,7 @@ function bpFocusCardHtml(d, klines, meta){
     '<div class="op-line ccx-keep">选股按 <b>' + esc(lv) + '</b> 命中：' + (rows || '未记录命中点') + '</div>' + ovlLine +
     '<div class="op-line ccx-keep" style="font-size:11px;color:' + (st ? '#9a5b00' : '#8a6d3b') + '">结构初判：' + stTxt +
       '。公式命中不代表结构买点，操作结论以本页结构卡为准。</div>' +
-    '<div class="op-route ccx-keep" style="margin-top:6px;color:' + (checked && ok === checked ? "#137333" : "#b26a00") + '">' +
+    '<div class="op-route ccx-keep" style="margin-top:6px;color:' + (checked && ok === checked ? "#137333" : "#8a5200") + '">' +
       esc(status) + '</div>' +
     '<div class="op-meta">本次进入分析页时自动配级别已暂停，避免日线一买被 30 分钟结论盖住；需要多级别确认，可在上方重新开启“自动配级别”。</div></div>';
 }
@@ -2754,7 +2754,7 @@ function canonCard(d){
     "全市场 41,969 个涨停：首板次日胜 54.1%、再板 15.7%；连板次日胜 58.6%、再板 36.2%。首板接力接近抛硬币，连板才有 36% 再板率，但 63.8% 不板。");
 
   h += '<div class="ccanon-lib" style="margin-top:10px">';
-  h += '<div class="ccanon-head" onclick="canonLibToggle(this)" style="font-size:12px;color:#1a73e8;cursor:pointer;padding:6px 0">'
+  h += '<div class="ccanon-head" onclick="canonLibToggle(this)" style="font-size:12px;color:#1558b0;cursor:pointer;padding:6px 0">'
     + '<span class="ccanon-arw">\u25b8</span> 展开补遗知识库（' + (c.lib_n || lib.length) + ' 条，其中 ' + ((c.lib_stats && c.lib_stats.calc_n) || 0) + ' 条已落到计算字段）</div>';
   h += '<div class="ccanon-body" style="display:none">';
   var cats = (c.lib_stats && c.lib_stats.by_cat) || {};
@@ -2792,7 +2792,7 @@ function rvLevelFitHtml(rows){
   var best = usable[0] || null;
   /* 差距 ≤0.05 视为同一档：不因 0.02 的差就劝用户换到更小级别（噪音更大） */
   var tie = usable.length > 1 && (usable[1].fit.ratio - usable[0].fit.ratio) <= 0.05;
-  var h = '<div style="background:#fffdf5;border-left:3px solid #b26a00;border-radius:6px;padding:8px 12px;margin-bottom:10px">';
+  var h = '<div style="background:#fffdf5;border-left:3px solid #8a5200;border-radius:6px;padding:8px 12px;margin-bottom:10px">';
   h += '<div style="font-size:12px;font-weight:700;margin-bottom:4px">级别适配（讲义 §6 · MACD 回抽零轴定级别）</div>';
   h += '<div style="font-size:11.5px;color:#3c4043;line-height:1.7">' + fitL.map(function (o) {
     return esc(o.lv) + ' 回抽度 <b>' + o.fit.ratio + '</b>（' + esc(o.fit.state) + '，过轴 ' + o.fit.crosses + ' 次，中枢窗口 ' + o.fit.bars + ' 根）';
@@ -2810,9 +2810,9 @@ function rvMultHtml(mult){
   if (!mult) return '<div style="font-size:11px;color:#6b7078">四周期操作建议待结构数据</div>';
   var h = '<div id="rvMultBox" style="border-left:3px solid ' + UP_C + ';background:#fbf7f7;border-radius:6px;padding:8px 9px;margin:6px 0">';
   h += '<div style="font-size:11.5px;font-weight:700;color:#333;margin-bottom:1px">四周期操作建议 · 同级别同中枢口径</div>';
-  h += '<div style="font-size:10px;color:#8b9199;line-height:1.6">中枢 ' + mult.ZD + '–' + mult.ZG + '（GG ' + mult.GG + ' / DD ' + mult.DD +
+  h += '<div style="font-size:10px;color:#6b7078;line-height:1.6">中枢 ' + mult.ZD + '–' + mult.ZG + '（GG ' + mult.GG + ' / DD ' + mult.DD +
        '）· 现价 ' + (mult.price === null || mult.price === undefined ? '—'
-         : '<b>' + mult.price.toFixed(2) + '</b><span style="color:#bbb;font-size:9px">' + esc(mult.priceSrc || "最新收盘") + '</span>') +
+         : '<b>' + mult.price.toFixed(2) + '</b><span style="color:#6b7078;font-size:9px">' + esc(mult.priceSrc || "最新收盘") + '</span>') +
        '（' + (mult.pos === "above" ? "中枢上方" : (mult.pos === "below" ? "中枢下方" : "中枢内")) + '）' +
        ' · 近5日振幅 ' + mult.amp + '% · 主推 <b style="color:' + UP_C + '">' + esc(mult.primary) + '</b></div>';
   /* v1.60.291：四档不是同一把尺子——短线锚中枢下沿、中线锚中枢上下沿、长线锚 MA60/DD。
@@ -2844,7 +2844,7 @@ function rvMultHtml(mult){
     h += '<div style="font-size:10.5px;color:#666;line-height:1.6">条件：' + esc(it.cond) + '<br>做法：' + esc(it.act) + '</div>';
     h += '</div>';
   });
-  h += '<div style="font-size:9.5px;color:#aaa;margin-top:5px">四档共用同一个中枢与同一级别数据，止损/目标随结构变化；不构成投资建议。</div>';
+  h += '<div style="font-size:9.5px;color:#6b7078;margin-top:5px">四档共用同一个中枢与同一级别数据，止损/目标随结构变化；不构成投资建议。</div>';
   h += '</div>';
   return h;
 }
@@ -2862,7 +2862,7 @@ function rvPriceTagHtml(adv, price, srcTxt){
   var gap = null;
   if (e !== null) {
     gap = (p - e) / e * 100;
-    h += '<span style="color:' + (gap >= 0 ? "#d93025" : "#137333") + '">（'
+    h += '<span style="color:' + (gap >= 0 ? "#b3261e" : "#137333") + '">（'
       + (gap >= 0 ? "+" : "") + gap.toFixed(2) + '% 距买区中值 ' + e.toFixed(2) + '）</span>';
   }
   /* 光有现价还不够：买之前得知道止损离自己多远，否则「止损 7.20」在 8.1 的现价下等于没意义 */
@@ -2898,8 +2898,8 @@ function rvAdviseBlockHtml(adv, label){
   /* 口径标签由调用方给：分析页给「实时 / 最新收盘」，复盘/选股给「实时」 */
   h += '<div class="ccx-more" style="margin:1px 0 3px">' + rvPriceTagHtml(a, a.price, a.priceSrc || "最新收盘") + '</div>';
   h += '<div>买入：<b>' + esc(a.buy) + '</b></div>';
-  h += '<div class="ccx-more">止损：<b style="color:#137333">' + a.stop.toFixed(2) + '</b>　止盈：<b style="color:#d93025">' +
-       a.tp1.toFixed(2) + '</b>' + (a.tp2 ? ' → <b style="color:#d93025">' + a.tp2.toFixed(2) + '</b>' : '') + '</div>';
+  h += '<div class="ccx-more">止损：<b style="color:#137333">' + a.stop.toFixed(2) + '</b>　止盈：<b style="color:#b3261e">' +
+       a.tp1.toFixed(2) + '</b>' + (a.tp2 ? ' → <b style="color:#b3261e">' + a.tp2.toFixed(2) + '</b>' : '') + '</div>';
   h += '<div class="ccx-more">周期：<b>' + esc(a.cycle) + '</b>　仓位：<b' + (a.sizeCapped ? ' style="color:#8e0000"' : '') + '>' + esc(a.size) + '</b></div>';
   if (a.recCap !== null && a.recCap !== undefined) {
     if (a.sizeCapped) h += '<div class="ccx-more" style="color:#8e0000;font-weight:600;font-size:10.5px;margin-top:2px">结构上限压制：本档原给 ' +
@@ -2953,7 +2953,7 @@ function caliberCardHtml(d, meta){
   var basis = ({ segment_proxy: '线段（次级别走势类型的近似）', pen_proxy: '笔（更低一级的近似）', lower_trend_type: '次级别走势类型（严格）' })[c.pivot_basis] || c.pivot_basis;
   var sa = c.strict_audit || {};
   var grade = (c.pivot_strict && c.segment_strict) ? '严格' : '近似';
-  var gc = (grade === '严格') ? '#1b5e20' : '#b26a00';
+  var gc = (grade === '严格') ? '#1b5e20' : '#8a5200';
   var h = '<div class="op-sec"><div class="op-sec-h">原文口径自检 · 线段 / 中枢 / 背驰</div>';
   h += '<div class="op-kv"><span>口径等级</span><b style="color:' + gc + '">' + grade + '</b></div>';
   var _pm = _m.pen_mode || '';
@@ -2973,7 +2973,7 @@ function caliberCardHtml(d, meta){
     }
     var _sba = d.seg_break_audit;
     if (_sba && _sba.segments_n) {
-      var _sc = (_sba.other_breach_n > 0 || _sba.no_term_label_n > 0) ? '#b3261e' : (_sba.t6_swallowed_n > 0 ? '#b26a00' : '#1b5e20');
+      var _sc = (_sba.other_breach_n > 0 || _sba.no_term_label_n > 0) ? '#b3261e' : (_sba.t6_swallowed_n > 0 ? '#8a5200' : '#1b5e20');
       h += '<div class="op-kv"><span>线段破坏归属</span><b style="color:' + _sc + '">' +
         (_sba.t6_breach_n || 0) + ' / ' + _sba.segments_n + ' 段 · 无法解释 ' +
         (((_sba.other_breach_n || 0) + (_sba.no_term_label_n || 0))) + '</b></div>';
@@ -2984,7 +2984,7 @@ function caliberCardHtml(d, meta){
     }
     var _plv = d.pivot_level_label;
     if (_plv && (_plv.base_n + _plv.plus1_n) > 0) {
-      var _plc2 = _plv.plus1_n > 0 ? '#b26a00' : '#1b5e20';
+      var _plc2 = _plv.plus1_n > 0 ? '#8a5200' : '#1b5e20';
       h += '<div class="op-kv"><span>中枢级别</span><b style="color:' + _plc2 + '">本级别 ' + _plv.base_n +
         ' 座 · +1 级 ' + _plv.plus1_n + ' 座</b></div>';
       h += '<div class="op-flow"><div>按原文第 33 课（L2963-2967）：中枢延伸满 6 段、加构成中枢的 3 段共 9 段，' +
@@ -2992,7 +2992,7 @@ function caliberCardHtml(d, meta){
     }
     var _psa = d.pivot_span_audit;
     if (_psa && _psa.pivots_n) {
-      var _pc = _psa.extreme_n > 0 ? '#b26a00' : '#1b5e20';
+      var _pc = _psa.extreme_n > 0 ? '#8a5200' : '#1b5e20';
       h += '<div class="op-kv"><span>中枢粒度体检</span><b style="color:' + _pc + '">' +
         _psa.pivots_n + ' 座 · 聚合箱 ' + (_psa.aggregated_n || 0) + ' 座 · 极端聚合 ' + (_psa.extreme_n || 0) + ' 座</b></div>';
       h += '<div class="op-flow"><div>段中枢天然是聚合箱，逐座数箱内笔中枢：1 座 ' + ((_psa.inner_buckets || {})['1'] || 0) +
@@ -3002,7 +3002,7 @@ function caliberCardHtml(d, meta){
     }
     var _ld = d.locate_dual;
     if (_ld && _ld.with_sub_n) {
-      var _lc2 = _ld.moved_n > 0 ? '#b26a00' : '#1b5e20';
+      var _lc2 = _ld.moved_n > 0 ? '#8a5200' : '#1b5e20';
       h += '<div class="op-kv"><span>双口径定位</span><b style="color:' + _lc2 + '">核对 ' + _ld.with_sub_n +
         ' 条 · 一致 ' + (_ld.same_n || 0) + ' 条 · 沿差>3% ' + _ld.moved_n + ' 条</b></div>';
       h += '<div class="op-flow"><div>主口径用段中枢的沿；子口径用同一座段中枢「箱内最后一小座笔中枢」的沿。' +
@@ -3021,7 +3021,7 @@ function caliberCardHtml(d, meta){
           : '无') + '。</div></div>';
       /* v1.60.391 失败样本回溯：旧版只记成功，命中率看着是 100% 却没法判断误报。 */
       if (_pbs.attempts_n) {
-        var _lfc = (_pbs.later_fail_rate >= 40) ? '#b26a00' : '#1b5e20';
+        var _lfc = (_pbs.later_fail_rate >= 40) ? '#8a5200' : '#1b5e20';
         h += '<div class="op-kv"><span>失败样本</span><b style="color:' + _lfc + '">尝试 ' + _pbs.attempts_n +
           ' · 失败 ' + _pbs.fail_n + ' · 再给一次 ' + (_pbs.retry_n || 0) + ' · 成立后失效 ' + _pbs.later_fail_n +
           ( _pbs.later_fail_rate == null ? '' : '（' + _pbs.later_fail_rate + '%）') + '</b></div>';
@@ -3035,7 +3035,7 @@ function caliberCardHtml(d, meta){
      此前只写「严格/近似」，用户看不出是「线段中枢」还是「笔中枢兜底」。 */
   if (c.level_basis) {
     var _lb = ({ 'seg(本级别)': '本级别线段', 'pen(次级别)': '次级别笔', 'pen_fallback(次级别口径)': '笔中枢兜底（段中枢不足）' })[c.level_basis] || c.level_basis;
-    var _lc = c.level_downgraded ? '#b26a00' : '#1b5e20';
+    var _lc = c.level_downgraded ? '#8a5200' : '#1b5e20';
     h += '<div class="op-kv"><span>中枢级别口径</span><b style="color:' + _lc + '">' + esc(_lb) + (c.level_downgraded ? '（已降级）' : '') + '</b></div>';
   }
   h += '<div class="op-kv"><span>线段</span><b>' + esc(zhTerm(c.segment_basis) || '—') + '</b></div>';
@@ -3051,7 +3051,7 @@ function caliberCardHtml(d, meta){
   } else {
     var _sfb = c.strict_audit_fallback;
     if (_sfb && _sfb.available) {
-      var _sfc = (_sfb.same_box_rate != null && _sfb.same_box_rate >= 50) ? '#1b5e20' : '#b26a00';
+      var _sfc = (_sfb.same_box_rate != null && _sfb.same_box_rate >= 50) ? '#1b5e20' : '#8a5200';
       h += '<div class="op-kv"><span>严格中枢（降级）</span><b style="color:' + _sfc + '">笔中枢 ' + _sfb.pivots_n +
         ' 座 ↔ 段中枢 ' + _sfb.approx_n + ' 座 · 时间重合 ' + _sfb.matched_n + ' 座 · 区间重叠≥50% 仅 ' + _sfb.same_box_n + ' 座</b></div>';
       h += '<div class="op-flow"><div>没接次级别数据，这不是原文要的「次级别走势类型」口径，而是用本级别的笔当它的近似（明确降级）。判据按原文取重叠区间（笔箱∩段箱 / 笔箱∪段箱）：中位重叠 ' +
@@ -3088,7 +3088,7 @@ function caliberCardHtml(d, meta){
   }
   var _lpb = c.last_pen_breakout;
   if (_lpb && _lpb.available && _lpb.breakout) {
-    h += '<div class="op-kv"><span>末笔突破</span><b style="color:#b26a00">该笔应作废</b></div>';
+    h += '<div class="op-kv"><span>末笔突破</span><b style="color:#8a5200">该笔应作废</b></div>';
     h += '<div class="op-flow"><div>' + esc(_lpb.note) + '。原文「没有顶分型，没有顶」，末笔终点必须取极值。</div></div>';
   }
   var _sm = c.spec_matrix;
@@ -3104,8 +3104,8 @@ function caliberCardHtml(d, meta){
 
   var _pv = c.position_verdict || (d && d.position_verdict);
   if (_pv && _pv.available) {
-    var _pvTone = { aligned: '#1b5e20', struct_only: '#b26a00', formula_only: '#b26a00',
-      formula_retreated: '#c62828', struct_pending: '#b26a00', none: '#6b7280' };
+    var _pvTone = { aligned: '#1b5e20', struct_only: '#8a5200', formula_only: '#8a5200',
+      formula_retreated: '#c62828', struct_pending: '#8a5200', none: '#6b7280' };
     h += '<div class="op-kv"><span>当下结论</span><b style="color:' + (_pvTone[_pv.outcome] || '#374151') + '">' +
       esc(_pv.stage_label) + ' · ' + esc(_pv.outcome_label) + '</b></div>';
     h += '<div class="op-flow">' +
@@ -3130,7 +3130,7 @@ function caliberCardHtml(d, meta){
   if (_ss && _ss.available && _ss.setup) {
     var _s2 = _ss.setup;
     var _s2KindZh = { third_buy: '标准三买', third_sell: '标准三卖', third_buy_weak: '类三买', third_sell_weak: '类三卖', failed: '不成立' };
-    var _s2Tone = _s2.ok ? (_s2.side === 'buy' ? '#1b5e20' : '#c62828') : (_s2.weak ? '#b26a00' : '#6b7280');
+    var _s2Tone = _s2.ok ? (_s2.side === 'buy' ? '#1b5e20' : '#c62828') : (_s2.weak ? '#8a5200' : '#6b7280');
     h += '<div class="op-kv"><span>历史三买</span><b style="color:' + _s2Tone + '">最近一次：' +
       (_s2KindZh[_s2.kind] || _s2.kind) + '（箱后穿出 ' + _s2.breakout_n + ' 次）</b></div>';
     h += '<div class="op-flow">' +
@@ -3168,7 +3168,7 @@ function caliberCardHtml(d, meta){
   var _zya = c.bsp_zhongyin_audit;
   var _mia = c.mid_yin_action || null;
   if (_zya) {
-    var _zyTone = _zya.conflict_n > 0 ? '#c62828' : (_zya.unverified_n > 0 ? '#b26a00' : '#1b5e20');
+    var _zyTone = _zya.conflict_n > 0 ? '#c62828' : (_zya.unverified_n > 0 ? '#8a5200' : '#1b5e20');
     h += '<div class="op-kv"><span>原文中阴门禁</span><b style="color:' + _zyTone + '">一/二类候选 ' +
       _zya.first2_n + ' 个 · 中阴合法 ' + _zya.legal_n + ' · 冲突 ' + _zya.conflict_n + ' · 前提未验证 ' + _zya.unverified_n + '</b></div>';
     h += '<div class="op-flow"><div>' + esc(_zya.note) + '</div>' +
@@ -3180,7 +3180,7 @@ function caliberCardHtml(d, meta){
   }
   if (_ak && _ak.available && _ak.primary) {
     var _akPosZh = { above: '现价在其上方', below: '现价在其下方', inside: '现价在箱内' };
-    var _akc = _ak.primary.pos === 'inside' ? '#1b5e20' : '#b26a00';
+    var _akc = _ak.primary.pos === 'inside' ? '#1b5e20' : '#8a5200';
     var _akFresh = _ak.primary.bars_after === 0 ? '最新一根还在箱内'
       : ('箱结束后已过 ' + _ak.primary.bars_after + ' 根');
     h += '<div class="op-kv"><span>当下关键位</span><b style="color:' + _akc + '">最新笔箱 ' + _ak.primary.ZD + ' ~ ' + _ak.primary.ZG +
@@ -3200,10 +3200,10 @@ function caliberCardHtml(d, meta){
 
   var _ls = c.leave_state;
   if (_ls && _ls.available) {
-    var _lsTone = { inside_box: '#1b5e20', leave_up_no_retest: '#b26a00', leave_up_retest: '#6b7280',
-      leave_down_no_retest: '#b26a00', leave_down_retest: '#6b7280', leave_forming: '#6b7280',
-      leave_up_pullback_forming: '#b26a00', leave_down_pullback_forming: '#b26a00',
-      leave_up_weak_retest: '#b26a00', leave_down_weak_retest: '#b26a00',
+    var _lsTone = { inside_box: '#1b5e20', leave_up_no_retest: '#8a5200', leave_up_retest: '#6b7280',
+      leave_down_no_retest: '#8a5200', leave_down_retest: '#6b7280', leave_forming: '#6b7280',
+      leave_up_pullback_forming: '#8a5200', leave_down_pullback_forming: '#8a5200',
+      leave_up_weak_retest: '#8a5200', leave_down_weak_retest: '#8a5200',
       leave_up_repeat: '#6b7280', leave_down_repeat: '#6b7280' };
     var _lsTag = { inside_box: '中枢震荡', leave_up_no_retest: '上离开·未回抽', leave_up_retest: '上离开·回过中枢',
       leave_down_no_retest: '下离开·未回抽', leave_down_retest: '下离开·回过中枢', leave_forming: '刚离开·不可判',
@@ -3242,7 +3242,7 @@ function caliberCardHtml(d, meta){
   var _skl = c.seg_key_lag;
   if (_skl && _skl.available && _skl.latest) {
     var _posZh = { above: '现价在其上方', below: '现价在其下方', inside: '现价仍在区间内' }[_skl.latest.pos_now] || _skl.latest.pos_now;
-    var _skc = _skl.latest.pos_now === 'inside' ? '#1b5e20' : '#b26a00';
+    var _skc = _skl.latest.pos_now === 'inside' ? '#1b5e20' : '#8a5200';
     h += '<div class="op-kv"><span>段中枢关键位时效</span><b style="color:' + _skc + '">' + String(_skl.latest.start_date).slice(0, 10) + '~' + String(_skl.latest.end_date).slice(0, 10) +
       ' · ZG 距现价 ' + _skl.latest.zg_gap_pct + '% · ZD 距现价 ' + _skl.latest.zd_gap_pct + '% · ' + _posZh + '</b></div>';
     h += '<div class="op-flow"><div>最后一座段中枢之后已走 ' + _skl.latest.bars_since + ' 根，现价 ' + _skl.last_close + '（' + String(_skl.last_date).slice(0, 10) + '）。' +
@@ -3253,7 +3253,7 @@ function caliberCardHtml(d, meta){
   if (d && d.__strictCompare) {
     var x = d.__strictCompare;
     var _box = function(title, q, on){
-      return '<div style="flex:1 1 150px;min-width:140px;background:' + (on ? '#eef7ee' : '#fff8e1') + ';border-left:3px solid ' + (on ? '#2e7d32' : '#b26a00') + ';border-radius:4px;padding:6px 8px;line-height:1.65">' +
+      return '<div style="flex:1 1 150px;min-width:140px;background:' + (on ? '#eef7ee' : '#fff8e1') + ';border-left:3px solid ' + (on ? '#2e7d32' : '#8a5200') + ';border-radius:4px;padding:6px 8px;line-height:1.65">' +
         '<b>' + esc(title) + '</b><br>中枢 <b>' + (q && q.pivots != null ? q.pivots : '—') + '</b> 座 · 趋势 <b>' + esc((q && q.trend) || '—') + '</b><br>候选 <b>' + (q && q.cands != null ? q.cands : '—') + '</b> 个 · 单位 ' + esc((q && q.basis) || '—') + '</div>';
     };
     h += '<div class="op-flow" style="margin-top:6px;background:#f7f9fc;border:1px solid #e3e8ef;border-radius:6px;padding:8px">' +
@@ -3273,7 +3273,7 @@ function caliberCardHtml(d, meta){
         '。</div>' +
         '<div style="color:#8a6d3b;font-size:10px;margin-top:2px">本次只做对照，主口径没有切换；要长期用严格口径，请到设置页勾选「严格中枢」。</div>';
     } else {
-      h += '<div style="color:#b26a00;margin-top:5px">严格口径未切换：' + esc(x.reason || '严格中枢未形成') +
+      h += '<div style="color:#8a5200;margin-top:5px">严格口径未切换：' + esc(x.reason || '严格中枢未形成') +
         '。本次只做对照，主口径没有切换，结论未变。</div>';
     }
     h += '</div>';
@@ -3300,10 +3300,10 @@ function skillContractHtml(d) {
   var gateZh = { pass: '通过', partial: '部分', fail: '缺失', na: '不适用' };
   var gateCn = { level_gate: '级别门', structure_gate: '结构门', type_gate: '类型门', comparison_gate: '比较门',
     buy_sell_gate: '买卖点门', trigger_gate: '触发门', risk_gate: '风险门', downgrade_gate: '降级门' };
-  var gcol = function (v) { return v === 'pass' ? '#1b5e20' : (v === 'partial' ? '#b26a00' : (v === 'fail' ? '#b3261e' : '#6b7078')); };
+  var gcol = function (v) { return v === 'pass' ? '#1b5e20' : (v === 'partial' ? '#8a5200' : (v === 'fail' ? '#b3261e' : '#6b7078')); };
   var h = '<div class="op-sec"><div class="op-sec-h">Skill 口径契约 · 原文 / 代理分层</div>';
   h += '<div class="op-kv"><span>定义口径</span><b>' + esc(modeZh) + '</b></div>';
-  h += '<div class="op-kv"><span>严格标签</span><b style="color:' + (sc.strict_label === 'strict_chanlun' ? '#1b5e20' : '#b26a00') + '">' + esc(labelZh) + '</b></div>';
+  h += '<div class="op-kv"><span>严格标签</span><b style="color:' + (sc.strict_label === 'strict_chanlun' ? '#1b5e20' : '#8a5200') + '">' + esc(labelZh) + '</b></div>';
   h += '<div class="op-kv"><span>结构分</span><b>' + esc(String(sc.structure_completeness)) + ' / 100 · ' + esc(sc.structure_completeness_label || '') + '</b></div>';
   h += '<div class="op-kv"><span>交易级别</span><b>' + esc(sc.trade_level || '—') + (sc.confirm_level ? ' · 确认 ' + esc(sc.confirm_level) : ' · 确认级别未接') + '</b></div>';
   h += '<div class="op-flow"><div>近似损失：' + esc(sc.approximation_loss || '—') + '</div></div>';
@@ -3338,10 +3338,10 @@ function rvOpExtrasHtml(d, kl, ctx, adv){
     h += '<div class="op-flow"><div>' + esc(db.stage) + ' ｜ ' + esc(db.role) + ' ｜ ' + esc(db.posAdvice) + '</div>' +
          '<div>' + esc(db.detail) + '</div>';
     /* v1.60.344 板别：10cm/20cm/30cm/ST 5cm 口径不通用（分析页也要给，别只在短打卡里） */
-    if (db.board_note) h += '<div style="color:#b26a00">' + esc(db.board_note) + '</div>';
+    if (db.board_note) h += '<div style="color:#8a5200">' + esc(db.board_note) + '</div>';
     /* v1.60.345 持有周期：按连板高度分档，越拿期望越低 */
     if (db.holdPlan) h += '<div style="display:block"><b>持有周期：</b>' + esc(db.holdPlan) + '</div>';
-    if (db.hold_note) h += '<div style="display:block;font-size:11px;color:#8b9199">' + esc(db.hold_note) + '</div>';
+    if (db.hold_note) h += '<div style="display:block;font-size:11px;color:#6b7078">' + esc(db.hold_note) + '</div>';
     h += '</div>';
   } else {
     h += '<div class="op-kv"><span>游资</span><b>不适用</b></div>';
@@ -3407,7 +3407,7 @@ function niuniuCardHtml(nn){
   /* v1.60.428 背驰性质（原文趋势背驰 / 盘整背驰）：底背给一买侧性质，顶背给一卖侧性质 */
   if (nn.macd.divKind || nn.macd.divKindTop) {
     var dk = nn.macd.divKind || {}, dkT = nn.macd.divKindTop || {};
-    var kindCol = function (o) { return o.kind === 'trend' ? '#0b6b38' : (o.kind === 'consolidation' ? '#1a56a0' : '#9aa0a6'); };
+    var kindCol = function (o) { return o.kind === 'trend' ? '#0b6b38' : (o.kind === 'consolidation' ? '#1a56a0' : '#6b7078'); };
     h += '<div class="op-kv"><span>背驰性质</span><b>底 <span style="color:' + kindCol(dk) + '">' + esc(dk.text || '未识别') + '</span>' +
       ' ｜ 顶 <span style="color:' + kindCol(dkT) + '">' + esc(dkT.text || '未识别') + '</span></b></div>';
     h += '<div class="op-line" style="font-size:10px;color:#6b7078">判据：从背驰点往前数「走完的中枢」——趋势背驰要求相邻中枢同向且不重叠（底背＝逐级下移、顶背＝逐级上移，至少 2 个）；只有 1 个中枢或相邻中枢重叠／方向不一致＝盘整背驰（震荡里背离，弱一档）；一个走完的中枢都没有＝笔内背驰（本级别中枢不足 2 座，无本级别支撑，只当短线提示；行上会写明上一级别有几座可复核）</div>';
@@ -3529,12 +3529,12 @@ function rvOpConclusionCardHtml(d, kl, lvName, extra){  var ctx = rvCtxFromAnaly
   if (!ctx) {
     return '<div class="card op-card" id="opConclusionCard"><h2>操作建议</h2>'
       + '<div class="op-kicker">操作结论</div>'
-      + '<div class="op-stance" style="color:#8b9199">暂不生成</div>'
+      + '<div class="op-stance" style="color:#6b7078">暂不生成</div>'
       + '<div class="op-line">该级别没有有效中枢（笔/段不足），点位不可执行；先看下方详细分析，等结构成形。</div>'
       + '<div class="op-jump"><a href="#detailAnalysis">查看详细分析 ↓</a></div></div>';
   }
   var adv = rvAdviseFromStruct(ctx.plan, ctx);
-  if (!adv) return '<div class="card op-card" id="opConclusionCard"><h2>操作建议</h2><div class="op-stance" style="color:#8b9199">暂不生成</div></div>';
+  if (!adv) return '<div class="card op-card" id="opConclusionCard"><h2>操作建议</h2><div class="op-stance" style="color:#6b7078">暂不生成</div></div>';
   var st = rvOpStance(adv, ctx);
   var plan = ctx.plan;
   var price = (ctx.price !== null && ctx.price !== undefined && isFinite(Number(ctx.price))) ? Number(ctx.price).toFixed(2) : "—";
@@ -3565,23 +3565,23 @@ function rvOpConclusionCardHtml(d, kl, lvName, extra){  var ctx = rvCtxFromAnaly
       h += '<div class="op-line" style="font-size:9.5px;color:#8a6d3b">图表周期 ≠ 结构级别：' +
         esc((_sl.chart_period || (meta && meta.level) || '本图') + '只是观察窗口，级别由中枢递归自证') + '</div>';
       if (_se.grade === 'C' || _se.grade === 'D') {
-        h += '<div class="op-line ccx-keep" style="font-size:10.5px;color:#b26a00">证据等级 ' + esc(_se.grade) + ' 的仓位限制：' + esc(_se.position_limit || '') + '</div>';
+        h += '<div class="op-line ccx-keep" style="font-size:10.5px;color:#8a5200">证据等级 ' + esc(_se.grade) + ' 的仓位限制：' + esc(_se.position_limit || '') + '</div>';
       }
     }
     var _zf = rvZeroPullOf(d, kl);
     if (_zf) {
-      h += '<div class="op-line" style="font-size:10px;color:' + (_zf.usable ? '#3c4043' : '#b26a00') + '">级别适配（讲义 §6）：回抽度 <b>' +
+      h += '<div class="op-line" style="font-size:10px;color:' + (_zf.usable ? '#3c4043' : '#8a5200') + '">级别适配（讲义 §6）：回抽度 <b>' +
         _zf.ratio + '</b>（' + esc(_zf.state) + '，最新中枢窗口 ' + _zf.bars + ' 根）' +
         (_zf.usable ? '' : '　本级越过零轴太多（>0.65），按讲义不适合用它分析，建议换相邻级别') + '</div>';
     }
     /* v1.60.321 均线系统（原文第11-15课）：飞吻/唇吻/湿吻 + 男上位/女上位 + 排列 */
     var _msy = d.ma_system || {};
     if (_msy.available && _msy.kiss) {
-      var _kc = _msy.kiss === '飞吻' ? UP_C : (_msy.kiss === '唇吻' ? '#b26a00' : '#8a6d3b');
+      var _kc = _msy.kiss === '飞吻' ? UP_C : (_msy.kiss === '唇吻' ? '#8a5200' : '#8a6d3b');
       h += '<div class="op-line" style="font-size:10px;color:' + _kc + '">均线系统：<b>' + esc(_msy.kiss) + '</b>（' +
         esc(_msy.ref && _msy.ref.gap_pct != null ? (Math.abs(_msy.ref.gap_pct)).toFixed(2) + '% ' + (_msy.ref.gap_pct <= 0 ? '已相交' : '未相交') : _msy.basis) +
         '）· ' + esc(_msy.arrange) + ' · ' + esc(_msy.pos_txt) + '</div>';
-      h += '<div class="op-line" style="font-size:9.5px;color:#8b9199">' + esc(_msy.note) + '　' + esc(_msy.why || '') + '</div>';
+      h += '<div class="op-line" style="font-size:9.5px;color:#6b7078">' + esc(_msy.note) + '　' + esc(_msy.why || '') + '</div>';
       /* v1.60.322 均线自证：本标的逐根状态的吻后表现（只用当根收盘入场，不含未来数据） */
       var _mks = d.ma_kiss_stats || {};
       if (_mks.available && _mks.rows && _mks.rows.length) {
@@ -3685,7 +3685,7 @@ function rvOpConclusionCardHtml(d, kl, lvName, extra){  var ctx = rvCtxFromAnaly
         '</b> 处：回抽未回中枢、二买与三买同点成立（原文唯一可重合，最强 V 型）</div>';
     }
     if (_di.rows) {
-      h += '<div class="op-line" style="font-size:9.5px;color:#8b9199">数据：' + _di.rows + ' 根（' + esc((_di.first_date || '—') + ' → ' + (_di.last_date || '—')) +
+      h += '<div class="op-line" style="font-size:9.5px;color:#6b7078">数据：' + _di.rows + ' 根（' + esc((_di.first_date || '—') + ' → ' + (_di.last_date || '—')) +
         '），四价' + (_di.clean ? '自洽' : '异常 ' + _di.bad_rows + ' 根，结论不作数') + '</div>';
     }
   } catch (e) { console.warn('evidence line', e); }
@@ -3705,9 +3705,9 @@ function rvOpConclusionCardHtml(d, kl, lvName, extra){  var ctx = rvCtxFromAnaly
       if (!(_tp1 > _bm)) {
         _rTxt = '<span style="display:inline;font-size:9px;color:#8a8a8a">　R 不适用（第一目标 ' + _tp1.toFixed(2) + ' 未高于买价 ' + _bm + '，按结构目标执行）</span>';
       } else if (_risk < 1) {
-        _rTxt = '<span style="display:inline;font-size:9px;color:#b26a00">　R 不适用（止损距买价仅 ' + _risk.toFixed(2) + '%，风险过近）</span>';
+        _rTxt = '<span style="display:inline;font-size:9px;color:#8a5200">　R 不适用（止损距买价仅 ' + _risk.toFixed(2) + '%，风险过近）</span>';
       } else {
-        _rTxt = '<span style="display:inline;font-size:9px;color:' + (_R >= 2.0 ? '#2e7d32' : '#b26a00') + '">　R ' +
+        _rTxt = '<span style="display:inline;font-size:9px;color:' + (_R >= 2.0 ? '#2e7d32' : '#8a5200') + '">　R ' +
           _R.toFixed(1) + ' 倍' + (_R >= 2.0 ? '（≥2.0：讲义 33% 胜率可保本）' : '（<2.0：讲义 33% 胜率打不平）') + '</span>';
       }
     }
@@ -3722,9 +3722,63 @@ function rvOpConclusionCardHtml(d, kl, lvName, extra){  var ctx = rvCtxFromAnaly
   var nnLine = niuniuTopLine(nnTop);
   if (nnLine) h += '<div class="op-extra">' + esc(nnLine) + '</div>';
   h += rvOpExtrasHtml(d, kl, ctx, adv);
+  /* v1.60.644：信号自证——简略态一行、详细态逐类明细，口径都在卡面写明 */
+  h += execBtBriefHtml(d);
+  h += execBtDetailHtml(d);
   h += '<div class="op-meta">结构：' + esc(trend) + ' ｜ 锚定：' + esc(plan.pivotSrc || plan.box || "本级别中枢") + '</div>';
   h += '<div class="op-jump"><a href="#detailAnalysis">详细推导见下方「详细分析」↓</a></div>';
   h += '</div>';
+  return h;
+}
+
+/* v1.60.644 信号自证：把这套信号在本票历史上「真能挣多少」摆到卡面。
+   口径：T+3 入场（分型确认后第一个可成交收盘）、扣 A 股双边 0.10%、与「本票任意日期入场」基准比。
+   lag0 是笔极值点入场——那个价不可成交，只能当对照，不能当收益看（真实数据实测缩水一半以上）。 */
+function execBtBriefHtml(d){
+  var e = d && d.exec_bt;
+  if (!e || !e.available) {
+    if (e && e.reason === 'no_signal') {
+      return '<div class="op-line ccx-keep" style="font-size:9.5px;color:#6b7078">信号自证：本票没有已完成的历史信号（n=0），不给胜率——样本为空不等于信号不准。</div>';
+    }
+    return '';
+  }
+  var ds = (e.dirs || []).filter(function(x){ return x.lag3_h5; });
+  if (!ds.length) return '';
+  var big = ds.filter(function(x){ return x.n >= 10; });
+  if (!big.length) {
+    return '<div class="op-line ccx-keep" style="font-size:9.5px;color:#6b7078">信号自证：本票历史信号 ' + (e.signals_n || 0) +
+      ' 条，分方向都不到 10 条（' + ds.map(function(x){ return x.dir + ' ' + x.n; }).join(' / ') +
+      '），只披露不下判决。</div>';
+  }
+  var line = big.map(function(x){
+    var c = x.lag3_h5;
+    var col = c.exc_pct > 0 ? '#2e7d32' : '#8a5200';
+    return x.dir + ' ' + x.n + ' 次 → 5 日净 <b style="color:' + col + '">' + Number(c.net_pct).toFixed(2) + '%</b>' +
+      '（比随意入场 ' + (c.exc_pct > 0 ? '+' : '') + Number(c.exc_pct).toFixed(2) + '%）';
+  }).join(' ｜ ');
+  var small = ds.filter(function(x){ return x.n < 10; });
+  var tail = small.length ? '　另：' + small.map(function(x){ return x.dir + ' ' + x.n + ' 次'; }).join(' / ') + '（<10，不判）' : '';
+  return '<div class="op-line ccx-keep" id="execBtBrief" style="font-size:9.5px;color:#3c4043">信号自证（T+3 入场 · 扣费 0.10%）：' + line + tail + '</div>';
+}
+
+function execBtDetailHtml(d){
+  var e = d && d.exec_bt;
+  if (!e || !e.available || !(e.groups || []).length) return '';
+  var rows = (e.groups || []).filter(function(g){ return !g.sample_short; }).slice(0, 6);
+  if (!rows.length) {
+    return '<div class="op-line" style="font-size:9px;color:#6b7078">信号自证明细：各类信号样本都 &lt;5 条，不列表（小样本胜率没有意义）。</div>';
+  }
+  var h = '<div class="op-line" id="execBtDetail" style="font-size:9px;color:#6b7078;line-height:1.65">信号自证明细（' + esc(e.rule || '') +
+    '）：' + rows.map(function(g){
+      var a = g['lag0_h5'] || {}, b = g['lag3_h5'] || {};
+      var f1 = function(v){ return v == null ? '—' : Number(v).toFixed(1); };
+      var f2 = function(v){ return v == null ? '—' : Number(v).toFixed(2); };
+      return esc(g.kind) + '(n' + g.n + ') 极值点 ' + f2(a.net_pct) + '%' +
+        ' → 可执行 ' + f2(b.net_pct) + '%' +
+        (b.exc_pct == null ? '' : '（超额 ' + (b.exc_pct > 0 ? '+' : '') + f2(b.exc_pct) + '%）') +
+        ' 命中 ' + f1(b.hit_pct) + '%';
+    }).join(' ｜ ') + '</div>';
+  if (e.note) h += '<div class="op-line" style="font-size:9px;color:#6b7078">' + esc(e.note) + '</div>';
   return h;
 }
 
@@ -3733,7 +3787,7 @@ function rvRecChainHtml(rc){
   if (!rc || !rc.levels || !rc.levels.length) {
     return h + '<div style="font-size:11px;color:#6b7078">本级别段数不足 3 段，无法上推：递归链以「次级别走势」为单位，至少 3 段才成链。</div>';
   }
-  h += '<div style="font-size:9.5px;color:#8b9199;line-height:1.6">' + esc(rc.method || '') + '</div>';
+  h += '<div style="font-size:9.5px;color:#6b7078;line-height:1.6">' + esc(rc.method || '') + '</div>';
   var bz = rc.bias;
   if (bz && typeof bz.cap === 'number') {
     var bc = bz.cap === 0 ? '#b00000' : (bz.cap <= 2 ? '#b45309' : UP_C);
@@ -3775,7 +3829,7 @@ function rvRecChainHtml(rc){
     if (L.zhongyin) {
       h += '<div style="font-size:10px;color:#b45309;line-height:1.6;margin-top:3px;background:#fffaf0;border-left:2px solid #b45309;padding:3px 6px;border-radius:3px">中阴：<b>' + esc(L.zhongyin.state) + '</b> —— ' + esc(L.zhongyin.why) + '。' + esc(L.zhongyin.action || '') + '</div>';
     }
-    h += '<div style="font-size:9.5px;color:#8b9199;line-height:1.55">末段 ' + esc(L.last_unit_end || '—') +
+    h += '<div style="font-size:9.5px;color:#6b7078;line-height:1.55">末段 ' + esc(L.last_unit_end || '—') +
       (L.last_unit_known ? ' · 下一段完成才可知（' + esc(L.last_unit_known) + '）' : ' · 未确认') + '</div>';
     h += '</div>';
   });
@@ -3807,7 +3861,7 @@ function rvRecChainHtml(rc){
     }
     h += '</div>';
   }
-  h += '<div style="font-size:9.5px;color:#8b9199;line-height:1.55;margin-top:5px">' + esc(rc.note || '') + '</div>';
+  h += '<div style="font-size:9.5px;color:#6b7078;line-height:1.55;margin-top:5px">' + esc(rc.note || '') + '</div>';
   return h;
 }
 
@@ -3982,7 +4036,7 @@ function rvReviewSummaryHtml(inp, sc, best, pos, rows, watch, avoid){
         ' ｜ 主力吸货 ' + (isFinite(pick.nn.accum.value) ? pick.nn.accum.value.toFixed(2) : '—') + '</div>';
     }
   } else {
-    h += '<div class="op-route" style="margin-top:8px;color:#8b9199">标的库尚未重建点位；先在详细分析里点「按缠论结构重建点位」。</div>';
+    h += '<div class="op-route" style="margin-top:8px;color:#6b7078">标的库尚未重建点位；先在详细分析里点「按缠论结构重建点位」。</div>';
   }
   h += '<div class="op-meta">方向打分基于当日涨停池行业分布 × 外盘/商品；情景概率与仓位为同一套规则。</div>';
   h += '<div class="op-jump"><a href="#rvDetail">详细推导见下方「详细分析」↓</a></div>';
@@ -3999,7 +4053,7 @@ function wfRowHtml(r){
   var focus = { code: r.code, period: "日线", win: 10, bars: r.bars, hits: [] };
   var fenc = encodeURIComponent(JSON.stringify(focus));
   return '<div style="border:1px solid #e4ded6;border-radius:10px;padding:8px 10px;margin-bottom:6px;background:#fff;box-shadow:0 1px 2px rgba(35,29,22,.04)">' +
-    '<div><b>' + esc(nm || disp) + '</b>' + (nm && nm !== disp ? ' <span style="color:#8b9199">' + esc(disp) + '</span>' : '') +
+    '<div><b>' + esc(nm || disp) + '</b>' + (nm && nm !== disp ? ' <span style="color:#6b7078">' + esc(disp) + '</span>' : '') +
     (sec ? ' <span style="background:#eef4ff;color:#1a4b8c;border:1px solid #cfe0f7;border-radius:4px;padding:0 4px;font-size:10px;margin-left:2px">板块 ' + esc(sec) + '</span>' : '') +
     ' <span style="color:#333;margin-left:6px">' + (isFinite(r.price) ? r.price.toFixed(2) : "-") + '</span>' +
     ' <span style="color:#8e0000;cursor:pointer;margin-left:8px" data-bp-focus="' + esc(fenc) + '" onclick="bpOpenFromEl(this)">分析 ›</span></div>' +
@@ -4012,7 +4066,7 @@ function wfRowHtml(r){
     ((items.some(function(x){ return x.key === "w1" && x.state === "candidate"; }))
       ? '<a style="font-size:10px;color:#9a5b00" href="javascript:;" onclick="wfAuFill(\'' + esc(String(r.code || "").replace(/^(sh|sz|bj)/i, "")) + '\')">补竞价数据 ›</a>' : "") +
     '</div>' +
-    '<div style="font-size:10.5px;color:#8b9199;margin-top:3px">' + (r.bars || 0) + ' 根日线 · 末根 ' + esc(String(r.lastDate || "").slice(5)) +
+    '<div style="font-size:10.5px;color:#6b7078;margin-top:3px">' + (r.bars || 0) + ' 根日线 · 末根 ' + esc(String(r.lastDate || "").slice(5)) +
     ((r.wf && r.wf.hits && r.wf.hits.length) ? ' · <span style="color:#137333;font-weight:600">命中 ' + r.wf.hits.length + ' 个</span>' : '') +
     (function(){
       /* v1.60.357：命中里有多少是「近 3 日内刚走完」，行尾一句话交代，避免当成当天信号 */
@@ -4137,7 +4191,7 @@ function bpRowHtml(r, period, win, hidden){
   return '<div class="bp-row" data-k="' + bpRowKind(hits) + '" style="' + (hidden ? "display:none;" : "") +
     'border:1px solid #eee;border-radius:8px;padding:8px 9px;margin-bottom:6px;background:#fff">' +
     '<div>' + (r.name && r.name !== r.code
-      ? '<b>' + esc(r.name) + '</b> <span style="color:#8b9199">' + esc(disp) + '</span>'
+      ? '<b>' + esc(r.name) + '</b> <span style="color:#6b7078">' + esc(disp) + '</span>'
       : '<b>' + esc(disp) + '</b>') +
     (r.sector ? ' <span style="background:#eef4ff;color:#1a4b8c;border:1px solid #cfe0f7;' +
       'border-radius:4px;padding:0 4px;font-size:10px;margin-left:2px">板块 ' + esc(r.sector) + '</span>' : '<span style="color:#bdbdbd;font-size:10px;margin-left:2px">板块未取到</span>') +
@@ -4195,7 +4249,7 @@ function rvPickSummaryHtml(ranked, picksBySector, withStocks, sectorList){
   var list = ranked || [];
   if (!list.length) {
     return '<div class="card op-card" id="pickConclusionCard"><h2>选股建议</h2>' +
-      '<div class="op-kicker">选股结论</div><div class="op-stance" style="color:#8b9199">暂不生成</div>' +
+      '<div class="op-kicker">选股结论</div><div class="op-stance" style="color:#6b7078">暂不生成</div>' +
       '<div class="op-line">板块榜为空或尚未刷新；先点详细分析里的「刷新板块榜」，再扫描个股。</div></div>';
   }
   var rankList = (sectorList && sectorList.length) ? sectorList : list;
@@ -4211,7 +4265,7 @@ function rvPickSummaryHtml(ranked, picksBySector, withStocks, sectorList){
   nnPicks.sort(function(a, b){ return (b.nn.score.net || 0) - (a.nn.score.net || 0); });
   var nnTop = nnPicks[0] || null;
   var first = nnTop || advPicks[0] || picks[0] || null;
-  var stance = "观望", color = "#8b9199", line = "";
+  var stance = "观望", color = "#6b7078", line = "";
   if (!withStocks) {
     stance = "待扫描"; color = "#6b7078";
     line = '板块「' + sc.name + '」热度第一（+' + sc.chg.toFixed(2) + '%）；尚未扫描个股，点详细分析里的「扫描并生成操作建议」。';
@@ -4226,7 +4280,7 @@ function rvPickSummaryHtml(ranked, picksBySector, withStocks, sectorList){
     stance = "可试单"; color = "#8e0000";
     line = '板块「' + sc.name + '」热度第一；' + first.name + '（' + first.code + '）结构可用，按买区与止损执行。';
   } else {
-    stance = "等回踩"; color = "#b26a00";
+    stance = "等回踩"; color = "#8a5200";
     line = '板块「' + sc.name + '」热度第一；' + first.name + '（' + first.code + '）结构还不支持追高，等回踩买区。';
   }
   var h = '<div class="card op-card" id="pickConclusionCard"><h2>选股建议 · 热门板块与首选</h2>';

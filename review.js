@@ -412,13 +412,13 @@ function rvNetSelfChk(){
     var bad = rows.filter(function(r){ return r.indexOf("✗") === 0; }).length;
     var head = bad === 0
       ? '<span style="color:#137333"><b>6/6 通过</b>：腾讯快照 2 条 + 新浪 K 线/板块 3 条 + 东财涨停池 1 条都能正常返回</span>'
-      : '<span style="color:#d93025"><b>' + (rows.length - bad) + "/" + rows.length + '</b> 条通过，' + bad + ' 条失败</span>';
+      : '<span style="color:#b3261e"><b>' + (rows.length - bad) + "/" + rows.length + '</b> 条通过，' + bad + ' 条失败</span>';
     var failNames = [];
     rows.forEach(function(r, k){ if (r.indexOf("✗") === 0 && CASES[k]) failNames.push(CASES[k][0]); });
     /* v1.60.642：逐条明细不再丢掉——按钮承诺「6 条接口逐条测」，就逐条列出哪条、耗时、返回字节、失败原因。
        以前只留一行汇总，线路出问题时看不出是哪家断了，只能瞎猜。 */
     out.innerHTML = head +
-      (failNames.length ? '<span style="color:#b26a00">· 失败：' + esc(failNames.join("、")) + '</span>' : "") +
+      (failNames.length ? '<span style="color:#8a5200">· 失败：' + esc(failNames.join("、")) + '</span>' : "") +
       '<span style="color:#6b7078">（' + rvStamp(Date.now()) + '）</span>' +
       '<div style="margin-top:4px;font-size:10.5px;line-height:1.75;color:#6b7078">' +
       rows.map(function(r){ return '<div>' + esc(r) + '</div>'; }).join("") + '</div>';
@@ -582,10 +582,10 @@ function rvNetRefresh(){
       if (RV_LIVE_TS) rvRenderUni();
       hint.style.color = "#137333";
       hint.innerHTML = "已联网刷新：" + done.join(" · ") + "。" +
-        (fail.length ? '<span style="color:#b26a00"> 未取到：' + fail.join("；") + '</span>' : "") +
+        (fail.length ? '<span style="color:#8a5200"> 未取到：' + fail.join("；") + '</span>' : "") +
         '<div style="margin-top:3px">' + rvSavedText() + '</div>';
     } else {
-      hint.style.color = "#d93025";
+      hint.style.color = "#b3261e";
       hint.textContent = "刷新失败：" + (fail.join("；") || "网络不可用") + "。可手填或稍后重试。";
     }
   });
@@ -671,11 +671,11 @@ function rvRenderSigs(){
     var cls = s.status === "win" ? "win" : (s.status === "lose" ? "lose" : "");
     var txt = s.status === "win" ? "命中" : (s.status === "lose" ? "未命中" : "待验证");
     h += '<div class="sig-row"><div class="nm"><b>' + esc(s.name) + '</b> <span style="color:#6b7078">' + esc(s.dir) +
-      ' @' + s.entry + '</span><br><span style="font-size:10px;color:#aaa">止损' + s.stop + ' / 目标' + s.target +
+      ' @' + s.entry + '</span><br><span style="font-size:10px;color:#6b7078">止损' + s.stop + ' / 目标' + s.target +
       ' ｜ ' + esc(String(s.level || "")) + ' · ' +
       ((s.calc_mode && s.calc_mode !== "default")
         ? '<b style="color:#8e0000">口径 ' + esc(String(s.calc_mode)) + '（实验档）</b>'
-        : '<span style="color:#aaa">口径 ' + esc(String(s.calc_mode || "未记")) + '</span>') + '</span></div>';
+        : '<span style="color:#6b7078">口径 ' + esc(String(s.calc_mode || "未记")) + '</span>') + '</span></div>';
     h += '<span class="st ' + cls + '">' + txt + '</span>';
     if (s.status !== "pending" && s.exit != null) {
       h += '<div style="font-size:10px;color:#777;width:100%">' + esc(String(s.verified || "")) +
@@ -1282,12 +1282,12 @@ function rvMultPlans(ctx){
     return tok + "（回抽到 " + b[0].toFixed(2) + "–" + b[1].toFixed(2) + " 才生效，现价未到）";
   };
   var items = [
-    { k: "超短线", cycle: "2–5 个交易日", color: "#e65100", on: primary === "超短线",
+    { k: "超短线", cycle: "2–5 个交易日", color: "#b34700", on: primary === "超短线",
       buy: zone(us.buy), stop: pn(us.stop), tp: pn(us.tp1) + " / " + pn(us.tp2),
       size: guardSize(us.buy, staleAbove ? "0 成（不追高，等回抽）" : (staleBelow ? "0–1 成（试单止损，不加仓）" : "0–1 成")),
       cond: us.cond, act: us.act, mid: midOf(us.buy), stopNum: numOf(us.stop),
       buyLo: (us.buy ? us.buy[0] : null), buyHi: (us.buy ? us.buy[1] : null), state: stTxt(us.buy) },
-    { k: "短线", cycle: "3–8 个交易日", color: "#b26a00", on: primary === "短线",
+    { k: "短线", cycle: "3–8 个交易日", color: "#8a5200", on: primary === "短线",
       buy: zone(sh.buy), stop: pn(sh.stop), tp: pn(sh.tp1) + " / " + pn(sh.tp2),
       size: guardSize(sh.buy, !sh.buy ? "0 成（不参与）" : (staleBelow ? "0 成（跌破下沿，不参与）" : (staleAbove ? "0 成（不追高，等回抽）" : "2–3 成（到上沿减半）"))),
       cond: sh.cond, act: sh.act, mid: midOf(sh.buy), stopNum: numOf(sh.stop),
@@ -1696,19 +1696,19 @@ function rvMiniChart(r, livePrice, lvName){
     var bx0 = X(fx), bx1 = X(tx);
     g.push('<rect x="' + bx0.toFixed(1) + '" y="' + Y(box.ZG).toFixed(1) + '" width="' +
            Math.max(6, bx1 - bx0).toFixed(1) + '" height="' + Math.max(2, Y(box.ZD) - Y(box.ZG)).toFixed(1) +
-           '" fill="#fff3e0" fill-opacity="0.9" stroke="#e65100" stroke-width="0.9"/>');
+           '" fill="#fff3e0" fill-opacity="0.9" stroke="#b34700" stroke-width="0.9"/>');
   }
 
   // K 线影线
   seg.forEach(function(b, i){
     var up = b.close >= b.open;
     g.push('<line x1="' + X(i).toFixed(1) + '" y1="' + Y(b.high).toFixed(1) + '" x2="' + X(i).toFixed(1) +
-           '" y2="' + Y(b.low).toFixed(1) + '" stroke="' + (up ? "#d93025" : "#137333") + '" stroke-width="1" opacity="0.4"/>');
+           '" y2="' + Y(b.low).toFixed(1) + '" stroke="' + (up ? "#b3261e" : "#137333") + '" stroke-width="1" opacity="0.4"/>');
   });
 
   // 收盘折线
   var pts = seg.map(function(b, i){ return X(i).toFixed(1) + "," + Y(b.close).toFixed(1); }).join(" ");
-  g.push('<polyline points="' + pts + '" fill="none" stroke="#1a73e8" stroke-width="1.3"/>');
+  g.push('<polyline points="' + pts + '" fill="none" stroke="#1558b0" stroke-width="1.3"/>');
 
   // 现价（用实时报价，不是最后一根收盘）
   if (isFinite(showP) && showP >= lo && showP <= hi){
@@ -1724,7 +1724,7 @@ function rvMiniChart(r, livePrice, lvName){
   if (box && isFinite(box.ZG)){
     var lbY = 10;   /* 固定放图顶，窄幅区间时不会掉到框外被裁 */
     g.push('<rect x="' + L + '" y="' + (lbY - 7.5).toFixed(1) + '" width="86" height="9.5" fill="#fff" fill-opacity="0.92" stroke="#ffe0b2" stroke-width="0.5" rx="1.5"/>');
-    g.push('<text x="' + (L + 2) + '" y="' + lbY.toFixed(1) + '" font-size="7" fill="#e65100">中枢 ' + box.ZD.toFixed(2) + '~' + box.ZG.toFixed(2) + '</text>');
+    g.push('<text x="' + (L + 2) + '" y="' + lbY.toFixed(1) + '" font-size="7" fill="#b34700">中枢 ' + box.ZD.toFixed(2) + '~' + box.ZG.toFixed(2) + '</text>');
   }
 
   // 最近买卖点：只画点，文字说明放图下方，避免压线
@@ -1739,8 +1739,8 @@ function rvMiniChart(r, livePrice, lvName){
     markTxt = esc(String(c.type || "买卖点"));
   }
 
-  var cap = esc(lvName || "日线") + ' 近 ' + n + ' 根：<span style="color:#e65100">橙框=最近中枢</span> · ' +
-            '<span style="color:#1a73e8">蓝线=收盘</span>' +
+  var cap = esc(lvName || "日线") + ' 近 ' + n + ' 根：<span style="color:#b34700">橙框=最近中枢</span> · ' +
+            '<span style="color:#1558b0">蓝线=收盘</span>' +
             (markTxt ? ' · <span style="color:#c62828">红点=' + markTxt + '</span>' : '') +
             ' · 结构仅描述已走出的走势';
   return '<div class="minichart"><svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" ' +
@@ -1922,7 +1922,7 @@ function rvScanViaSina(withStocks, pool, t0){
         // 一只成分股都没筛出来：区分「盘前无现价」与「接口失败」
         var why = anyClosed ? "盘前（9:30 前）成分股无现价，筛不出个股" : "成分股接口返回为空";
         rvHotByZtPool(pool, why);
-        hint.style.color = "#b26a00";
+        hint.style.color = "#8a5200";
         hint.innerHTML = '板块榜已用<b>涨停池行业分布</b>兜底（' + pool.length + ' 只涨停样本' +
           (RV_ZT_FALLBACK ? '，取自 ' + rvZtDateLabel() + ' 收盘' : '') + '）。' +
           (anyClosed ? '个股推荐需等 <b>9:30 开盘后</b>成分股有现价才能筛（盘前 trade=0，不是接口坏了）。'
@@ -1991,7 +1991,7 @@ function rvScanViaSina(withStocks, pool, t0){
         try { rvHotSave(shown, picksBy, true); } catch (e) {}
         var cnt = advTargets.length, advN = advTargets.filter(function(x){ return !!x.adv; }).length;
         rvHotFinish(cnt, advN, sect.length, shown.length, t0);
-        hint.innerHTML += '<br><b style="color:' + (_added ? '#137333' : '#d93025') + '">已写入「选股筛选记录」' +
+        hint.innerHTML += '<br><b style="color:' + (_added ? '#137333' : '#b3261e') + '">已写入「选股筛选记录」' +
           _added + ' 条</b>（本次候选 ' + _n0 + ' 只；含类一买/类三买/盘整背驰买点补录）' +
           (_kf.kinds.length ? ('<br>买点筛选：<b>「' + _kf.kinds.join('、') + '」</b>，剔除 ' + _kf.drop + ' 只（无该类买点或无结构位）') : '');
         hint.style.color = "#137333";
@@ -2171,7 +2171,7 @@ function rvPickKindBar(){
     h += '<span class="chip" data-pickkind="' + k + '" style="cursor:pointer;margin:2px 3px 0 0;font-size:10px;' +
       (act ? 'background:#e8f0fe;color:#1a4d8f;font-weight:600' : 'background:#f1f3f4;color:#6b7078') + '">' + k + '</span>';
   });
-  h += '<span class="chip" data-pickkind="none" style="cursor:pointer;margin:2px 0 0 0;font-size:10px;background:#fff3e0;color:#e65100">不限</span>';
+  h += '<span class="chip" data-pickkind="none" style="cursor:pointer;margin:2px 0 0 0;font-size:10px;background:#fff3e0;color:#b34700">不限</span>';
   h += '<div style="font-size:10px;color:#8a8a8a;margin:3px 0 0">' +
     (on.length
       ? ('只留含「' + on.join('、') + '」买点候选的票；结构没算出来的票会被剔除（这是筛选条件，不是接口坏了）。' +
@@ -2256,7 +2256,7 @@ function rvPanelSave(quiet){
     // 写失败不能装作存住了：把原因留在提示行上，用户下次就知道为什么数字变了
     RV_SAVE_TRIES = (RV_SAVE_TRIES || 0) + 1;
     var el0 = $("rvNetHint");
-    if (el0) { el0.style.color = "#d93025"; el0.textContent = "本地保存失败：" + (e && e.message ? e.message : "存储不可用") + "（退出应用后这组数据会丢）"; }
+    if (el0) { el0.style.color = "#b3261e"; el0.textContent = "本地保存失败：" + (e && e.message ? e.message : "存储不可用") + "（退出应用后这组数据会丢）"; }
     return;
   }
   if (!quiet) rvPanelStamp();
@@ -3285,14 +3285,14 @@ function rvScanStat(r){
   /* v1.60.534：判据用「刷新后的现价」优先——点过刷新以后还拿扫描价判档位，chip 和现价就对不上 */
   var p = rvPx534(r), hi = r.buyHi || r.buy, lo = r.buyLo || r.buy;
   var mid = (lo && hi) ? (lo + hi) / 2 : (r.buy || null);
-  if (!p || !mid) return { k:"", t:"", c:"#9aa0a6" };
-  if (r.stop && p <= r.stop) return { k:"stop", t:"✕ 破止损", c:"#d93025" };
+  if (!p || !mid) return { k:"", t:"", c:"#6b7078" };
+  if (r.stop && p <= r.stop) return { k:"stop", t:"✕ 破止损", c:"#b3261e" };
   if (lo && p < lo) return { k:"low", t:"低于买区", c:"#1a4d8f" };
   if (hi && p <= hi) return { k:"in", t:"✓ 进买区", c:"#137333" };
   var d = (p - mid) / mid * 100;
   /* v1.60.534：现价旁已经有「刷新时刻 · 当日涨跌」，这里再给一个裸百分数会看混，
      明确标成「距买区」而不是又一个涨跌幅 */
-  return { k:"far", t:"距买区" + (d > 0 ? "+" : "") + d.toFixed(1) + "%", c:"#9aa0a6" };
+  return { k:"far", t:"距买区" + (d > 0 ? "+" : "") + d.toFixed(1) + "%", c:"#6b7078" };
 }
 
 function rvScanToAna(el){
@@ -3336,7 +3336,7 @@ function rvScanRow(r, mod){
   /* v1.60.339：记录自带当时的体检档与阈值，换阈值后老记录仍可解释 */
   var dhH = "";
   if (r.dh && r.dh.g) {
-    var dc = r.dh.g === "充分" ? "#0b6b38" : (r.dh.g === "勉强" ? "#b26a00" : "#c62828");
+    var dc = r.dh.g === "充分" ? "#0b6b38" : (r.dh.g === "勉强" ? "#8a5200" : "#c62828");
     dhH = '<i class="rvlg-dh" style="color:' + dc + ';border-color:' + dc + '" title="' +
       esc((r.dh.th || "阈值未记录") + (r.dh.c ? "（当时已自定义）" : "（当时默认）")) + '">体检' + esc(r.dh.g) + '</i>';
   }
@@ -3350,7 +3350,7 @@ function rvScanRow(r, mod){
     '<td class="rvlg-t"><b>' + esc(r.hm || "") + '</b><br><span>' + esc(String(r.day || "").slice(5)) + '</span></td>' +
     '<td class="rvlg-s"><span class="rvlg-go" data-logana="1" data-code="' + esc(r.code) + '" data-name="' + esc(nmShow || r.code) + '">' +
       (nmShow ? '<b>' + esc(nmShow) + '</b><span>' + esc(r.code) + '</span>'
-              : '<b>' + esc(r.code) + '</b><i style="display:block;font-size:9px;color:#b26a00;font-weight:400;font-style:normal">名称未取到</i>') + '</span>' +
+              : '<b>' + esc(r.code) + '</b><i style="display:block;font-size:9px;color:#8a5200;font-weight:400;font-style:normal">名称未取到</i>') + '</span>' +
       dhH + modH + noStructH + '</td>' +
     '<td class="rvlg-p"><b>' + num(pxShow) + '</b><br><span>' + pxTagH + '</span>' +
       (st.t ? '<i class="rvlg-st" style="color:' + st.c + '">' + st.t + '</i>' : '') + '</td>' +
@@ -3630,7 +3630,7 @@ function trkPanelHtml(){
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px">' + runH +
       '<span class="trkp-btn" data-trkexport="1">导出 CSV</span>' +
       '<span class="trkp-btn" data-trkclose="1">收起</span></div>' +
-    (TRK_MSG ? '<div style="font-size:11px;color:#8a5a00;background:#fff8e1;border-left:3px solid #b26a00;padding:5px 7px;border-radius:4px;margin:4px 0">' + esc(TRK_MSG) + '</div>' : '') +
+    (TRK_MSG ? '<div style="font-size:11px;color:#8a5a00;background:#fff8e1;border-left:3px solid #8a5200;padding:5px 7px;border-radius:4px;margin:4px 0">' + esc(TRK_MSG) + '</div>' : '') +
     tb + (tbSig ? '<div style="font-size:11px;color:#6b7078;margin:6px 0 2px">按信号（触达 ≥3 才列）</div>' + tbSig : '') +
     advH +
     (TRK_CSV ? '<div style="font-size:11px;color:#6b7078;margin-top:5px">CSV 全文（长按全选复制）：</div>' +
@@ -3888,7 +3888,7 @@ function rvScanRender(mod){
         RV_LOG_SORTTX537[RV_LOG_SORT535] + '</span>' +
       '<span class="rvlg-hint533" data-loghint="1">' + (RV_LOG_HINT533 ? '说明 ▴' : '说明 ▾') + '</span></div>' +
     '<div class="rvlg-hintbox533" data-loghintbox="1"' + (RV_LOG_HINT533 ? '' : ' hidden') + '>每次筛选追加一条列表记录，不覆盖历史。点股票名或整张卡按该股复核日线；<b>买入价</b>是扫描那一刻的现价（当时行情），不是买区中值；买区中值只用于「加入持仓」的登记成本。现价列用来判断现在是否进买区（✓进买区 / +x% 距买区 / ✕破止损）。股票名下的「体检充分/勉强/不足」是<b>当时那一刻</b>的证据充分度，长按标签可看当时用的判据阈值——后来调过阈值也不会改写老记录。<br><b>排序胶囊</b>点一下换一档：最新 → 风险（破止损在最前）→ 涨幅（刷新后的当日涨跌，大的在前）→ 贴近买区（离买区百分比小的在前）；<b>长按</b>这枚胶囊会弹四档面板，直接点选想看的档。没刷新过的记录在「涨幅」档里沉底，不拿扫描价现编涨跌幅。</div>' +
-    (RV_SCAN_WARN ? '<div class="rvlg-warn" style="background:#fff8e1;border-left:3px solid #b26a00;border-radius:5px;padding:6px 8px;margin:6px 0;font-size:10.5px;color:#8a5a00">' + esc(RV_SCAN_WARN) + '</div>' : '') +
+    (RV_SCAN_WARN ? '<div class="rvlg-warn" style="background:#fff8e1;border-left:3px solid #8a5200;border-radius:5px;padding:6px 8px;margin:6px 0;font-size:10.5px;color:#8a5a00">' + esc(RV_SCAN_WARN) + '</div>' : '') +
     '<div class="rvsp540" data-vsp="1" hidden></div>' +
     '<div data-trkbox620="' + esc(mod) + '"' + (RV_TRK_OPEN[mod] ? '' : ' hidden') + '></div>' +
     '<table class="rvlg-tb"><thead><tr><th>时间</th><th>股票</th><th>现价</th><th>买入价</th><th>买区 / 损 / 盈</th><th>操作</th></tr></thead><tbody data-logbody="1"></tbody></table>' +
@@ -3898,7 +3898,7 @@ function rvScanRender(mod){
       '<span class="rvlg-mbtn" data-logtop="1">↑顶</span>' +
       '<span class="rvlg-mbtn" data-logbot="1">↓底</span>' +
       '<div class="rvlg-more" data-logmore="1"></div>' +
-      '<span class="chip" data-logclear="1" style="cursor:pointer;background:#fff3e0;color:#e65100;font-size:10px">清空记录</span>' +
+      '<span class="chip" data-logclear="1" style="cursor:pointer;background:#fff3e0;color:#b34700;font-size:10px">清空记录</span>' +
     '</div>' +
   '</div>';
   /* v1.60.621：正常态不再多包一层 div —— 包了会打断 app.css 里 `#rvLogAna > .rvlg` 这类直接子选择器，
@@ -4177,7 +4177,7 @@ function holdWinText(w, t){
   if (w.top <= 1) {
     if (w.held <= 0) {
       return { txt: head + " ｜ T+1，最早明日开盘走（" +
-        (w.cap >= 20 ? "20cm 次日开盘 +4.77%" : "3 板+ 次日开盘 +7.63%") + "）", c: "#b26a00", due: 0 };
+        (w.cap >= 20 ? "20cm 次日开盘 +4.77%" : "3 板+ 次日开盘 +7.63%") + "）", c: "#8a5200", due: 0 };
     }
     return { txt: head + " ｜ 已到卖出窗口，开盘就走（再拿下去：" +
       (w.cap >= 20 ? "第 3 日 −1.77%" : "第 2 日 −5.81%、胜率 0%") + "）", c: "#b00000", due: 1 };
@@ -4299,9 +4299,9 @@ function rvTdRender(){
       if (g.has) {
         var pct = g.qCost ? (g.mv - g.qCost) / g.qCost * 100 : 0;
         var qOld = g.qAt && (Date.now() - g.qAt) >= 1800000;
-        h += "　市值 " + g.mv.toFixed(0) + " " + unit + '　浮动 <b style="color:' + (g.mv >= g.qCost ? "#d93025" : "#137333") + '">' +
+        h += "　市值 " + g.mv.toFixed(0) + " " + unit + '　浮动 <b style="color:' + (g.mv >= g.qCost ? "#b3261e" : "#137333") + '">' +
              (g.mv >= g.qCost ? "+" : "") + (g.mv - g.qCost).toFixed(0) + " " + unit + "（" + (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%）</b>";
-        if (g.qCnt < g.n) h += '<span style="color:#b26a00;font-size:10px">　按有现价的 ' + g.qCnt + "/" + g.n + ' 只计算（其余未取价）</span>';
+        if (g.qCnt < g.n) h += '<span style="color:#8a5200;font-size:10px">　按有现价的 ' + g.qCnt + "/" + g.n + ' 只计算（其余未取价）</span>';
         h += '<span style="color:#6b7078;font-size:10px">　现价 ' + (g.qAt ? rvStamp(g.qAt) + "（" + rvAgo(g.qAt) + "）" : "时间未知") +
              (qOld ? "，已超 30 分钟，建议重拉" : "") + '</span>';
       } else {
@@ -4316,8 +4316,8 @@ function rvTdRender(){
     var rlzTxt = order.filter(function(c){ return rlz[c]; }).map(function(c){
       return (rlz[c] >= 0 ? "+" : "") + rlz[c].toFixed(0) + " " + rvCcyUnit(c);
     }).join(" / ") || ((realized >= 0 ? "+" : "") + realized.toFixed(0));
-    h += "　已实现 <b style='color:" + (realized >= 0 ? "#d93025" : "#137333") + "'>" + rlzTxt + "</b>" +
-      "<span style='color:#8b9199;font-size:10px'>（卖出 " + soldCnt + " 笔，其中清仓 " + done.length + " 笔，胜率 " +
+    h += "　已实现 <b style='color:" + (realized >= 0 ? "#b3261e" : "#137333") + "'>" + rlzTxt + "</b>" +
+      "<span style='color:#6b7078;font-size:10px'>（卖出 " + soldCnt + " 笔，其中清仓 " + done.length + " 笔，胜率 " +
       Math.round(win / soldCnt * 100) + "%）</span>";
   }
   /* v1.60.346：持仓打板周期——先算好每笔的「第几天/还剩几天/是否到期」，统计行和列表共用 */
@@ -4370,26 +4370,26 @@ function rvTdRender(){
           var stale = mins === null || mins >= 30;
           var stamp = t.curAt ? '（' + rvStamp(t.curAt) + '，' + rvAgo(t.curAt) + '）'
                               : '（时间未知，可能是旧缓存）';
-          return '现价 <b' + (stale ? ' style="color:#8b9199"' : '') + '>' + t.cur.toFixed(2) + '</b>' +
+          return '现价 <b' + (stale ? ' style="color:#6b7078"' : '') + '>' + t.cur.toFixed(2) + '</b>' +
                  '<span style="color:#6b7078">' + stamp + '</span>' +
-                 (stale ? ' <span style="color:#b26a00">非实时</span>' : '');
+                 (stale ? ' <span style="color:#8a5200">非实时</span>' : '');
         })() : '<span style="color:#6b7078">未取现价</span>');
     var unit = rvCcyUnit(rvCcyOf(t.code));
-    var pnlTxt = p ? ('<b style="color:' + (p.amt >= 0 ? "#d93025" : "#137333") + '">' +
+    var pnlTxt = p ? ('<b style="color:' + (p.amt >= 0 ? "#b3261e" : "#137333") + '">' +
                       (p.amt >= 0 ? "+" : "") + p.amt.toFixed(0) + " " + unit + "（" + (p.pct >= 0 ? "+" : "") +
                       p.pct.toFixed(2) + "%</b>）") : "—";
     body += '<div style="padding:7px 0;border-bottom:1px solid #eceff1">';
     body += '<div><b>' + esc(t.name || "") + '</b> ' + esc(t.code) +
             '　买 ' + t.price.toFixed(2) + ' × ' + (t.qty0 != null ? t.qty0 : t.qty) + '　' + esc(t.date || "") + '</div>';
     body += '<div style="font-size:11px;color:#555">' + tag +
-            (t.qty > 0 && t.qty < (t.qty0 || t.qty) ? '　<span style="color:#e65100">剩余 ' + t.qty + ' 股</span>' : '') +
+            (t.qty > 0 && t.qty < (t.qty0 || t.qty) ? '　<span style="color:#b34700">剩余 ' + t.qty + ' 股</span>' : '') +
             (t.stop ? '　止损 ' + t.stop.toFixed(2) : '') +
             '　' + (t.qty ? '浮动 ' : '已实现 ') + pnlTxt + '</div>';
     if ((t.soldQty || 0) > 0 && t.qty > 0) {
-      body += '<div style="font-size:10px;color:#8b9199">已卖出 ' + t.soldQty + ' 股，累计实现 ' +
+      body += '<div style="font-size:10px;color:#6b7078">已卖出 ' + t.soldQty + ' 股，累计实现 ' +
               ((t.realized || 0) >= 0 ? "+" : "") + (t.realized || 0).toFixed(0) + ' ' + unit + '</div>';
     }
-    if (t.note) body += '<div style="font-size:10px;color:#8b9199">' + esc(t.note) + '</div>';
+    if (t.note) body += '<div style="font-size:10px;color:#6b7078">' + esc(t.note) + '</div>';
     /* v1.60.346：持仓状态行——第几天、还剩几天、是否该走（按真实日线判板别/连板） */
     if (t.qty > 0 && hw[t.id] && hw[t.id].txt) {
       body += '<div style="font-size:11px;margin-top:2px;color:' + hw[t.id].txt.c + '">周期：' + esc(hw[t.id].txt.txt) + '</div>';
@@ -4403,7 +4403,7 @@ function rvTdRender(){
     body += '<div style="margin-top:3px">';
     if (t.qty > 0) {
       body += '<span class="chip" data-tdsell="' + t.id + '" style="cursor:pointer;background:#e8f0fe;color:#1a56b3">卖出 N 股</span>';
-      body += '<span class="chip" data-tdclose="' + t.id + '" style="cursor:pointer;background:#fff3e0;color:#e65100">平仓</span>';
+      body += '<span class="chip" data-tdclose="' + t.id + '" style="cursor:pointer;background:#fff3e0;color:#b34700">平仓</span>';
     }
     body += '<span class="chip" data-tddel="' + t.id + '" style="cursor:pointer;background:#f5f5f5;color:#777">删除</span>';
     body += '</div>';
@@ -4423,7 +4423,7 @@ function rvTdRender(){
       body += '</div>';
       body += '<div style="margin-top:5px;display:flex;gap:6px;align-items:center">';
       body += '<button data-sellgo="' + t.id + '" style="flex:1;padding:6px 0;border:none;border-radius:6px;background:#1a56b3;color:#fff;font-size:13px">确认卖出</button>';
-      body += '<button data-sellall="' + t.id + '" style="flex:1;padding:6px 0;border:none;border-radius:6px;background:#e65100;color:#fff;font-size:13px">全部卖出</button>';
+      body += '<button data-sellall="' + t.id + '" style="flex:1;padding:6px 0;border:none;border-radius:6px;background:#b34700;color:#fff;font-size:13px">全部卖出</button>';
       body += '<button data-sellcancel="' + t.id + '" style="padding:6px 10px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#666;font-size:13px">取消</button>';
       body += '</div></div>';
     }
@@ -4568,7 +4568,7 @@ function rvTdQuote(){
       }
     });
     rvTdStore(all); rvTdRender();
-    $("rvTdHint").style.color = hit ? (miss.length ? "#b26a00" : "#137333") : "#b26a00";
+    $("rvTdHint").style.color = hit ? (miss.length ? "#8a5200" : "#137333") : "#8a5200";
     var msg;
     if (hit && !miss.length) {
       msg = "已更新 " + hit + " 只持仓的现价（腾讯行情），盈亏按现价重算。";
@@ -4582,7 +4582,7 @@ function rvTdQuote(){
     }
     $("rvTdHint").textContent = msg;
   }).catch(function(e){
-    $("rvTdHint").style.color = "#d93025";
+    $("rvTdHint").style.color = "#b3261e";
     $("rvTdHint").textContent = "拉现价失败：" + e.message;
   });
 }
@@ -4843,7 +4843,7 @@ function rvAutoShow(res, when){
     box.style.border = "1px solid #f0d9a8";
     box.style.borderRadius = "6px";
     box.style.padding = "7px 9px";
-    box.innerHTML = '<div style="font-size:12px;color:#b26a00;font-weight:700">' + rvStamp(when) +
+    box.innerHTML = '<div style="font-size:12px;color:#8a5200;font-weight:700">' + rvStamp(when) +
       ' 巡检：日线没取到，本轮无法判断</div><div style="font-size:10.5px;color:#8a8a8a">' +
       '现价会照常更新；周期判断要等日线取到（网络恢复后下一轮自动补）。</div>';
     return;
@@ -4884,7 +4884,7 @@ function rvAutoRun(reason){
     HOLD_AUTO_RUNNING = false;
     var when = Date.now();
     if (errMsg) {
-      holdAutoSay(" ｜ 巡检失败：" + errMsg + "（" + ((when - t0) / 1000).toFixed(0) + "s）", "#d93025");
+      holdAutoSay(" ｜ 巡检失败：" + errMsg + "（" + ((when - t0) / 1000).toFixed(0) + "s）", "#b3261e");
       return;
     }
     holdAutoLastSave(when);
@@ -4892,7 +4892,7 @@ function rvAutoRun(reason){
     holdAutoSyncAlarm(cfg);              /* 把新的上次巡检时间交给原生：下一次唤醒从它往后算 */
     holdAutoPaintTask();
     /* v1.60.360：结论只做后缀，不再把「已保存 / 下次 / 守护」挤掉 */
-    if (res && res.err && res.err >= res.total) holdAutoSay(" ｜ 日线没取到，本轮没判", "#b26a00");
+    if (res && res.err && res.err >= res.total) holdAutoSay(" ｜ 日线没取到，本轮没判", "#8a5200");
     else if (res && res.n) holdAutoSay(" ｜ 该走 " + res.n + " 笔", "#b00000");
     else if (res) holdAutoSay(" ｜ 没到卖出窗口", "#1a7f37");
     else holdAutoSay("", "#1a7f37");
@@ -5124,18 +5124,18 @@ function rvHotByZtPool(pool, msg){
   var arr = Object.keys(by).map(function(k){ return by[k]; })
     .sort(function(a, b){ return (b.n - a.n) || (b.amt - a.amt); });
   if (!arr.length) {
-    $("rvHotOut").innerHTML = '<span style="color:#d93025">没有可用的板块数据：' + esc(msg) +
+    $("rvHotOut").innerHTML = '<span style="color:#b3261e">没有可用的板块数据：' + esc(msg) +
       '。可先点上方「刷新板块榜」重试；盘前 9:30 前与休市日没有涨停样本，属正常。</span>';
     return false;
   }
-  var h = '<div style="font-size:11px;color:#b26a00;margin-bottom:6px">板块榜改用<b>涨停池行业分布</b>（原因：' + esc(msg) +
+  var h = '<div style="font-size:11px;color:#8a5200;margin-bottom:6px">板块榜改用<b>涨停池行业分布</b>（原因：' + esc(msg) +
           '；联网真实值：涨停家数 / 涨停股成交额 / 最高连板' +
           (RV_ZT_FALLBACK ? '；样本取自 ' + rvZtDateLabel() + ' 收盘（当日池为空，已自动回退）' : '') + '）。</div>';
   arr.slice(0, 8).forEach(function(x, i){
     h += '<div style="padding:7px 0;border-bottom:1px solid #eceff1"><b>' + (i + 1) + '. ' + esc(x.name) + '</b>' +
       '<span class="chip" style="background:#ffebee;color:#c62828">涨停 ' + x.n + ' 家</span>' +
       '<span class="chip" style="background:#e8f5e9;color:#2e7d32">成交 ' + (x.amt / 1e8).toFixed(1) + ' 亿</span>' +
-      (x.lbc > 1 ? '<span class="chip" style="background:#fff3e0;color:#e65100">最高 ' + x.lbc + ' 板（' + esc(x.lead) + '）</span>' : '') +
+      (x.lbc > 1 ? '<span class="chip" style="background:#fff3e0;color:#b34700">最高 ' + x.lbc + ' 板（' + esc(x.lead) + '）</span>' : '') +
       '</div>';
   });
   $("rvHotOut").innerHTML = h;
@@ -5344,7 +5344,7 @@ function rvRenderHot(ranked, picksBySector, withStocks, sectorList){
      - 板块榜（rvHotOut）总是更新，只放板块头
      - 个股推荐（rvPickOut）只在有选股时更新，避免被"只看板块榜"清空 */
   if (!ranked || !ranked.length) {
-    $("rvHotOut").innerHTML = '<span style="color:#b26a00">板块榜为空</span>';
+    $("rvHotOut").innerHTML = '<span style="color:#8a5200">板块榜为空</span>';
     $("rvPickSummary").innerHTML = rvPickSummaryHtml([], picksBySector, withStocks, sectorList);
     return;
   }
@@ -5354,13 +5354,13 @@ function rvRenderHot(ranked, picksBySector, withStocks, sectorList){
   rankList.slice(0, 5).forEach(function(sc, i){
     var head = '<div style="padding:8px 0;border-bottom:1px solid #eceff1">';
     head += '<div style="font-weight:700">' + (i+1) + '. ' + esc(sc.name) +
-            ' <span style="color:#d93025">+' + sc.chg.toFixed(2) + '%</span>' +
+            ' <span style="color:#b3261e">+' + sc.chg.toFixed(2) + '%</span>' +
             (sc.zt ? '<span class="chip" style="background:#ffebee;color:#c62828">涨停 ' + sc.zt + ' 家</span>' : '');
     if (sc.flow === null) {
       head += '<span class="chip" style="background:#e8f5e9;color:#2e7d32">成交 ' + (sc.amount / 1e8).toFixed(1) + ' 亿</span>' +
-              '<span class="chip" style="background:#fff3e0;color:#e65100">成分 ' + sc.upCount + ' 只</span>';
+              '<span class="chip" style="background:#fff3e0;color:#b34700">成分 ' + sc.upCount + ' 只</span>';
     } else {
-      head += '<span class="chip" style="background:#fff3e0;color:#e65100">上涨 ' + sc.upCount + ' 只</span>' +
+      head += '<span class="chip" style="background:#fff3e0;color:#b34700">上涨 ' + sc.upCount + ' 只</span>' +
               '<span class="chip" style="background:' + (sc.flow >= 0 ? "#e8f5e9" : "#f5f5f5") + ';color:' +
               (sc.flow >= 0 ? "#2e7d32" : "#777") + '">主力 ' + (sc.flow >= 0 ? "+" : "") + rvFmtYi(sc.flow) + '亿</span>';
     }
@@ -5376,7 +5376,7 @@ function rvRenderHot(ranked, picksBySector, withStocks, sectorList){
       picks.forEach(function(st){
         pickHtml += '<div style="margin:5px 0 0 14px;padding:6px 8px;background:#fafafa;border-left:3px solid #c62828;border-radius:4px">';
         pickHtml += '<b>' + esc(st.name) + '</b> ' + st.code +
-                    ' <span style="color:' + (st.chg >= 0 ? "#d93025" : "#137333") + ';font-weight:700">' + st.prg + '</span>' +
+                    ' <span style="color:' + (st.chg >= 0 ? "#b3261e" : "#137333") + ';font-weight:700">' + st.prg + '</span>' +
                                         ' <span style="color:#555">现价 <b>' + (rvPriceOf(st) ? rvPriceOf(st).toFixed(2) : "—") + '</b></span>';
         /* v1.60.247：标出所属板块（本组就是它所在的板块榜），并给「分析 ›」一键回分析页 */
         pickHtml += rvSecChipHtml(st.code, sc.name) + rvAnaLinkHtml(st.code, "日线");
@@ -5391,8 +5391,8 @@ function rvRenderHot(ranked, picksBySector, withStocks, sectorList){
           pickHtml += '<div style="color:#555">' + esc(a.posTxt) + '</div>';
           pickHtml += '<div style="margin:1px 0 3px">' + rvPriceTagHtml(a, rvPriceOf(st), rvSrcOf(st)) + '</div>';
           pickHtml += '<div>买入：<b>' + esc(a.buy) + '</b></div>';
-          pickHtml += '<div>止损：<b style="color:#137333">' + a.stop.toFixed(2) + '</b>　止盈：<b style="color:#d93025">' +
-                      a.tp1.toFixed(2) + '</b>' + (a.tp2 ? ' → <b style="color:#d93025">' + a.tp2.toFixed(2) + '</b>' : '') + '</div>';
+          pickHtml += '<div>止损：<b style="color:#137333">' + a.stop.toFixed(2) + '</b>　止盈：<b style="color:#b3261e">' +
+                      a.tp1.toFixed(2) + '</b>' + (a.tp2 ? ' → <b style="color:#b3261e">' + a.tp2.toFixed(2) + '</b>' : '') + '</div>';
           pickHtml += '<div>周期：<b>' + esc(a.cycle) + '</b></div>';
           pickHtml += '<div>仓位：<b>' + esc(a.size) + '</b></div>';
           if (st.nn && st.nn.ok) {
@@ -5458,7 +5458,7 @@ function rvRenderHot(ranked, picksBySector, withStocks, sectorList){
 
 function rvHotFinish(cnt, advN, allN, shownN, t0){
   var hint = $("rvHotHint");
-  hint.style.color = cnt ? "#137333" : "#b26a00";
+  hint.style.color = cnt ? "#137333" : "#8a5200";
   hint.textContent = "已扫描 " + allN + " 个板块，筛出 " + shownN + " 个热门方向、共 " + cnt +
     " 只候选（其中 " + advN + " 只给出结构操作建议），用时 " +
     ((Date.now() - t0) / 1000).toFixed(1) + "s。" +
@@ -5487,7 +5487,7 @@ function rvHotScan(withStocks){
         if (ok) return;
         // 两级都失败才退到涨停池聚合，只出板块榜
         rvHotByZtPool(pool, pool.length ? "东财板块与新浪板块接口本次都不可达" : "东财板块与新浪板块均无响应，且涨停池没有样本");
-        hint.style.color = "#b26a00";
+        hint.style.color = "#8a5200";
         hint.innerHTML = '板块榜已用<b>涨停池行业分布</b>兜底（' + pool.length + ' 只涨停样本' +
           (RV_ZT_FALLBACK ? '，取自 ' + rvZtDateLabel() + ' 收盘' : '') + ' / ' +
           ((Date.now() - t0) / 1000).toFixed(1) + 's）。个股推荐需要板块成分接口，本次东财与新浪都没返回。';
@@ -5597,13 +5597,13 @@ function rvHotScan(withStocks){
         var cnt = Object.keys(picksBy).reduce(function(a,k){ return a + picksBy[k].length; }, 0);
         var advN = advTargets.filter(function(x){ return !!x.adv; }).length;
         rvHotFinish(cnt, advN, all.length, shown.length, t0);
-        hint.innerHTML += '<br><b style="color:' + (_added ? '#137333' : '#d93025') + '">已写入「选股筛选记录」' +
+        hint.innerHTML += '<br><b style="color:' + (_added ? '#137333' : '#b3261e') + '">已写入「选股筛选记录」' +
           _added + ' 条</b>（本次候选 ' + _n0 + ' 只；含类一买/类三买/盘整背驰买点补录）' +
           (_kf.kinds.length ? ('<br>买点筛选：<b>「' + _kf.kinds.join('、') + '」</b>，剔除 ' + _kf.drop + ' 只（无该类买点或无结构位）') : '');
       });
     });
   }).catch(function(e){
-    hint.style.color = "#d93025";
+    hint.style.color = "#b3261e";
     var msg = String((e && e.message) || e);
     var fb = false;
     try {
@@ -5623,7 +5623,7 @@ function rvPoolRefresh(silent, cb){
   sinaRank(100, "changepercent", function(list){
     if (btn) btn.disabled = false;
     if (!list.length){
-      if (hint) { hint.style.color = "#d93025"; hint.textContent = "涨幅榜拉取失败（接口无返回），标的池保持原样"; }
+      if (hint) { hint.style.color = "#b3261e"; hint.textContent = "涨幅榜拉取失败（接口无返回），标的池保持原样"; }
       if (cb) cb(false);
       return;
     }
@@ -5638,7 +5638,7 @@ function rvPoolRefresh(silent, cb){
       return true;
     }).slice(0, LICX.cap("review_pool"));
     if (!pass.length){
-      if (hint) { hint.style.color = "#d93025"; hint.textContent = "基本面过滤后 0 只通过（PE/PB/市值/成交额门槛太严），标的池未变"; }
+      if (hint) { hint.style.color = "#b3261e"; hint.textContent = "基本面过滤后 0 只通过（PE/PB/市值/成交额门槛太严），标的池未变"; }
       if (cb) cb(false);
       return;
     }
@@ -5808,11 +5808,11 @@ function rvRebuildUni(){
     try { rvRenderUni(); } catch(e) {}
     if (typeof rvSel === "function") rvSel();
     var okAll = RV_UNIVERSE.filter(function(u){ return u.byStruct; }).length;
-    hint.style.color = okAll === RV_UNIVERSE.length ? "#137333" : (okAll ? "#b26a00" : "#d93025");
+    hint.style.color = okAll === RV_UNIVERSE.length ? "#137333" : (okAll ? "#8a5200" : "#b3261e");
     hint.innerHTML = "结构点重建完成：" + okAll + "/" + RV_UNIVERSE.length + " 只已按中枢重算，并在每只下方生成了日线结构图" +
       (failNames.length ? '；取数失败 ' + failNames.length + ' 只（' + failNames.join("、") + '），可再点一次重试' : "") +
       '<br>本次 ' + RV_UNIVERSE.length + ' 只<b>全部写入「复盘筛选记录」</b>' + (failNames.length ? '，没重建出来的标「无结构位」，价格照留' : '') + '。' +
-      '<br><b style="color:' + (_added ? '#137333' : '#d93025') + '">本地落库回执：实际写入 ' + _added + ' 条</b>' +
+      '<br><b style="color:' + (_added ? '#137333' : '#b3261e') + '">本地落库回执：实际写入 ' + _added + ' 条</b>' +
       (_added === RV_UNIVERSE.length ? '（与标的库一致）' : '（与标的库不一致＝本地存储写入失败，去「更多 → 清理缓存」后可重试）') + '。' +
       '<br>触发价=中枢下沿或上沿、止损=中枢外沿再让 15% 振幅、目标=中枢另一侧（上方票额外放宽半档）。' +
       '<br>标的库来源：' + (RV_POOL_SRC || '内置预设 10 只（未联网刷新）');
@@ -5898,7 +5898,7 @@ function rvRenderUni(){
     /* v1.60.247：标的池每行同样标板块并给「分析 ›」；板块先查缓存，缺的后台补取 */
     h += rvSecChipHtml(u.code) + rvAnaLinkHtml(u.code, "日线");
     if (u.avoid) h += '<span class="chip" style="background:#ffebee;color:#c62828">回避</span>';
-    if (u.stale) h += '<span class="chip" style="background:#fff3e0;color:#e65100">中枢失效·仅参考</span>';
+    if (u.stale) h += '<span class="chip" style="background:#fff3e0;color:#b34700">中枢失效·仅参考</span>';
     if (u.nn && u.nn.ok && (u.nn.bias !== '中性' || u.nn.grade.indexOf('观察') >= 0)) {
       h += '<span class="chip" style="background:' + u.nn.color + ';color:#fff">公式 ' + esc(u.nn.grade) + '</span>';
     }
@@ -5908,7 +5908,7 @@ function rvRenderUni(){
     }
     // 联网刷新后追加实时价与相对触发价的距离，让"点位"能对着当前价格看，而不是对着一个旧数字
     if (q && isFinite(q.price)) {
-      var pc = q.pct >= 0 ? "#d93025" : "#137333";
+      var pc = q.pct >= 0 ? "#b3261e" : "#137333";
       h += ' <span style="font-size:12px;font-weight:700;color:' + pc + '">' + q.price.toFixed(2) +
            '（' + (q.pct >= 0 ? "+" : "") + q.pct.toFixed(2) + '%）</span>';
       var gap = (q.price - u.entry) / u.entry * 100;
@@ -5932,8 +5932,8 @@ function rvRenderUni(){
       h += '<div style="color:#555">' + esc(a.posTxt) + '</div>';
       h += '<div style="margin:1px 0 3px">' + rvPriceTagHtml(a, u.price, u.priceSrc || rvSrcOf(u)) + '</div>';
       h += '<div>买入：<b>' + esc(a.buy) + '</b></div>';
-      h += '<div>止损：<b style="color:#137333">' + a.stop.toFixed(2) + '</b>　止盈：<b style="color:#d93025">' +
-           a.tp1.toFixed(2) + '</b>' + (a.tp2 ? ' → <b style="color:#d93025">' + a.tp2.toFixed(2) + '</b>' : '') + '</div>';
+      h += '<div>止损：<b style="color:#137333">' + a.stop.toFixed(2) + '</b>　止盈：<b style="color:#b3261e">' +
+           a.tp1.toFixed(2) + '</b>' + (a.tp2 ? ' → <b style="color:#b3261e">' + a.tp2.toFixed(2) + '</b>' : '') + '</div>';
       h += '<div>周期：<b>' + esc(a.cycle) + '</b>　仓位：<b>' + esc(a.size) + '</b></div>';
       if (u.nn && u.nn.ok) {
         h += '<div>公式：<b style="color:' + u.nn.color + '">' + esc(u.nn.grade) + '</b> ｜ ' +
@@ -5955,7 +5955,7 @@ function rvRenderUni(){
     }
     var svg = rvSparkSvg(u);
     if (svg) {
-      h += svg + '<div style="font-size:10px;color:#8b9199">日线最近 ' + u.spark.c.length +
+      h += svg + '<div style="font-size:10px;color:#6b7078">日线最近 ' + u.spark.c.length +
            ' 根收盘折线 · ZG/ZD 为缠论最近一个中枢上下沿 · 触发/止损/目标由中枢推导</div>';
     }
     h += '</div>';

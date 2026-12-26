@@ -411,7 +411,7 @@ function fetchIntl() {
     if (LX && !PRO) {
       var qrun = LX.consume("gp_run");
       if (!qrun.ok) {
-        setProg("今日" + TIER_NM + "股评已用完（" + qrun.cap + " 次/日）。升级后可不限次生成，并解锁更多维度与龙虎榜明细。", "#b26a00");
+        setProg("今日" + TIER_NM + "股评已用完（" + qrun.cap + " 次/日）。升级后可不限次生成，并解锁更多维度与龙虎榜明细。", "#8a5200");
         GPD.running = false;
         if (btn) { btn.disabled = false; btn.textContent = runBtnLabel(); }
         return;
@@ -443,7 +443,7 @@ function fetchIntl() {
       var basics = await Promise.all([fetchIndustry(), fetchConcepts(), fetchIntl(), fetchZtPool(), fetchIndex(), (sel.indexOf("idx") >= 0 ? fetchCffexPos() : Promise.resolve(null))]);
       var inds = basics[0], cons = basics[1], intl = basics[2], zt = basics[3], idx = basics[4], cffex = basics[5];
       if (!inds.length && !cons.length) {
-        setProg("板块接口无返回（网络不可达），无法生成股评。请检查网络后重试。", "#d93025");
+        setProg("板块接口无返回（网络不可达），无法生成股评。请检查网络后重试。", "#b3261e");
         return;
       }
       setProg("① 板块池：行业 " + inds.length + " 个 / 概念 " + cons.length + " 个；涨停 " + (zt.count || 0) + " 家；外盘 " + Object.keys((intl && intl.quotes) || {}).length + " 个 … 12%");
@@ -736,7 +736,7 @@ function fetchIntl() {
         report.sectors.reduce(function (a, s) { return a + s.stocks.length; }, 0) + " 只 · 用时 " +
         (report.elapsed / 1000).toFixed(1) + "s", "#137333");
     } catch (e) {
-      setProg("生成失败：" + (e && e.message ? e.message : "未知错误") + "（已取到的部分不会显示，可重试）", "#d93025");
+      setProg("生成失败：" + (e && e.message ? e.message : "未知错误") + "（已取到的部分不会显示，可重试）", "#b3261e");
       /* v1.60.277：把栈打到控制台，页面上只留一句人话——否则只看到「某某为空」根本没法定位 */
       try { console.error("[股评] 生成失败栈：", e && e.stack ? e.stack : e); } catch (_) {}
     } finally {
@@ -897,7 +897,7 @@ function fetchIntl() {
     dims.forEach(function (k) {
       var d = G.DIM_MAP[k], s = dim[k];
       var v = s && isFin(s.score) ? s.score : null;
-      var col = v === null ? "#bbb" : (v >= 70 ? "#137333" : (v >= 55 ? "#6b7078" : "#8e0000"));
+      var col = v === null ? "#6b7078" : (v >= 70 ? "#137333" : (v >= 55 ? "#6b7078" : "#8e0000"));
       h += '<span style="font-size:10.5px;color:#444">' + esc2(d.name) +
         ' <b style="color:' + col + '">' + (v === null ? "—" : v) + "</b></span>";
     });
@@ -1031,9 +1031,9 @@ function fetchIntl() {
     var line = stockLine(sk, c, v, plan);
     var canWrap = (typeof CORE !== "undefined" && CORE && CORE.cardWrap);
     var top = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">' +
-      '<div><b style="font-size:13px">' + esc2(sk.name) + '</b> <span style="font-size:11px;color:#8b9199">' + esc2(sk.code) + '</span></div>' +
+      '<div><b style="font-size:13px">' + esc2(sk.name) + '</b> <span style="font-size:11px;color:#6b7078">' + esc2(sk.code) + '</span></div>' +
       '<div style="font-size:12px"><b>' + (isFin(sk.price) ? sk.price.toFixed(2) : "—") + '</b> ' +
-      '<span style="color:' + ((sk.chg || 0) >= 0 ? "#d93025" : "#137333") + '">' +
+      '<span style="color:' + ((sk.chg || 0) >= 0 ? "#b3261e" : "#137333") + '">' +
       (isFin(sk.chg) ? (sk.chg >= 0 ? "+" : "") + sk.chg.toFixed(2) + "%" : "—") + '</span></div></div>';
     if (!canWrap) {   /* CORE 没加载时退回原来的整张卡，不能因为开关挂了就丢结果 */
       top = '<div style="background:#fafbfc;border:1px solid #eef1f4;border-radius:9px;padding:8px 9px;margin-top:7px">' + top;
@@ -1048,9 +1048,9 @@ function fetchIntl() {
     if (plan && plan.watch) {
       /* 买点未成立：只给观察位，不给止损/止盈，避免出现「止损高于现价」这种自相矛盾的数字 */
       h += '<div style="margin-top:6px;font-size:11.5px;line-height:1.75">' +
-        '<div><b>买点：观望</b> <span style="color:#8b9199;font-size:10px">' + esc2(plan.levelText || "") + '</span></div>' +
+        '<div><b>买点：观望</b> <span style="color:#6b7078;font-size:10px">' + esc2(plan.levelText || "") + '</span></div>' +
         '<div>观察位 <b>' + px2(plan.buyLo) + "~" + px2(plan.buyHi) + '</b>' +
-        (isFin(plan.distPct) ? '<span style="color:#8b9199">（距现价 ' + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + '%，站回才算）</span>' : '') +
+        (isFin(plan.distPct) ? '<span style="color:#6b7078">（距现价 ' + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + '%，站回才算）</span>' : '') +
         '</div>' +
         '<div style="color:#8e0000">止损 / 止盈 / 持仓周期：<b>买点未成立，暂不给</b>（先等站回中枢下沿）</div>' +
         '<div>仓位 <b>' + esc2(sk.pos.text) + '</b></div>' +
@@ -1058,9 +1058,9 @@ function fetchIntl() {
         '</div>';
     } else if (plan) {
       h += '<div style="margin-top:6px;font-size:11.5px;line-height:1.75">' +
-        '<div><b>买点：' + esc2(plan.kind) + '</b>' + (sk.plan && sk.plan.levelText ? ' <span style="color:#8b9199;font-size:10px">' + esc2(plan.levelText) + '</span>' : '') + '</div>' +
+        '<div><b>买点：' + esc2(plan.kind) + '</b>' + (sk.plan && sk.plan.levelText ? ' <span style="color:#6b7078;font-size:10px">' + esc2(plan.levelText) + '</span>' : '') + '</div>' +
         '<div>买区 <b>' + plan.buyLo.toFixed(2) + "~" + plan.buyHi.toFixed(2) + '</b>' +
-        (isFin(plan.distPct) ? '<span style="color:#8b9199">（距现价 ' + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + '%）</span>' : '') +
+        (isFin(plan.distPct) ? '<span style="color:#6b7078">（距现价 ' + (plan.distPct >= 0 ? "+" : "") + plan.distPct.toFixed(1) + '%）</span>' : '') +
         ' ｜ 止损 <b style="color:#8e0000">' + plan.stop.toFixed(2) + '</b>（' + plan.stopPct.toFixed(1) + '%）' +
         ' ｜ 止盈1 <b style="color:#137333">' + plan.tp1.toFixed(2) + '</b>（+' + plan.tp1Pct.toFixed(1) + '%）' +
         ' ｜ 止盈2 <b style="color:#137333">' + plan.tp2.toFixed(2) + '</b>（+' + plan.tp2Pct.toFixed(1) + '%）</div>' +
@@ -1084,7 +1084,7 @@ function fetchIntl() {
       sk.lhb.slice(0, 5).forEach(function (r) {
         var amt = r.side === "B" ? r.buy : r.sell;
         h += '<div style="font-size:10.5px;color:#555;line-height:1.6">· ' + esc2(r.date) + " " +
-          esc2((r.dept || "").slice(0, 22)) + " <b style=\"color:" + (r.side === "B" ? "#d93025" : "#137333") + "\">" +
+          esc2((r.dept || "").slice(0, 22)) + " <b style=\"color:" + (r.side === "B" ? "#b3261e" : "#137333") + "\">" +
           (r.side === "B" ? "买入 " : "卖出 ") + fmtAmt(amt) + "</b>" +
           (isFin(r.ratio) ? "（占当日成交 " + (r.ratio * 100).toFixed(1) + "%）" : "") + "</div>";
       });
@@ -1099,7 +1099,7 @@ function fetchIntl() {
           fmtAmt(r.amt) + (isFin(r.vol) && r.vol > 0 ? " / " + (r.vol / 1e4).toFixed(0) + " 万股" : "") +
           " @" + (isFin(r.price) ? r.price.toFixed(2) : "—") +
           (isFin(r.premium) ? (r.premium >= 0 ? "（溢价 " : "（折价 ") + Math.abs(r.premium).toFixed(1) + "%）" : "") +
-          " <span style=\"color:#8b9199\">" + esc2((r.buyer || "—").slice(0, 14)) + " ← " + esc2((r.seller || "—").slice(0, 14)) + "</span></div>";
+          " <span style=\"color:#6b7078\">" + esc2((r.buyer || "—").slice(0, 14)) + " ← " + esc2((r.seller || "—").slice(0, 14)) + "</span></div>";
       });
     }
 
@@ -1154,7 +1154,7 @@ function fetchIntl() {
       h += '<div style="margin-top:5px">';
       g.items.forEach(function (x) {
         h += '<div style="font-size:11px;color:#333;line-height:1.7;border-top:1px dashed #eee;padding-top:4px">' +
-          '<b>' + esc2(x.name) + '</b> <span style="color:#8b9199">' + esc2(x.code) + " · " + esc2(x.s) + '</span>' +
+          '<b>' + esc2(x.name) + '</b> <span style="color:#6b7078">' + esc2(x.code) + " · " + esc2(x.s) + '</span>' +
           ' ｜ 分 <b>' + x.score + '</b> ｜ ' + esc2(x.kind) +
           ' ｜ 买区 <b>' + px2(x.buyLo) + "~" + px2(x.buyHi) + '</b>' +
           (isFin(x.dist) ? '（距现价 ' + (x.dist >= 0 ? "+" : "") + x.dist.toFixed(1) + '%）' : "") +
@@ -1186,10 +1186,10 @@ function fetchIntl() {
     h += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">' +
       '<div><b style="font-size:14px">' + (i + 1) + ". " + esc2(s.name) + '</b>' +
       ' <span style="font-size:10px;color:#999">' + (s.kind === "concept" ? "概念" : "行业") + '</span>' +
-      (s.rank ? ' <span style="font-size:10px;color:#aaa">全量第 ' + s.rank + (s.scanTotal ? " / " + s.scanTotal : "") + '</span>' : '') + '</div>' +
+      (s.rank ? ' <span style="font-size:10px;color:#6b7078">全量第 ' + s.rank + (s.scanTotal ? " / " + s.scanTotal : "") + '</span>' : '') + '</div>' +
       '<div style="font-size:12px;color:' + v.c + '"><b style="font-size:15px">' + (sc.score == null ? "—" : sc.score) + '</b> ' + v.t + '</div></div>';
     h += '<div style="font-size:11px;color:#444;margin-top:3px">板块 ' +
-      '<b style="color:' + ((s.chg || 0) >= 0 ? "#d93025" : "#137333") + '">' + (isFin(s.chg) ? (s.chg >= 0 ? "+" : "") + s.chg.toFixed(2) + "%" : "—") + '</b>' +
+      '<b style="color:' + ((s.chg || 0) >= 0 ? "#b3261e" : "#137333") + '">' + (isFin(s.chg) ? (s.chg >= 0 ? "+" : "") + s.chg.toFixed(2) + "%" : "—") + '</b>' +
       " ｜ 成交 " + fmtAmt(s.amount) + " ｜ 涨停 " + (s.zt || 0) + " 家" +
       (s.lead ? " ｜ 领涨 " + esc2(s.lead) : "") +
       (s.candN != null ? " ｜ 候选 " + s.candN + " 只 / 深挖 " + (s.digN || 0) + " / 展示 " + (s.shownN || 0) : "") + "</div>";
@@ -1247,7 +1247,7 @@ function fetchIntl() {
     (m.idx || []).forEach(function (x) {
       if (!x.name) return;
       h += '<span style="margin-right:12px">' + esc2(x.name) + ' <b>' + (isFin(x.price) ? x.price.toFixed(2) : "—") + '</b> ' +
-        '<span style="color:' + ((x.chgPct || 0) >= 0 ? "#d93025" : "#137333") + '">' +
+        '<span style="color:' + ((x.chgPct || 0) >= 0 ? "#b3261e" : "#137333") + '">' +
         (isFin(x.chgPct) ? (x.chgPct >= 0 ? "+" : "") + x.chgPct.toFixed(2) + "%" : "—") + "</span></span>";
     });
     h += "涨停 <b>" + (m.ztCount || 0) + "</b> 家";
@@ -1300,7 +1300,7 @@ function fetchIntl() {
       h += '<div style="font-size:10.5px;line-height:1.75;margin-top:2px">';
       ck.items.forEach(function (it) {
         var ic = it.level === "pass" ? "✓" : (it.level === "info" ? "!" : "✗");
-        var cc = it.level === "pass" ? "#137333" : (it.level === "info" ? "#8a6d00" : "#d93025");
+        var cc = it.level === "pass" ? "#137333" : (it.level === "info" ? "#8a6d00" : "#b3261e");
         h += '<div style="color:#444"><b style="color:' + cc + '">' + ic + " " + esc2(it.name) + '</b> <span style="color:#666">' + esc2(it.detail) + "</span></div>";
       });
       h += "</div></div>";

@@ -100,7 +100,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <div style="font-size:10px;color:#6b7078;margin-top:6px;line-height:1.6">
         级别链（缠论原文，唯一口径）：<b>1分钟 → 5分钟 → 30分钟 → 日线 → 周线 → 月线 → 季线 → 年线</b>；60/15 分钟不在这条链上，选了就按相邻两级夹位配套。
       </div>
-      <div id="autoTripleNote" style="font-size:10px;color:#8b9199;margin-top:4px;line-height:1.6">
+      <div id="autoTripleNote" style="font-size:10px;color:#6b7078;margin-top:4px;line-height:1.6">
         开启后按「大一级定方向 + 本级交易 + 小一级定精确买卖点」自动补拉数据；关闭则只算当前周期。三层需要 Pro 授权，未授权自动降为两级。
       </div>
     </div>
@@ -108,7 +108,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
     <button class="mini-btn ghost" id="toHoldBtn" style="margin-top:6px">计入持仓（用当前标的登记买入）</button>
     <div class="d" id="onlineHint" style="font-size:10px;color:#6b7078;margin-top:5px"></div>
     <div id="srcTag" style="font-size:11px;color:#0a7d3b;margin-top:4px;min-height:14px"></div>
-    <div style="font-size:10px;color:#8b9199;margin-top:6px;line-height:1.6">
+    <div style="font-size:10px;color:#6b7078;margin-top:6px;line-height:1.6">
       备用数据源（通达信 MCP）、本地缓存、文档阅读已统一收进底部「<b>设置</b>」板块。
     </div>
   </div>
@@ -202,7 +202,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
   <div class="card">
     <h2>③ 自主进化 · 规则库</h2>
     <div id="rvRules"></div>
-    <div style="font-size:11px;color:#8b9199;margin-top:6px">规则来源 evolution/evolution_log.md；样本数来自下方信号台账，n≥5 才显示命中率。</div>
+    <div style="font-size:11px;color:#6b7078;margin-top:6px">规则来源 evolution/evolution_log.md；样本数来自下方信号台账，n≥5 才显示命中率。</div>
   </div>
 
   <div class="card">
@@ -775,7 +775,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <button class="mini-btn" id="mcpTestBtn" style="flex:1">测试连接</button>
       <button class="mini-btn ghost" id="mcpSaveBtn" style="flex:1">保存配置</button>
     </div>
-    <div id="mcpHint" style="font-size:10px;color:#8b9199;margin-top:5px;line-height:1.5"></div>
+    <div id="mcpHint" style="font-size:10px;color:#6b7078;margin-top:5px;line-height:1.5"></div>
     <div style="font-size:10px;color:#8a8a8a;margin-top:4px;line-height:1.6">
       MCP 属积分计费服务，单次约 1~2 积分，查询失败不扣分；不填 Key 完全不启用，不产生任何消耗。
     </div>
@@ -798,7 +798,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <button class="mini-btn" id="thsTestBtn" style="flex:1">自检（快照/历史/批量）</button>
       <button class="mini-btn ghost" id="thsSaveBtn" style="flex:1">保存配置</button>
     </div>
-    <div id="thsHint" style="font-size:10px;color:#8b9199;margin-top:5px;line-height:1.5"></div>
+    <div id="thsHint" style="font-size:10px;color:#6b7078;margin-top:5px;line-height:1.5"></div>
   </div>
 
   <div class="card">
@@ -1138,6 +1138,7 @@ window.__errs=[];window.addEventListener("error",function(e){try{
       <button class="more-link" data-sub="cb"><b>可转债 · 本周预上市</b><small>真实正股价 + 同评级溢价中位数 → 上市首日合理价、一手收益与 A/B/C/D 评级</small></button>
       <button class="more-link" data-sub="qc"><b>口径体检 · 40 格</b><small>逐格看清哪一格真的通过：股本 ±20%、停牌 5/10/20、北交所</small></button>
 <button class="more-link" data-sub="guide" data-anchor="g29"><b>㉙ 精度清单怎么读</b><small>诊断卡里那串 c1–c10：各查什么、红了怎么用、灰不是绿</small></button>
+      <button class="more-link" data-sub="guide" data-anchor="g30"><b>㉚ 胜率怎么看</b><small>笔极值点 vs 确认后入场：真实 30 只 283 条信号，高胜率缩水 2–4 倍</small></button>
       <button class="more-link" data-sub="settings"><b>设置与关于</b><small>授权、数据源、原文阈值、版本与更新日志</small></button>
     </div>
   </div>

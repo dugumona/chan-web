@@ -282,7 +282,7 @@ var EVO = (function(){
       return '<div style="color:#6b7078">'+(c.url?'待复核：点「复核这次分析」调用中转服务。':'未配置中转地址；点「复核这次分析」会复制审计包和指令，可粘贴给任意大模型。')+'</div>';
     }
     if (r.verdict==="error") return '<div style="color:#c62828">'+e(r.summary)+'</div>';
-    var col=r.verdict==="pass"?"#137333":(r.verdict==="fail"?"#c62828":"#b26a00");
+    var col=r.verdict==="pass"?"#137333":(r.verdict==="fail"?"#c62828":"#8a5200");
     var label=r.verdict==="pass"?"通过":(r.verdict==="fail"?"不通过":(r.verdict==="unparsed"?"未解析":"存疑"));
     var h='<div style="color:'+col+';font-weight:600;margin-top:4px">模型复核 · '+label+
       ' ｜ 置信 '+(r.confidence*100).toFixed(0)+'%'+(r.model?' ｜ '+e(r.model):'')+'</div>';
@@ -290,7 +290,7 @@ var EVO = (function(){
     if (r.findings && r.findings.length){
       h+='<div style="margin-top:4px">';
       r.findings.slice(0,5).forEach(function(x){
-        var sc=x.severity==="high"?"#c62828":(x.severity==="medium"?"#b26a00":"#6b7078");
+        var sc=x.severity==="high"?"#c62828":(x.severity==="medium"?"#8a5200":"#6b7078");
         h+='<div style="font-size:11px;line-height:1.55;border-top:1px dashed #eee;padding-top:3px">'+
           '<b style="color:'+sc+'">['+e(x.severity)+'] '+e(x.rule_id)+'</b> '+e(x.evidence)+
           (x.suggestion?' <span style="color:#666">→ '+e(x.suggestion)+'</span>':'')+'</div>';
@@ -303,7 +303,7 @@ var EVO = (function(){
 
   function analysisCard(rep,d,kl,meta){
     var rec=ingest(rep,d,kl,meta);
-    var lv=rec.local_verdict, col=lv==="pass"?"#137333":(lv==="fail"?"#c62828":"#b26a00");
+    var lv=rec.local_verdict, col=lv==="pass"?"#137333":(lv==="fail"?"#c62828":"#8a5200");
     var label=lv==="pass"?"本地检查通过":(lv==="fail"?"本地检查发现高优先级问题":"本地检查存疑");
     var highs=rec.findings.filter(function(x){return x.severity==="high";});
     var h='<div class="card" id="evoCard-'+rec.id+'" style="border-left:3px solid #8e0000">'+
@@ -315,7 +315,7 @@ var EVO = (function(){
     if (rec.findings.length){
       h+='<div style="font-size:11px;margin-top:4px">';
       rec.findings.slice(0,4).forEach(function(x){
-        var sc=x.severity==="high"?"#c62828":(x.severity==="medium"?"#b26a00":"#6b7078");
+        var sc=x.severity==="high"?"#c62828":(x.severity==="medium"?"#8a5200":"#6b7078");
         h+='<div style="line-height:1.5"><b style="color:'+sc+'">['+e(x.severity)+'] '+e(x.rule_id)+'</b> '+e(x.evidence)+'</div>';
       });
       h+='</div>';
@@ -469,11 +469,11 @@ var EVO = (function(){
       if (!a.length) lst.innerHTML='<span style="color:#999">暂无审计。先回「分析」跑一次，审计包会自动入库。</span>';
       else lst.innerHTML=a.map(function(r){
         var v=r.review&&r.review.verdict&&r.review.verdict!=="error"?r.review.verdict:r.local_verdict;
-        var col=v==="pass"?"#137333":(v==="fail"?"#c62828":"#b26a00");
+        var col=v==="pass"?"#137333":(v==="fail"?"#c62828":"#8a5200");
         var out=r.outcome?(r.outcome.status==="win"?" · 胜":" · 负"):"";
         return '<div style="border-top:1px dashed #eee;padding:3px 0;font-size:11px">'+
           '<b>'+e(r.name||r.code)+'</b> '+e(r.level)+' · '+e(r.rule_version||"r0")+' · <span style="color:'+col+'">'+e(v)+'</span>'+out+
-          ' <span style="color:#aaa">'+e(String(r.ts).slice(0,16).replace("T"," "))+'</span></div>';
+          ' <span style="color:#6b7078">'+e(String(r.ts).slice(0,16).replace("T"," "))+'</span></div>';
       }).join("");
     }
     var f=document.getElementById("evoUrl"); if (f && !f.getAttribute("data-focus")) f.value=cfg().url;
@@ -548,7 +548,7 @@ var EVO = (function(){
     if (!p) return "";
     var h='<div style="border:1px solid #eee;border-radius:10px;padding:8px;margin-top:8px;font-size:11px;line-height:1.65">';
     if (p.status==="collect"){
-      h+='<b style="color:#b26a00">先积累样本，不调参</b><br>'+e(p.diagnosis||"")+
+      h+='<b style="color:#8a5200">先积累样本，不调参</b><br>'+e(p.diagnosis||"")+
         '<br><span style="color:#666">已验证 '+ (p.sample_n||0) +'/20；规则保持不变。</span>';
     } else if (p.status==="error"){
       h+='<b style="color:#c62828">生成失败</b><br>'+e(p.diagnosis||"");
@@ -564,7 +564,7 @@ var EVO = (function(){
            '<span class="sbtn" onclick="EVO.clearProposal()">放弃</span></div>';
       }
       if (p.rejected && p.rejected.length){
-        h+='<div style="color:#b26a00;margin-top:4px">拦截：'+p.rejected.map(function(x){return e(x.key)+"（"+e(x.why)+"）";}).join("；")+'</div>';
+        h+='<div style="color:#8a5200;margin-top:4px">拦截：'+p.rejected.map(function(x){return e(x.key)+"（"+e(x.why)+"）";}).join("；")+'</div>';
       }
     }
     h+='</div>';
@@ -699,10 +699,10 @@ var EVO = (function(){
     var url=((document.getElementById("evoUrl")||{}).value||"").trim();
     var model=((document.getElementById("evoModel")||{}).value||"").trim();
     var token=((document.getElementById("evoToken")||{}).value||"").trim();
-    if (!url){ testOut("先填中转地址（方舟：https://ark.cn-beijing.volces.com/api/v3/chat/completions）。","#b26a00"); return; }
-    if (!/^https:\/\//i.test(url)){ testOut("地址必须是 https://（Android 默认禁止明文 http）。","#b26a00"); return; }
-    if (!model){ testOut("先选或填模型名。","#b26a00"); return; }
-    if (!token){ testOut("先填 API Key / 令牌，否则一定 401。","#b26a00"); return; }
+    if (!url){ testOut("先填中转地址（方舟：https://ark.cn-beijing.volces.com/api/v3/chat/completions）。","#8a5200"); return; }
+    if (!/^https:\/\//i.test(url)){ testOut("地址必须是 https://（Android 默认禁止明文 http）。","#8a5200"); return; }
+    if (!model){ testOut("先选或填模型名。","#8a5200"); return; }
+    if (!token){ testOut("先填 API Key / 令牌，否则一定 401。","#8a5200"); return; }
     var btn=document.getElementById("evoTestBtn"); if (btn) btn.disabled=true;
     testOut("正在连 "+model+" …（8 token 探活，会产生极少量费用）","#1a56a0");
     var t0=Date.now(), ctl=(typeof AbortController!=="undefined")?new AbortController():null, timer=null;

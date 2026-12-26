@@ -215,7 +215,7 @@
       ".cj-ct b{font-size:13px;color:#2b3038}",
       ".cj-ct span{font-size:10px;color:#8a9099;text-align:right}",
       ".cj-cv{width:100%;display:block;border-radius:10px;background:#fff;border:1px solid #efe9e1}",
-      ".cj-lg{display:flex;flex-wrap:wrap;gap:8px;font-size:9.5px;color:#8b9199;margin-top:6px}",
+      ".cj-lg{display:flex;flex-wrap:wrap;gap:8px;font-size:9.5px;color:#6b7078;margin-top:6px}",
       ".cj-lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}",
       ".cj-say{font-size:10.5px;color:#5b6270;line-height:1.7;margin-top:6px}",
       ".cj-retry{margin-top:8px}",
@@ -678,14 +678,14 @@
             if (pj == null || pj >= m) return;
             var fx2 = xm(pj), isTop = f.type === "top";
             var py = isTop ? y2(f.high) - 6 : y2(f.low) + 6;
-            g.fillStyle = isTop ? "#b26a00" : "#1a4b8c";
+            g.fillStyle = isTop ? "#8a5200" : "#1a4b8c";
             g.beginPath();
             if (isTop) { g.moveTo(fx2, py + 5); g.lineTo(fx2 - 3.2, py - 1.6); g.lineTo(fx2 + 3.2, py - 1.6); }
             else { g.moveTo(fx2, py - 5); g.lineTo(fx2 - 3.2, py + 1.6); g.lineTo(fx2 + 3.2, py + 1.6); }
             g.closePath(); g.fill();
           });
         }
-        if (lg) lg.innerHTML = '<span><i style="background:#c62828"></i>合并 K（红涨绿跌）</span><span><i style="background:#b26a00"></i>顶分型</span><span><i style="background:#1a4b8c"></i>底分型</span>';
+        if (lg) lg.innerHTML = '<span><i style="background:#c62828"></i>合并 K（红涨绿跌）</span><span><i style="background:#8a5200"></i>顶分型</span><span><i style="background:#1a4b8c"></i>底分型</span>';
         return;
       }
       for (var pj2 = 0; pj2 < pro.length; pj2++) {
@@ -712,7 +712,7 @@
         if (oi == null) return;
         var isTop = f.type === "top", px = x(oi);
         var py = isTop ? y(f.high) - 7 : y(f.low) + 7;
-        g.fillStyle = isTop ? "#b26a00" : "#1a4b8c";
+        g.fillStyle = isTop ? "#8a5200" : "#1a4b8c";
         g.beginPath();
         if (isTop) { g.moveTo(px, py + 5); g.lineTo(px - 3.4, py - 2); g.lineTo(px + 3.4, py - 2); }
         else { g.moveTo(px, py - 5); g.lineTo(px - 3.4, py + 2); g.lineTo(px + 3.4, py + 2); }
@@ -779,7 +779,7 @@
     if (lg) {
       var it = [];
       if (L.merged) it.push(["#c62828", "合并K"]);
-      if (L.fx) it.push(["#1a4b8c", "底分型"], ["#b26a00", "顶分型"]);
+      if (L.fx) it.push(["#1a4b8c", "底分型"], ["#8a5200", "顶分型"]);
       if (L.bi) it.push(["#33373d", "笔"]);
       if (L.seg) it.push(["#1a4b8c", "线段"]);
       if (L.piv) it.push(["#b8554b", "中枢"]);

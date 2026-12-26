@@ -9445,7 +9445,7 @@ function layerConsistencyBanner(d) {
   }
   if (!rows) return "";
   return '<div class="card" style="border-left:4px solid #ef6c00;background:#fff8f0">' +
-    '<h2 style="color:#e65100;margin:0 0 4px;font-size:14px">结构 / 背驰 / 买卖点 三层对账提示（' +
+    '<h2 style="color:#b34700;margin:0 0 4px;font-size:14px">结构 / 背驰 / 买卖点 三层对账提示（' +
     lc.issues.length + "）</h2>" +
     '<div style="color:#8d4e00;font-size:11px;line-height:1.6">' + rows + "</div></div>";
 }
@@ -11921,6 +11921,118 @@ function penBspScanOf(pens) {
   return out;
 }
 
+/* v1.60.644 可执行回测（回测口径修正，真实数据驱动）
+   背景：任何「胜率/期望」如果用笔的极值日收盘当入场价，等于在局部最高/最低点成交，
+   不可执行，收益必然虚高。30 只真实标的 283 条信号的实测（tools/_v644_bt2.js）：
+     顶背驰 lag0 持有 5 日净超额 +5.20% → 延后 3 根 +1.27% → 延后 10 根 +1.91%
+     底背驰 lag0 +3.86% → 延后 3 根 +1.68% → 延后 10 根 -0.67%
+     三买  lag0 +4.13% → 延后 5 根 -1.87%
+   所以本函数只认 T+3 入场（顶/底分型确认所需的最少 K 线），扣 A 股双边 0.10%，
+   并把 lag0（极值点口径）并列输出供对照——lag0 只能看，不能当收益展示。
+   输出挂在 analyze().exec_bt，页面与断言可直接复算。 */
+function execBacktestOf(klines, pens, divPenCands, rawPts) {
+  const empty = { available: false, reason: "no_data", lag: 3, cost_pct: 0.1, holds: [5, 10, 20],
+    rule: "T+3 入场（分型确认后第一个可成交收盘）+ 扣双边 0.10%；lag0 极值点口径仅作对照",
+    groups: [], dirs: [], note: "" };
+  if (!klines || klines.length < 80) return Object.assign({}, empty, { reason: "bars<80" });
+  if (!Array.isArray(divPenCands)) divPenCands = [];
+  if (!Array.isArray(rawPts)) rawPts = (rawPts && rawPts.points) || [];
+  const closes = klines.map(function (b) { return +b.close; });
+  const idxOf = {};
+  for (let i = 0; i < klines.length; i++) {
+    const dt = String(klines[i].date || "").slice(0, 10);
+    if (dt && idxOf[dt] === undefined) idxOf[dt] = i;
+  }
+  const COST = 0.001, LAG = 3, HOLDS = [5, 10, 20];
+  const ret = function (i, n) {
+    if (i < 0 || i + n >= closes.length) return null;
+    if (!isFinite(closes[i]) || !isFinite(closes[i + n]) || closes[i] <= 0) return null;
+    return closes[i + n] / closes[i] - 1;
+  };
+  const sigs = [];
+  (divPenCands || []).forEach(function (c) {
+    const p = (pens || [])[c.c_pen];
+    if (!p) return;
+    const i0 = idxOf[String(p.end_date || "").slice(0, 10)];
+    if (i0 === undefined) return;
+    /* divCand.dir 是「笔的方向」up/down，交易方向必须反过来：顶背驰→空、底背驰→多 */
+    sigs.push({ kind: c.dir === "up" ? "顶背驰" : c.dir === "down" ? "底背驰" : "笔背驰",
+      dir: c.dir === "up" ? "空" : "多", i0: i0 });
+  });
+  (rawPts || []).forEach(function (p) {
+    if (p.is_current) return;                 /* 未完成的点不进回测，不拿进行中的信号凑样本 */
+    const i0 = idxOf[String(p.date || "").slice(0, 10)];
+    if (i0 === undefined) return;
+    sigs.push({ kind: String(p.type || "买卖点"), dir: p.dir === "空" ? "空" : "多", i0: i0 });
+  });
+  if (!sigs.length) return Object.assign({}, empty, { reason: "no_signal", note: "本票无已完成的历史信号，回测不出结论（n=0 不等于信号不准）" });
+
+  const base = {};
+  HOLDS.forEach(function (H) {
+    let s = 0, c = 0;
+    for (let i = 0; i + H < closes.length; i++) { const v = ret(i, H); if (v !== null) { s += v; c += 1; } }
+    base["h" + H] = c ? s / c : null;
+  });
+  const aggOf = function (arr) {
+    const o = {};
+    HOLDS.forEach(function (H) {
+      [0, LAG].forEach(function (L) {
+        const vs = [];
+        arr.forEach(function (s) {
+          const v = ret(s.i0 + L, H);
+          if (v === null) return;
+          vs.push(s.dir === "空" ? -v : v);       /* 空方向：跌了才算对 */
+        });
+        if (!vs.length) return;
+        const mean = vs.reduce(function (a, b) { return a + b; }, 0) / vs.length;
+        const hit = vs.filter(function (v) { return v > 0; }).length / vs.length;
+        const bm = base["h" + H];
+        const bAdj = bm === null ? null : (arr[0].dir === "空" ? -bm : bm);
+        o["lag" + L + "_h" + H] = {
+          n: vs.length, hit_pct: round4(hit * 100), gross_pct: round4(mean * 100),
+          net_pct: round4((mean - COST) * 100),
+          base_pct: bAdj === null ? null : round4(bAdj * 100),
+          exc_pct: bAdj === null ? null : round4((mean - COST - bAdj) * 100)
+        };
+      });
+    });
+    return o;
+  };
+
+  /* 分组：同 kind + 同方向；n<5 标记 sample_short，不参与 dirs 汇总的判决 */
+  const byKey = {};
+  sigs.forEach(function (s) { const k = s.kind + "|" + s.dir; (byKey[k] = byKey[k] || []).push(s); });
+  const groups = [];
+  Object.keys(byKey).forEach(function (k) {
+    const arr = byKey[k];
+    groups.push(Object.assign({ key: k, kind: arr[0].kind, dir: arr[0].dir, n: arr.length,
+      sample_short: arr.length < 5 }, aggOf(arr)));
+  });
+  groups.sort(function (a, b) { return b.n - a.n; });
+
+  const dirs = [];
+  ["空", "多"].forEach(function (d) {
+    const arr = sigs.filter(function (s) { return s.dir === d; });
+    if (!arr.length) return;
+    const a = aggOf(arr);
+    const k3 = a["lag" + LAG + "_h5"], k0 = a["lag0_h5"];
+    dirs.push({ dir: d, n: arr.length, lag3_h5: k3 || null, lag0_h5: k0 || null,
+      verdict: !k3 ? "样本不足" :
+        (arr.length < 10 ? "样本不足 10 条，仅披露不下判决" :
+          (k3.exc_pct > 0 ? "T+3 可执行口径净超额为正（" + k3.exc_pct + "%），信号可用"
+                          : "T+3 可执行口径净超额为负（" + k3.exc_pct + "%），只作观察，不按满仓执行")) });
+  });
+  const shorten = dirs.filter(function (x) { return x.n >= 10 && x.lag0_h5 && x.lag3_h5; })
+    .map(function (x) { return x.dir + "方向 " + x.lag0_h5.net_pct + "% → " + x.lag3_h5.net_pct + "%"; });
+  return Object.assign({}, empty, {
+    available: true, reason: null, bars: klines.length, signals_n: sigs.length,
+    base: base, groups: groups, dirs: dirs,
+    note: "历史回测：同标的自身历史信号，T+3 入场、扣双边 0.10%、与「任意日期入场」基准比。"
+      + "只说明这套信号在这只票上过去值多少，不是收益预测。" +
+      (shorten.length ? "极值点→可执行缩水：" + shorten.join("；") : "")
+  });
+}
+
 /* v1.60.392：没有次级别数据时的「严格中枢」降级口径。
    原文第 17/20 课要求本级别中枢由「连续三个次级别走势类型重叠」构成；30 分钟级别的次级别
    是 5 分钟走势类型。5 分钟数据拿不到时，旧版直接判「不可用」，页面只剩一个按钮。
@@ -13925,6 +14037,8 @@ try {
     locate_dual: dualLocateOf(klines, pivotsSeg, pens, cands, cfg),
     /* v1.60.388 原文单位复核：笔中枢口径的三买/三卖扫描（日期锚回抽极值日），与主口径并列 */
     pen_bsp_scan: penBspScanOf(pens),
+    /* v1.60.644 可执行回测：T+3 入场 + 扣双边 0.10%，与 lag0 极值点口径并列 */
+    exec_bt: execBacktestOf(klines, pens, divPenCands, (rawPts && rawPts.points) || []),
     /* v1.60.61：count 在中枢里一直有两义——笔中枢是「笔数」、段中枢是「段数」，同名字段、两种单位。
        报表类消费方拿 box.count 拼「N 段」时，若 box 是笔中枢就会写成「12 段」（实际 12 笔）。
        这里保留 count 兼容旧消费方，同时落明确单位：笔中枢 pen_count、段中枢 seg_count。 */
@@ -14015,13 +14129,22 @@ try {
   divergence_pen: findDivergence(pens, pivots, macd.hist, macdRatio, macd.dif, macd.dea, closes, slowRatio, divPenCands),
   /* v1.60.271：笔口径背驰候选必须自报级别。段中枢不足 2 座而退回笔中枢配对时，
      这批「趋势背驰」是次级别口径，页面与下游不得当本级别趋势背驰使用。 */
-  divergence_pen_candidates: (div && div.div_fallback) ? divPenCands.map(function (d) {
-    return Object.assign({}, d, {
+  /* v1.60.644：dir 是「笔的方向」up/down，与 buy_sell_candidates.dir（多/空）同名不同义。
+     下游（卡片/复盘/战法复算）只要有一次把它当交易方向用就会把多空做反，
+     这里补 trade_dir / dir_kind 把两套语义显式分开；up=顶背驰→空，down=底背驰→多。 */
+  divergence_pen_candidates: (divPenCands || []).map(function (d) {
+    const withDir = Object.assign({}, d, {
+      dir_kind: "pen_dir",
+      trade_dir: d.dir === "up" ? "空" : (d.dir === "down" ? "多" : ""),
+      trade_dir_note: "顶背驰(up)预告下跌→空；底背驰(down)预告上涨→多"
+    });
+    if (!(div && div.div_fallback)) return withDir;
+    return Object.assign(withDir, {
       level_downgraded: true,
       scope_level: "次级别（笔中枢回退）",
       scope_qualified: "次级别" + String(d.scope || "")
     });
-  }) : divPenCands,
+  }),
     divergence_reason: divReason,
     /* v1.60.77 可审计性补口：背驰/买卖点实际拿哪一套中枢做基准，必须自己报出来。
        坑：pivots 字段是全量中枢（bjlg_day 12 座，含升级与嵌套），而背驰用的是本级别主口径

@@ -571,7 +571,7 @@ function answerPractice(ans){
   try { d2 = analyze(reveal, analysisOpts(p.sym, p.tf)); } catch (e) { d2 = null; }
   if (d2) { try { renderChart($("labPracticeChart"), d2, reveal); } catch (e) {} }
   var label = actual === "up" ? "先碰/先破上沿" : (actual === "down" ? "先碰/先破下沿" : (actual === "none" ? "都没碰" : "同根双碰"));
-  $("labPracticeBody").innerHTML = '<div class="lab-q">答案：<b style="color:' + (correct ? "#137333" : "#b26a00") + '">' + label + '</b>　' +
+  $("labPracticeBody").innerHTML = '<div class="lab-q">答案：<b style="color:' + (correct ? "#137333" : "#8a5200") + '">' + label + '</b>　' +
     (actual === "both" ? "不计分" : (correct ? "答对" : "答错")) + '</div>' +
     '<div style="font-size:10.5px;color:#666;margin:4px 0">' + esc(note) + '　已揭晓 ' + start + ' → ' + end + ' 根。</div>' +
     '<button class="mini-btn accent" id="labNextPractice">下一题</button>' +
