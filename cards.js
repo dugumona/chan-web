@@ -3745,17 +3745,23 @@ function execBtBriefHtml(d){
   /* v1.60.645：先报「有效信号」（可比背驰），再报被剔除的噪声条数。
      全体平均会把有效样本和噪声混在一起（真实 40 只 206 条：可比命中 69.8%、不可比 46.9%）。 */
   var q = e.quality || null;
-  if (q && q.effective && q.effective.lag3_h5) {
-    var ef = q.effective.lag3_h5, nz = q.noise && q.noise.lag3_h5;
+  /* v1.60.646：主口径改成 T+0（确认那根收盘进），把「拖三天进」作对照一起报。
+     真实 40 只 157 条：lag0 净 3.83%/命中 89.2% → lag3 1.82%/71.3%，差的是入场时点不是信号。 */
+  if (q && q.effective && (q.effective.lag0_h5 || q.effective.lag3_h5)) {
+    var ef = q.effective.lag0_h5 || q.effective.lag3_h5, nz = q.noise && q.noise.lag3_h5;
+    var efLag = q.effective.lag0_h5 ? 0 : 3;
+    var e3 = q.effective.lag3_h5;
     var col2 = ef.exc_pct > 0 ? '#2e7d32' : '#8a5200';
     var t2 = (q.effective_n >= 10)
       ? '有效信号 ' + q.effective_n + ' 次 → 5 日净 <b style="color:' + col2 + '">' + Number(ef.net_pct).toFixed(2) + '%</b>' +
         '（超额 ' + (ef.exc_pct > 0 ? '+' : '') + Number(ef.exc_pct).toFixed(2) + '%、命中 ' + Number(ef.hit_pct).toFixed(1) + '%）'
       : '有效信号仅 ' + q.effective_n + ' 次（<10，不判）';
-    var t3 = nz ? '　已剔噪 ' + q.noise_n + ' 次（不可比，命中 ' + Number(nz.hit_pct).toFixed(1) + '%）' : '';
-    return '<div class="op-line ccx-keep" id="execBtBrief" style="font-size:9.5px;color:#3c4043">信号自证（T+3 入场 · 扣费 0.10%）：' + t2 + t3 + '</div>';
+    var t3 = (efLag === 0 && e3 && e3.net_pct != null)
+      ? '　拖三天进 → ' + Number(e3.net_pct).toFixed(2) + '%（命中 ' + Number(e3.hit_pct).toFixed(1) + '%）' : '';
+    var t4 = nz ? '　已剔噪 ' + q.noise_n + ' 次（不可比，命中 ' + Number(nz.hit_pct).toFixed(1) + '%）' : '';
+    return '<div class="op-line ccx-keep" id="execBtBrief" style="font-size:9.5px;color:#3c4043">信号自证（' + (efLag === 0 ? 'T+0 确认那根收盘进' : 'T+3 入场') + ' · 扣费 0.10%）：' + t2 + t3 + t4 + '</div>';
   }
-  var ds = (e.dirs || []).filter(function(x){ return x.lag3_h5; });
+  var ds = (e.dirs || []).filter(function(x){ return x.main_h5 || x.lag0_h5 || x.lag3_h5; });
   if (!ds.length) return '';
   var big = ds.filter(function(x){ return x.n >= 10; });
   if (!big.length) {
@@ -3764,14 +3770,14 @@ function execBtBriefHtml(d){
       '），只披露不下判决。</div>';
   }
   var line = big.map(function(x){
-    var c = x.lag3_h5;
+    var c = x.main_h5 || x.lag0_h5 || x.lag3_h5;
     var col = c.exc_pct > 0 ? '#2e7d32' : '#8a5200';
     return x.dir + ' ' + x.n + ' 次 → 5 日净 <b style="color:' + col + '">' + Number(c.net_pct).toFixed(2) + '%</b>' +
       '（比随意入场 ' + (c.exc_pct > 0 ? '+' : '') + Number(c.exc_pct).toFixed(2) + '%）';
   }).join(' ｜ ');
   var small = ds.filter(function(x){ return x.n < 10; });
   var tail = small.length ? '　另：' + small.map(function(x){ return x.dir + ' ' + x.n + ' 次'; }).join(' / ') + '（<10，不判）' : '';
-  return '<div class="op-line ccx-keep" id="execBtBrief" style="font-size:9.5px;color:#3c4043">信号自证（T+3 入场 · 扣费 0.10%）：' + line + tail + '</div>';
+  return '<div class="op-line ccx-keep" id="execBtBrief" style="font-size:9.5px;color:#3c4043">信号自证（T+0 确认那根收盘进 · 扣费 0.10%）：' + line + tail + '</div>';
 }
 
 function execBtDetailHtml(d){
@@ -3789,8 +3795,8 @@ function execBtDetailHtml(d){
       var a = g['lag0_h5'] || {}, b = g['lag3_h5'] || {};
       var f1 = function(v){ return v == null ? '—' : Number(v).toFixed(1); };
       var f2 = function(v){ return v == null ? '—' : Number(v).toFixed(2); };
-      return esc(g.kind) + '(n' + g.n + ') 极值点 ' + f2(a.net_pct) + '%' +
-        ' → 可执行 ' + f2(b.net_pct) + '%' +
+      return esc(g.kind) + '(n' + g.n + ') 当天进 ' + f2(a.net_pct) + '%' +
+        ' → 拖三天进 ' + f2(b.net_pct) + '%' +
         (b.exc_pct == null ? '' : '（超额 ' + (b.exc_pct > 0 ? '+' : '') + f2(b.exc_pct) + '%）') +
         ' 命中 ' + f1(b.hit_pct) + '%';
     }).join(' ｜ ') + '</div>';
@@ -3810,6 +3816,21 @@ function execBtDetailHtml(d){
     h += '<div class="op-line" style="font-size:9px;color:' + (q.effective_n >= 10 ? '#2e7d32' : '#6b7078') +
       ';line-height:1.6">' + esc(q.effective_verdict || '') + '；' + esc(q.noise_note || '') + '</div>';
     if (q.basis) h += '<div class="op-line" style="font-size:9px;color:#6b7078">依据：' + esc(q.basis) + '</div>';
+  }
+  /* v1.60.646 入场时机：同一批有效信号只改「第几根 K 进」，收益衰减一目了然 */
+  var en = q && q.entry;
+  if (en && (en.curve || []).length) {
+    var f2c = function(v){ return v == null ? '—' : Number(v).toFixed(2); };
+    var f1c = function(v){ return v == null ? '—' : Number(v).toFixed(1); };
+    h += '<div class="op-line" style="font-size:9px;color:#3c4043;line-height:1.65;margin-top:3px">' +
+      '<b>入场时机</b>（' + esc(en.rule || '') + '）：' +
+      en.curve.map(function(c){
+        var cc = c.lag === 0 ? '#2e7d32' : (c.exc_pct > 0 ? '#3c4043' : '#8a5200');
+        return 'T+' + c.lag + ' <b style="color:' + cc + '">' + f2c(c.net_pct) + '%</b>/命中' + f1c(c.hit_pct) + '%';
+      }).join(' ｜ ') + '</div>';
+    h += '<div class="op-line" style="font-size:9px;color:' + ((en.decay && en.decay.net > 0.3) ? '#b00000' : '#6b7078') +
+      ';line-height:1.6">' + esc(en.verdict || '') + '</div>';
+    if (en.basis) h += '<div class="op-line" style="font-size:9px;color:#6b7078">依据：' + esc(en.basis) + '</div>';
   }
   if (e.note) h += '<div class="op-line" style="font-size:9px;color:#6b7078">' + esc(e.note) + '</div>';
   return h;

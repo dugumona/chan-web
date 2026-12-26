@@ -1976,6 +1976,71 @@ window.__GUIDE_HTML = `
     <div class="toc-return">
       <a href="#g31toc">↑ 回本节目录</a>
       <a href="#g30">㉚ 胜率怎么看</a>
+      <a href="#g32">㉜ 进场时点</a>
+      <button data-back="more">← 返回更多</button>
+    </div>
+
+    <h2 id="g32">㉜ 同一条信号，晚进三天少赚多少</h2>
+    <div class="flow-toc" id="g32toc" aria-label="入场时机固定目录">
+      <a href="#g32s0">0 信号筛完还剩一个问题</a>
+      <a href="#g32s1">1 真实数据：七档入场曲线</a>
+      <a href="#g32s2">2 四道检验：这不是被少数样本抬起来的</a>
+      <a href="#g32s3">3 卡面那块「入场时机」怎么读</a>
+      <a href="#g32s4">4 等回踩到底该不该做</a>
+      <a href="#g32s5">5 想自己复算</a>
+    </div>
+
+    <div class="rule" id="g32s0"><b>第 0 步 · 信号筛完还剩一个问题</b><br>
+      ㉛ 把噪声信号剔出去了，有效集命中到了 72%。但 72% 是「确认后第 3 根 K 才进」算出来的——
+      为什么是第 3 根？因为 ㉚ 当年怕「确认那一刻已经追不上」，故意等了三天避追高。<b>没人验过「等三天」到底值不值。</b><br>
+      这一节就把这件事翻过来验：<b>同一批信号、同一个卖点，只改「第几根 K 进」</b>，看差多少。</div>
+
+    <div class="rule" id="g32s1"><b>第 1 步 · 真实数据：七档入场曲线</b><br>
+      40 只沪/深/创/科/指数/ETF，真实前复权日线，157 条<b>有效信号</b>（已过 ㉛ 闸门），持有 5 日、扣双边 0.10%、与「同票任意日期入场」比：
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+        <tr><th style="text-align:left;padding:3px 5px;background:#faf8f5">入场</th><th style="padding:3px 5px;background:#faf8f5">n</th><th style="padding:3px 5px;background:#faf8f5">5 日净</th><th style="padding:3px 5px;background:#faf8f5">超额</th><th style="padding:3px 5px;background:#faf8f5">命中</th></tr>
+        <tr><td style="padding:3px 5px"><b>T+0 确认那根收盘</b></td><td style="padding:3px 5px">157</td><td style="padding:3px 5px"><b>+3.83%</b></td><td style="padding:3px 5px"><b>+3.88%</b></td><td style="padding:3px 5px"><b>89.2%</b></td></tr>
+        <tr><td style="padding:3px 5px">T+1</td><td style="padding:3px 5px">157</td><td style="padding:3px 5px">+2.74%</td><td style="padding:3px 5px">+2.78%</td><td style="padding:3px 5px">76.4%</td></tr>
+        <tr><td style="padding:3px 5px">T+2</td><td style="padding:3px 5px">157</td><td style="padding:3px 5px">+2.23%</td><td style="padding:3px 5px">+2.28%</td><td style="padding:3px 5px">73.9%</td></tr>
+        <tr><td style="padding:3px 5px">T+3（旧口径）</td><td style="padding:3px 5px">157</td><td style="padding:3px 5px">+1.82%</td><td style="padding:3px 5px">+1.86%</td><td style="padding:3px 5px">71.3%</td></tr>
+        <tr><td style="padding:3px 5px">T+4</td><td style="padding:3px 5px">153</td><td style="padding:3px 5px">+1.55%</td><td style="padding:3px 5px">+1.61%</td><td style="padding:3px 5px">61.4%</td></tr>
+        <tr><td style="padding:3px 5px">T+5</td><td style="padding:3px 5px">151</td><td style="padding:3px 5px">+1.14%</td><td style="padding:3px 5px">+1.19%</td><td style="padding:3px 5px">61.6%</td></tr>
+        <tr><td style="padding:3px 5px">T+6</td><td style="padding:3px 5px">151</td><td style="padding:3px 5px">+0.90%</td><td style="padding:3px 5px">+0.95%</td><td style="padding:3px 5px">57.6%</td></tr>
+      </table>
+      单调往下掉，一天掉 0.5–1.1 个点，命中一天掉 4–13 个点。<b>「等三天避追高」这个直觉是错的</b>——它同时削掉了一半收益和 18 个点的命中。<br>
+      另一个数：<b>次日开盘进</b>净 +3.83%、命中 86.0%，与 T+0 收盘进几乎一样（开盘与收盘价差被 5 日持有摊平）。所以只要在<b>确认后的第一次交易</b>进场就行，不必死等某个价。</div>
+
+    <div class="rule" id="g32s2"><b>第 2 步 · 四道检验：这不是被少数样本抬起来的</b><br>
+      一个「早进更好」的结论最容易被三种东西骗：极端值、少数票、滑点。逐条验（<b>node tools/_v646_robust.js</b>）：<br>
+      <b>① 中位数与截尾</b>：均值 +3.83%，中位数 <b>+3.32%</b>，去掉头尾 1% 后 +3.79%——不是靠几笔暴赚。<br>
+      <b>② 按票等权</b>：先每票平均再平均，T+0 <b>+4.03%</b> vs T+3 +1.82%，与按信号加权同向。<br>
+      <b>③ 逐票胜负</b>：40 只里 T+0 胜 <b>33</b>、负 <b>5</b>、平 1，胜率 <b>84.6%</b>——是普遍现象，不是个别票。<br>
+      <b>④ 滑点</b>：加 0.2% 滑点剩 3.63%（命中 87%）、加 0.5% 剩 <b>3.33%</b>（命中 84%），仍远高于 T+3。<br>
+      前 5 条信号只贡献了全部净额的 <b>12.8%</b>，最差一条 −4.39%，没有「一笔撑全场」。<br>
+      <b>还必须交代反例</b>：24 票逐票核对里，海康威视（14 条）T+3 反而比 T+0 多 0.41 个点。所以这是<b>全局规律、不是每只票都成立的定律</b>；卡面遇到这种票会直接写「反例：本票拖三天进反而多 0.41 个点」，不藏。</div>
+
+    <div class="rule" id="g32s3"><b>第 3 步 · 卡面那块「入场时机」怎么读</b><br>
+      「信号自证」那行改成 T+0 主口径，并把旧口径当对照一起报。平安银行（000001）日线实测原文：<br>
+      <span style="color:#6b7078">信号自证（T+0 确认那根收盘进 · 扣费 0.10%）：有效信号 21 次 → 5 日净 2.05%（超额 +2.12%、命中 90.5%）　拖三天进 → 1.13%（命中 71.4%）　已剔噪 4 次（不可比，命中 100.0%）</span><br>
+      四段：<b>当天进赚多少</b>、<b>拖到三天只剩多少</b>、<b>剔掉几条噪声</b>、以及方向。<br>
+      切「详细」多出一块<b>入场时机</b>：T+0 / T+1 / T+2 / T+3 / T+5 五档「净额/命中」并列，加一句判决（「拖 3 天进少赚 X 个点、命中少 Y 个点——别等回踩，确认就走」），再加一行依据（40 只 157 条 + 四道检验的数字）。<br>
+      <b>T+0 是不是「未来函数」？</b>不是。分型/背驰都要等那根 K 走完才确认，而 A 股 14:57–15:00 有<b>收盘集合竞价</b>，可以在收盘价附近成交——赚的是「确认完立刻动手」，不是「提前知道收盘价」。实盘还要再扣滑点，㉛ 那张表里 0.5% 滑点后仍有 3.33%。</div>
+
+    <div class="rule" id="g32s4"><b>第 4 步 · 等回踩到底该不该做</b><br>
+      顺手验了一个很流行的说法：「别追，等回踩 1% 再进」。做法：信号后 5 根内若最低价触及信号收盘价的 −1%，就在触及那根收盘进；没触及就<b>放弃这次</b>。<br>
+      结果：触发的 135 条净 +3.76%、命中 85.9%——看着跟 T+0 差不多，但<b>有 22 条根本没触发</b>，这 22 次机会直接飞了。把这 22 次按「收益 0」算进去，整体期望只剩 <b>3.23%</b>，低于 T+0 的 3.83%。<br>
+      结论：<b>回踩不是提高收益的手段，是「现价已经高于买区」时控制成本的纪律</b>。信号刚确认、价格还在买区内时等回踩，等于用「八成仓位」换「一点点更低的成本」，不划算。这就是卡面在买区内直接写「可分分批进」、只在价格高于买区时才写「等回抽」的原因。</div>
+
+    <div class="rule" id="g32s5"><b>第 5 步 · 想自己复算</b><br>
+      <b>node tools/_v646_entry.js</b>：40 只真实日线，一次跑完四组实验——七档延迟入场、次日开盘进、回踩 1% 才进、按信号当根涨幅分四档，控制台直接打表；<br>
+      <b>node tools/_v646_robust.js</b>：中位数 / 截尾均值 / 按票等权 / 滑点 0.2% 与 0.5% / 逐票胜负 / 前 5 条贡献占比，专门用来推翻上一步的结论；<br>
+      <b>node tools/_v646_engine.js</b>：24 只逐票断言（Q11–Q21：主口径必须是 T+0、曲线 lag 递增、decay 与曲线自洽、反例必须披露、卡面必须同时出现「T+0」与「拖三天进」），末行「通过 24 / 失败 0」。<br>
+      三个脚本都不用手填价格，换股票池改顶部数组即可。</div>
+
+    <div class="toc-return">
+      <a href="#g32toc">↑ 回本节目录</a>
+      <a href="#g31">㉛ 哪些信号算数</a>
+      <a href="#g30">㉚ 胜率怎么看</a>
       <button data-back="more">← 返回更多</button>
     </div>
   </div>

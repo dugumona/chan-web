@@ -11931,8 +11931,8 @@ function penBspScanOf(pens) {
    并把 lag0（极值点口径）并列输出供对照——lag0 只能看，不能当收益展示。
    输出挂在 analyze().exec_bt，页面与断言可直接复算。 */
 function execBacktestOf(klines, pens, divPenCands, rawPts) {
-  const empty = { available: false, reason: "no_data", lag: 3, cost_pct: 0.1, holds: [5, 10, 20],
-    rule: "T+3 入场（分型确认后第一个可成交收盘）+ 扣双边 0.10%；lag0 极值点口径仅作对照",
+  const empty = { available: false, reason: "no_data", lag: 0, cmp_lag: 3, cost_pct: 0.1, holds: [5, 10, 20],
+    rule: "T+0 入场（信号确认那根 K 的收盘，即收盘集合竞价可成交价）+ 扣双边 0.10%；T+3「等三天再进」仅作对照",
     groups: [], dirs: [], quality: null, note: "" };
   if (!klines || klines.length < 80) return Object.assign({}, empty, { reason: "bars<80" });
   if (!Array.isArray(divPenCands)) divPenCands = [];
@@ -11943,7 +11943,14 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
     const dt = String(klines[i].date || "").slice(0, 10);
     if (dt && idxOf[dt] === undefined) idxOf[dt] = i;
   }
-  const COST = 0.001, LAG = 3, HOLDS = [5, 10, 20];
+  /* v1.60.646：入场时点是精度的主因，不是信号本身。
+     真实 40 只 157 条有效信号（v645 闸门放行集），同一批信号只改「哪根 K 进」：
+       lag0 净 +3.83% 命中 89.2% ｜ lag1 +2.74% / 76.4% ｜ lag2 +2.23% / 73.9%
+       lag3 +1.82% 命中 71.3% ｜ lag5 +1.14% / 61.6%
+     所以主口径改成 lag0（信号确认那根 K 的收盘，A 股收盘集合竞价可成交），
+     lag3 从「主口径」降为「等三天再进」的对照口径。 */
+  const COST = 0.001, MAIN_LAG = 0, CMP_LAG = 3, LAG = CMP_LAG, HOLDS = [5, 10, 20];
+  const ENTRY_LAGS = [0, 1, 2, 3, 5];
   const ret = function (i, n) {
     if (i < 0 || i + n >= closes.length) return null;
     if (!isFinite(closes[i]) || !isFinite(closes[i + n]) || closes[i] <= 0) return null;
@@ -11984,7 +11991,7 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
   const aggOf = function (arr) {
     const o = {};
     HOLDS.forEach(function (H) {
-      [0, LAG].forEach(function (L) {
+      ENTRY_LAGS.forEach(function (L) {
         const vs = [];
         arr.forEach(function (s) {
           const v = ret(s.i0 + L, H);
@@ -12024,14 +12031,16 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
     if (!arr.length) return;
     const a = aggOf(arr);
     const k3 = a["lag" + LAG + "_h5"], k0 = a["lag0_h5"];
-    dirs.push({ dir: d, n: arr.length, lag3_h5: k3 || null, lag0_h5: k0 || null,
-      verdict: !k3 ? "样本不足" :
+    dirs.push({ dir: d, n: arr.length, main_lag: MAIN_LAG, main_h5: k0 || null,
+      lag3_h5: k3 || null, lag0_h5: k0 || null,
+      verdict: !k0 ? "样本不足" :
         (arr.length < 10 ? "样本不足 10 条，仅披露不下判决" :
-          (k3.exc_pct > 0 ? "T+3 可执行口径净超额为正（" + k3.exc_pct + "%），信号可用"
-                          : "T+3 可执行口径净超额为负（" + k3.exc_pct + "%），只作观察，不按满仓执行")) });
+          (k0.exc_pct > 0 ? "T+0 可执行口径净超额为正（" + k0.exc_pct + "%），信号可用" +
+              (k3 ? "；若拖到 T+3 才进只剩 " + k3.exc_pct + "%" : "")
+                          : "T+0 可执行口径净超额为负（" + k0.exc_pct + "%），只作观察，不按满仓执行")) });
   });
   const shorten = dirs.filter(function (x) { return x.n >= 10 && x.lag0_h5 && x.lag3_h5; })
-    .map(function (x) { return x.dir + "方向 " + x.lag0_h5.net_pct + "% → " + x.lag3_h5.net_pct + "%"; });
+    .map(function (x) { return x.dir + "方向 " + Number(x.lag0_h5.net_pct).toFixed(2) + "% → " + Number(x.lag3_h5.net_pct).toFixed(2) + "%"; });
 
   /* v1.60.645 质量分层：把「可比 / 不可比」与「强/中/弱」分开算，因为全体平均会把
      一半有效样本和一半噪声混在一起（真实 40 只 206 条：可比命中 69.8% vs 不可比 46.9%）。
@@ -12058,7 +12067,27 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
   const effAgg = effArr.length ? aggOf(effArr) : null;
   const noiseArr = sigs.filter(function (s) { return qOf(s) === "不可比"; });
   const noiseAgg = noiseArr.length ? aggOf(noiseArr) : null;
-  const e3 = effAgg && effAgg["lag3_h5"], n3 = noiseAgg && noiseAgg["lag3_h5"];
+  const e0 = effAgg && effAgg["lag0_h5"], e3 = effAgg && effAgg["lag3_h5"];
+  const n3 = noiseAgg && noiseAgg["lag3_h5"];
+  /* v1.60.646 入场曲线：同一批有效信号，只改「确认后第几根 K 进」，看收益怎么衰减 */
+  const entryCurve = (function () {
+    if (!effAgg) return [];
+    const out = [];
+    ENTRY_LAGS.forEach(function (L) {
+      const k = effAgg["lag" + L + "_h5"];
+      if (!k) return;
+      out.push({ lag: L, n: k.n, net_pct: k.net_pct, exc_pct: k.exc_pct, hit_pct: k.hit_pct });
+    });
+    return out;
+  })();
+  const entryDecay = (function () {
+    if (!entryCurve.length) return null;
+    const a = entryCurve[0], b = entryCurve.filter(function (x) { return x.lag === 3; })[0];
+    if (!a || !b) return null;
+    return { net: Math.round((a.net_pct - b.net_pct) * 100) / 100,
+      hit: Math.round((a.hit_pct - b.hit_pct) * 100) / 100,
+      per_day: Math.round((a.net_pct - b.net_pct) / 3 * 100) / 100 };
+  })();
 
   return Object.assign({}, empty, {
     available: true, reason: null, bars: klines.length, signals_n: sigs.length,
@@ -12072,22 +12101,44 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
       effective_n: effArr.length,
       effective_verdict: (function () {
         const tag = "有效信号（可比背驰+结构点）" + effArr.length + " 条：";
-        if (!e3) return "有效信号样本不足";
+        const f2 = function (v) { return Number(v).toFixed(2); };
+        const f1 = function (v) { return Number(v).toFixed(1); };
+        if (!e0) return "有效信号样本不足";
         if (effArr.length < 10) return "有效信号仅 " + effArr.length + " 条（<10），只披露不判决";
-        if (e3.exc_pct <= 0) return tag + "T+3 净超额 " + e3.exc_pct + "%，转负，只观察";
+        const tail = (e3 && e3.hit_pct !== e0.hit_pct) ? "（拖到 T+3 才进只剩 " + f2(e3.net_pct) + "% / 命中 " + f1(e3.hit_pct) + "%）" : "";
+        if (e0.exc_pct <= 0) return tag + "T+0 净超额 " + f2(e0.exc_pct) + "%，转负，只观察";
         /* 超额为正但单条命中不到一半 = 靠少数大赚撑着，这种不能写「可用」当满仓依据 */
-        if (e3.hit_pct < 50) return tag + "净超额 +" + e3.exc_pct + "%、但命中仅 " + e3.hit_pct + "%（靠少数大赚撑），只能半仓以内";
-        return tag + "净超额 +" + e3.exc_pct + "%、命中 " + e3.hit_pct + "%，可用";
+        if (e0.hit_pct < 50) return tag + "净超额 +" + f2(e0.exc_pct) + "%、但命中仅 " + f1(e0.hit_pct) + "%（靠少数大赚撑），只能半仓以内" + tail;
+        return tag + "当天收盘进净超额 +" + f2(e0.exc_pct) + "%、命中 " + f1(e0.hit_pct) + "%，可用" + tail;
       })(),
+      /* v1.60.646：入场时机（真实 40 只 157 条有效信号，只改入场那根 K） */
+      entry: {
+        main_lag: MAIN_LAG,
+        rule: "主口径 T+0：信号确认那根 K 的收盘价进（A 股 14:57–15:00 收盘集合竞价可成交）；T+3 只作对照",
+        curve: entryCurve,
+        decay: entryDecay,
+        verdict: (function () {
+          if (!entryCurve.length) return "本票有效信号不足，入场曲线算不出";
+          if (!entryDecay) return "本票缺 T+0 或 T+3 档，无法比较";
+          /* 反例必须说出来：真实 24 票里就有 1 票（海康威视 14 条）拖三天进反而多 0.41pt。
+             规律是全局的，单票不必服从，藏着反例比说错更坏。 */
+          if (entryDecay.net < -0.3) return "反例：本票拖三天进反而多 " + Math.abs(entryDecay.net).toFixed(2) + " 个点（命中多 " + Math.abs(entryDecay.hit).toFixed(1) + " 个点）——这条信号不是「急着进场」型，按原节奏执行";
+          if (entryDecay.net <= 0.3) return "本票当天进与拖三天进差别不大（" + entryDecay.net.toFixed(2) + "pt），按纪律执行即可";
+          return "拖 3 天进少赚 " + entryDecay.net.toFixed(2) + " 个点、" +
+            (entryDecay.hit > 0.05 ? "命中少 " + entryDecay.hit.toFixed(1) + " 个点" : "命中持平") +
+            "——别等回踩，确认就走";
+        })(),
+        basis: "40 只 157 条有效信号：lag0 净 3.83%/命中 89.2% → lag1 2.74%/76.4% → lag2 2.23%/73.9% → lag3 1.82%/71.3% → lag5 1.14%/61.6%；中位数 3.32%、按票等权 4.03%、逐票 33 胜 5 负、加 0.5% 滑点仍 3.33%——不是被少数极端样本抬起来（tools/_v646_entry.js、_v646_robust.js）"
+      },
       noise_n: noiseArr.length,
       noise_note: !n3 ? "本票无「不可比」信号" :
-        ("不可比 " + noiseArr.length + " 条：净 " + n3.net_pct + "%、命中 " + n3.hit_pct + "%——"
+        ("不可比 " + noiseArr.length + " 条：净 " + Number(n3.net_pct).toFixed(2) + "%、命中 " + Number(n3.hit_pct).toFixed(1) + "%——"
           + (n3.hit_pct < 55 ? "接近抛硬币，当噪声看，不作下单依据" : "本票上不算噪声，但仍不进有效集")),
       basis: "40 只 206 条：可比命中 69.8% / 不可比 46.9%；按 2026-03-04 前后各半复核，后半 75.0% vs 15.0% 差得明显、前半 67.5% vs 69.0% 看不出差别——闸门是有条件有效，不是万能（tools/_v645_strata.js）"
     },
-    note: "历史回测：同标的自身历史信号，T+3 入场、扣双边 0.10%、与「任意日期入场」基准比。"
+    note: "历史回测：同标的自身历史信号，T+0（确认那根收盘）入场、扣双边 0.10%、与「任意日期入场」基准比。"
       + "只说明这套信号在这只票上过去值多少，不是收益预测。" +
-      (shorten.length ? "极值点→可执行缩水：" + shorten.join("；") : "")
+      (shorten.length ? "当天进→拖三天进缩水：" + shorten.join("；") : "")
   });
 }
 
