@@ -12089,6 +12089,74 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
       per_day: Math.round((a.net_pct - b.net_pct) / 3 * 100) / 100 };
   })();
 
+  /* v1.60.647 卖出端：入场已定在 T+0（646），这一轮只问「进完之后怎么卖」。
+     真实 40 只、公共子集 143 条（16 条规则全有结果才比，避免拿不同样本互相比）、扣双边 0.10%：
+       持 1 日 1.49% / 命中 74.8% / 日均 1.49%      持 3 日 3.05% / 87.4% / 1.02%
+       持 5 日 4.01% / 91.6% / 0.80%（现状，命中最高）  持 10 日 5.27% / 86.7% / 0.53%
+       持 20 日 6.39% / 81.1% / 0.32%
+       ATR 跟踪 3× 6.19% / 79.7% / 均持 18.9 天（单笔最高；逐票 29 胜 10 负、按票等权 5.85% vs 4.17%）
+       结构止损 + 1R / 2R / 3R 只有 1.58% / 2.55% / 3.28%，日均 0.51 / 0.44 / 0.43，最差 −9.02%
+       → 固定止损与 R 倍目标位是负贡献，不能当「提高精度」用；要么 5 日兑现（命中最高、周转快），
+         要么 ATR 跟踪拿住（单笔最高、占用半个月）。tools/_v647_exit.js */
+  const EXIT_HOLDS = [1, 2, 3, 5, 10, 20], TRAIL_MULT = 3, TRAIL_TD = 20;
+  const atr14 = (function () {
+    const n = klines.length, A = new Array(n).fill(null);
+    let sum = 0;
+    for (let i = 1; i < n; i++) {
+      const h = +klines[i].high, l = +klines[i].low, pc = +klines[i - 1].close;
+      if (!isFinite(h) || !isFinite(l) || !isFinite(pc)) continue;
+      const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+      if (i <= 14) { sum += tr; if (i === 14) A[i] = sum / 14; }
+      else if (A[i - 1] !== null) A[i] = (A[i - 1] * 13 + tr) / 14;
+    }
+    return A;
+  })();
+  const holdAggOf = function (arr, N) {
+    const vs = [];
+    arr.forEach(function (s) {
+      const v = ret(s.i0 + MAIN_LAG, N);
+      if (v === null) return;
+      vs.push(s.dir === "空" ? -v : v);
+    });
+    if (!vs.length) return null;
+    const mean = vs.reduce(function (a, b) { return a + b; }, 0) / vs.length;
+    const net = (mean - COST) * 100;
+    return { d: N, n: vs.length, net_pct: round4(net),
+      hit_pct: round4(vs.filter(function (v) { return v > 0; }).length / vs.length * 100),
+      day_pct: round4(net / N) };
+  };
+  const trailStat = function (arr) {
+    const vs = [], ds = [];
+    arr.forEach(function (s) {
+      const i0 = s.i0 + MAIN_LAG, mul = s.dir === "空" ? -1 : 1;
+      const e = closes[i0];
+      if (!isFinite(e) || e <= 0) return;
+      let mx = e, mn = e, px = null, kd = TRAIL_TD;
+      for (let k = 1; k <= TRAIL_TD; k++) {
+        const j = i0 + k;
+        if (j >= closes.length) break;
+        if (!isFinite(closes[j])) break;
+        const a = atr14[j];
+        if (mul > 0) {
+          mx = Math.max(mx, closes[j]);
+          if (a !== null && isFinite(a) && closes[j] <= mx - TRAIL_MULT * a) { px = closes[j]; kd = k; break; }
+        } else {
+          mn = Math.min(mn, closes[j]);
+          if (a !== null && isFinite(a) && closes[j] >= mn + TRAIL_MULT * a) { px = closes[j]; kd = k; break; }
+        }
+      }
+      if (px === null) { px = closes[Math.min(i0 + TRAIL_TD, closes.length - 1)]; kd = TRAIL_TD; }
+      vs.push(mul * (px / e - 1)); ds.push(kd);
+    });
+    if (!vs.length) return null;
+    const mean = vs.reduce(function (a, b) { return a + b; }, 0) / vs.length;
+    return { n: vs.length, net_pct: round4((mean - COST) * 100),
+      hit_pct: round4(vs.filter(function (v) { return v > 0; }).length / vs.length * 100),
+      hold_days: round4(ds.reduce(function (a, b) { return a + b; }, 0) / ds.length) };
+  };
+  const exitHolds = effArr.length ? EXIT_HOLDS.map(function (N) { return holdAggOf(effArr, N); }).filter(Boolean) : [];
+  const trailEff = effArr.length ? trailStat(effArr) : null;
+
   return Object.assign({}, empty, {
     available: true, reason: null, bars: klines.length, signals_n: sigs.length,
     base: base, groups: groups, dirs: dirs,
@@ -12129,6 +12197,28 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
             "——别等回踩，确认就走";
         })(),
         basis: "40 只 157 条有效信号：lag0 净 3.83%/命中 89.2% → lag1 2.74%/76.4% → lag2 2.23%/73.9% → lag3 1.82%/71.3% → lag5 1.14%/61.6%；中位数 3.32%、按票等权 4.03%、逐票 33 胜 5 负、加 0.5% 滑点仍 3.33%——不是被少数极端样本抬起来（tools/_v646_entry.js、_v646_robust.js）"
+      },
+      /* v1.60.647：卖出端（真实 40 只 143 条公共子集，入场固定 T+0，只换怎么卖） */
+      exit: {
+        main_hold: 5,
+        rule: "主口径持 5 日兑现（命中最高）；「拿住」档 = ATR(14) 跟踪止损 3×，最长 20 日",
+        holds: exitHolds,
+        trail: trailEff,
+        verdict: (function () {
+          const f2 = function (v) { return Number(v).toFixed(2); };
+          const f1 = function (v) { return Number(v).toFixed(1); };
+          const h5 = exitHolds.filter(function (x) { return x.d === 5; })[0];
+          if (!effArr.length) return "本票无有效信号，卖出曲线算不出";
+          if (!h5 || !trailEff) return "本票有效信号不足，拿多久算不出";
+          if (effArr.length < 10) return "有效信号仅 " + effArr.length + " 条（<10），只披露不判决；执行为先按 5 日兑现";
+          const gap = Math.round((trailEff.net_pct - h5.net_pct) * 100) / 100;
+          if (gap > 1) return "本票适合拿住：ATR 跟踪 3× 均 " + f2(trailEff.net_pct) + "%、均持 " + f1(trailEff.hold_days) + " 天，比持 5 日的 " + f2(h5.net_pct) + "% 多 " + f2(gap) + " 个点（40 只 29 胜 10 负是全局规律，单票仍可能例外）";
+          if (gap >= -1) return "两档接近（拿住 " + f2(trailEff.net_pct) + "% vs 5 日 " + f2(h5.net_pct) + "%），按 5 日兑现，省下 " + f1(Math.max(0, trailEff.hold_days - 5)) + " 天占用";
+          return "本票拿住反而回吐：ATR 跟踪 " + f2(trailEff.net_pct) + "% 低于直接持 5 日的 " + f2(h5.net_pct) + "%，到 5 日就走";
+        })(),
+        basis: "40 只 143 条公共子集：持 1/3/5/10/20 日 1.49/3.05/4.01/5.27/6.39%（日均 1.49/1.02/0.80/0.53/0.32）——单笔随时长涨、日均随时长掉；"
+          + "结构止损 +1R/2R/3R 只有 1.58/2.55/3.28%（日均 0.51/0.44/0.43、最差 −9.02%），ATR2 止损 5.87/5.99%，全部不如「什么都不做持 5 日」——固定止损与 R 倍目标位在这套信号上是负贡献；"
+          + "ATR 跟踪 3× 6.19%（逐票 29 胜 10 负、按票等权 5.85% vs 4.17%、前后半 6.33/6.04 稳定、0.5% 滑点仍 5.69%、前 5 笔只占 20.9%）（tools/_v647_exit.js）"
       },
       noise_n: noiseArr.length,
       noise_note: !n3 ? "本票无「不可比」信号" :
@@ -14649,7 +14739,7 @@ var CANON_SUPPLEMENT = [
     r: "非同级别分解下「盘整+盘整」不算合法连接（中间必须有趋势段）；同级别分解下允许，因为固定三段成组后，延伸超 3 段必然切成两段盘整。判定必须先定分解方式，再谈连接是否合法。",
     s: "阿娇版 第38课 p.761", f: "canon.sl_split.skip_n" },
   { id: "S70", cat: "动力", t: "段内背驰＝次级别盘整背驰", o: "原文有提法，量化口径未给",
-    r: "段内背驰只看段内最后一笔与段内最强同向笔的力度比；≤0.5 记「段内力度衰减」。全市场实测 10,995 / 15,173 段（72.5%）都满足——base rate 太高，单看力度几乎恒真，只能当必要的粗筛，真正的段内背驰必须再过次级别中枢确认。层级关系：本级别段内背驰 = 高一等级盘整背驰 = 次级别段内背驰。",
+    r: "段内背驰只看段内最后一笔与段内最强同向笔的力度比；≤0.5 记「段内力度衰减」。2026-12-27 复算（卡 a-20261224-002）：14 文件池 217 段实盘 53.9% 满足，随机重排零假面 73.4%——零假面比实盘更易满足，等于恒真、对真实结构无区分度；旧版写死的 72.5%（10,995/15,173，v1.60.264 单口径统计）已作废。故该字段 is_signal 恒 false，只当粗筛，真正的段内背驰必须再过次级别中枢确认。层级关系：本级别段内背驰 = 高一等级盘整背驰 = 次级别段内背驰。",
     s: "chanluns.com 第13课、第28课；青派缠论第13讲", f: "canon.seg_inner.weaken_n" },
   { id: "S71", cat: "动力", t: "盘整背驰后的三种演变", o: "原文未分类",
     r: "背驰后 30 根内只有三种结局：原方向延续（创同向新极值，即背了又背）／反转（反向离开中枢边界）／回中枢震荡。判定次序：先判延续，再判反转，最后记回中枢；延续优先于反转，两者不可并列。",
@@ -16388,7 +16478,35 @@ function segInnerDiv(segments, pens, macd) {
     }
   }
   if (ratios.length) { const q = ratios.slice().sort((x, y) => x - y); out.ratio_med = round4(q[Math.floor(q.length / 2)]); }
-  out.note = "段内至少三段同向推动、最后一笔面积 ≤ 段内最强同向笔的一半记「段内力度衰减」（0.5 属参数层口径）。全市场 10,995/15,173=72.5%，base rate 太高，只能当粗筛；真正的段内背驰还要次级别中枢确认";
+  /* 卡 a-20261224-002 / 错误 e-20261202-007（把段内力度衰减当段内背驰信号发布、72.5% 命中＝恒真）：
+     ① base rate 改为**运行期按本样本实算**，不再写死某个版本的常数（旧版写死 10,995/15,173=72.5% 源于
+        v1.60.264 单口径统计，引擎已漂移，该常数既不可复算也会过期）；
+     ② 加硬闸：rate ≥ 0.6 只当粗筛，任何情况下 is_signal 恒为 false，下游不得把它当买卖点/背驰信号消费；
+     ③ 全库实测（实盘 + 随机重排零假面）落成 base_rate_ref，供页面并列展示，不再靠一句「base rate 太高」口说。 */
+  const _br = out.checked_n ? (out.weaken_n / out.checked_n) : null;
+  out.base_rate = (_br == null ? null : round4(_br));
+  out.base_rate_n = out.checked_n;
+  out.is_signal = false;
+  out.gate = {
+    kind: (_br != null && _br >= 0.6) ? "screen_only" : "clue_only",
+    why: (_br != null && _br >= 0.6) ? "base_rate_high" : "need_lower_level_confirm",
+    note: (_br != null && _br >= 0.6)
+      ? "本样本 " + ((Math.round(_br * 1000) / 10)) + "% 满足（≥60%），近乎恒真，只当粗筛、不出信号"
+      : "本样本 " + (_br == null ? "-" : ((Math.round(_br * 1000) / 10)) + "%") + " 满足（<60%），可作力度线索，仍须次级别中枢确认，不出信号"
+  };
+  out.base_rate_ref = {
+    measured_at: "2026-12-27", card: "a-20261224-002",
+    pool: "14 文件池（与 bt_stages.js 同集）/ START60 / step60 滚窗",
+    real: { checked: 217, weaken: 117, rate: 0.5392 },
+    null: { method: "close 日收益随机重排重建 OHLC，2 变体", checked: 199, weaken: 146, rate: 0.7337 },
+    gap: -0.1945, verdict: "nearly_tautology",
+    why: "随机重排后满足率 73.4% 反而高于实盘 53.9%——该条件在无序序列上更易满足，对真实结构没有区分度",
+    superseded: "旧版硬编码 10,995/15,173=72.5% 系 v1.60.264 单口径统计，已作废"
+  };
+  out.note = "段内至少三段同向推动、最后一笔面积 ≤ 段内最强同向笔的一半记「段内力度衰减」（0.5 属参数层口径）。"
+    + "本样本 " + out.weaken_n + "/" + out.checked_n + " 段（" + (_br == null ? "-" : ((Math.round(_br * 1000) / 10)) + "%") + "）。"
+    + "全库对照见 base_rate_ref：随机重排零假面 73.4% 高于实盘 53.9%，近乎恒真、无区分度——只当粗筛，不做信号；"
+    + "真正的段内背驰还要次级别中枢确认";
   return out;
 }
 

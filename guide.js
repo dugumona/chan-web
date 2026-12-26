@@ -2041,6 +2041,85 @@ window.__GUIDE_HTML = `
       <a href="#g32toc">↑ 回本节目录</a>
       <a href="#g31">㉛ 哪些信号算数</a>
       <a href="#g30">㉚ 胜率怎么看</a>
+      <a href="#g33">㉝ 该拿多久</a>
+      <button data-back="more">← 返回更多</button>
+    </div>
+
+    <h2 id="g33">㉝ 进完之后：拿几天、要不要止损</h2>
+    <div class="flow-toc" id="g33toc" aria-label="卖出规则固定目录">
+      <a href="#g33s0">0 入场定了，还剩「什么时候卖」</a>
+      <a href="#g33s1">1 真实数据：十六种卖法横评</a>
+      <a href="#g33s2">2 三道检验：拿住真的更好吗</a>
+      <a href="#g33s3">3 被数据否掉的做法：固定止损 + R 目标</a>
+      <a href="#g33s4">4 卡面「该拿多久」怎么读</a>
+      <a href="#g33s5">5 想自己复算</a>
+    </div>
+
+    <div class="rule" id="g33s0"><b>第 0 步 · 入场定了，还剩「什么时候卖」</b><br>
+      ㉜ 把入场从「等三天」改成「确认就走」，命中从 71.3% 抬到 89.2%。但那个 89.2% 是<b>「持有 5 日」量出来的</b>——
+      5 日这个数字跟当年的「第 3 根 K」一样，是顺手定的，从没验过。<b>89% 的意思只是「5 日内是赚的」，不是「吃到了这波」。</b><br>
+      这一节固定入场（T+0），只换<b>怎么卖</b>：拿 1/2/3/5/10/20 天、结构止损配 R 倍目标、ATR 止损、跟踪止损、时间止损。</div>
+
+    <div class="rule" id="g33s1"><b>第 1 步 · 真实数据：十六种卖法横评</b><br>
+      40 只同一个股票池、真实前复权日线。这轮多一步：<b>先把样本对齐</b>——十六种卖法都要有结果的信号才进比较，
+      得到 <b>143 条公共子集</b>（若各比各的，持 20 日只剩 147 条、持 5 日 158 条，比的根本不是同一批）。扣双边 0.10%：
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:4px">
+        <tr><th style="text-align:left;padding:3px 5px;background:#faf8f5">卖法</th><th style="padding:3px 5px;background:#faf8f5">单笔净</th><th style="padding:3px 5px;background:#faf8f5">日均</th><th style="padding:3px 5px;background:#faf8f5">命中</th><th style="padding:3px 5px;background:#faf8f5">均持</th><th style="padding:3px 5px;background:#faf8f5">最差</th></tr>
+        <tr><td style="padding:3px 5px">持 1 日</td><td style="padding:3px 5px">+1.49%</td><td style="padding:3px 5px"><b>+1.49%</b></td><td style="padding:3px 5px">74.8%</td><td style="padding:3px 5px">1.0</td><td style="padding:3px 5px">−5.23%</td></tr>
+        <tr><td style="padding:3px 5px">持 3 日</td><td style="padding:3px 5px">+3.05%</td><td style="padding:3px 5px">+1.02%</td><td style="padding:3px 5px">87.4%</td><td style="padding:3px 5px">3.0</td><td style="padding:3px 5px">−5.15%</td></tr>
+        <tr><td style="padding:3px 5px"><b>持 5 日（现状）</b></td><td style="padding:3px 5px"><b>+4.01%</b></td><td style="padding:3px 5px">+0.80%</td><td style="padding:3px 5px"><b>91.6%</b></td><td style="padding:3px 5px">5.0</td><td style="padding:3px 5px"><b>−4.39%</b></td></tr>
+        <tr><td style="padding:3px 5px">持 10 日</td><td style="padding:3px 5px">+5.27%</td><td style="padding:3px 5px">+0.53%</td><td style="padding:3px 5px">86.7%</td><td style="padding:3px 5px">10.0</td><td style="padding:3px 5px">−15.05%</td></tr>
+        <tr><td style="padding:3px 5px">持 20 日</td><td style="padding:3px 5px">+6.39%</td><td style="padding:3px 5px">+0.32%</td><td style="padding:3px 5px">81.1%</td><td style="padding:3px 5px">20.0</td><td style="padding:3px 5px">−15.30%</td></tr>
+        <tr><td style="padding:3px 5px">结构止损 + 1R</td><td style="padding:3px 5px">+1.58%</td><td style="padding:3px 5px">+0.51%</td><td style="padding:3px 5px">93.0%</td><td style="padding:3px 5px">3.1</td><td style="padding:3px 5px">−9.02%</td></tr>
+        <tr><td style="padding:3px 5px">结构止损 + 2R</td><td style="padding:3px 5px">+2.55%</td><td style="padding:3px 5px">+0.44%</td><td style="padding:3px 5px">85.3%</td><td style="padding:3px 5px">5.8</td><td style="padding:3px 5px">−9.02%</td></tr>
+        <tr><td style="padding:3px 5px">结构止损 + 3R</td><td style="padding:3px 5px">+3.28%</td><td style="padding:3px 5px">+0.43%</td><td style="padding:3px 5px">83.9%</td><td style="padding:3px 5px">7.6</td><td style="padding:3px 5px">−9.02%</td></tr>
+        <tr><td style="padding:3px 5px">ATR2 止损 + 2R</td><td style="padding:3px 5px">+5.87%</td><td style="padding:3px 5px">+0.39%</td><td style="padding:3px 5px">81.8%</td><td style="padding:3px 5px">15.0</td><td style="padding:3px 5px">−8.81%</td></tr>
+        <tr><td style="padding:3px 5px">跟踪止损 8%</td><td style="padding:3px 5px">+5.66%</td><td style="padding:3px 5px">+0.31%</td><td style="padding:3px 5px">77.6%</td><td style="padding:3px 5px">18.2</td><td style="padding:3px 5px">−10.70%</td></tr>
+        <tr><td style="padding:3px 5px"><b>ATR 跟踪 3×（拿住）</b></td><td style="padding:3px 5px"><b>+6.19%</b></td><td style="padding:3px 5px">+0.33%</td><td style="padding:3px 5px">79.7%</td><td style="padding:3px 5px">18.9</td><td style="padding:3px 5px">−15.05%</td></tr>
+      </table>
+      两个方向都对，但互斥：<b>单笔收益随时长涨</b>（1.49% → 6.39%），<b>日均收益随时长掉</b>（1.49% → 0.32%）。
+      「持 5 日」正好卡在<b>命中最高（91.6%）</b>、单笔还不算差、最差亏得最少（−4.39%）的位置——它不是最优解，是最稳的那格。<br>
+      <b>ATR 跟踪 3×</b> 是另一个极端：单笔 6.19% 最高，但要压 18.9 天，最差能到 −15%。</div>
+
+    <div class="rule" id="g33s2"><b>第 2 步 · 三道检验：拿住真的更好吗</b><br>
+      <b>① 逐票</b>：把「拿住 vs 持 5 日」放到每只票里单独比（票内均值），39 只有样本的票里拿住赢 <b>29</b> 只、输 <b>10</b> 只。
+      按票等权：拿住 <b>5.85%</b> vs 持 5 日 4.17%——不是靠两只大票抬起来的。<br>
+      <b>② 前后半</b>：以 2026-03-02 切，前半 6.33% vs 4.25%、后半 6.04% vs 3.77%，两段同向，不是只在某段行情成立。<br>
+      <b>③ 滑点与集中度</b>：再扣 0.5% 滑点，拿住 5.69% vs 持 5 日 3.51%；前 5 笔占累计收益 20.9%（持 5 日是 13.4%）——
+      略更依赖大单，但没到「一笔定生死」。<br>
+      所以「该不该拿住」要看<b>这只票自己</b>：卡面会算本票的「拿住」和「持 5 日」，差 1 个点以上才建议拿住，差在 ±1 以内就按 5 日走（省下十几天占用）。</div>
+
+    <div class="rule" id="g33s3"><b>第 3 步 · 被数据否掉的做法：固定止损 + R 目标</b><br>
+      最像「提高精度」的做法是加止损和止盈：跌破结构低点就走、到 2R 就落袋。实测反过来——<br>
+      <b>结构止损 + 1R</b> 命中 <b>93.0%</b>（本表最高！）、有 93% 的信号摸到了 1R 目标，但单笔只有 <b>+1.58%</b>、最差 <b>−9.02%</b>。
+      这就是典型的「赢很多次小的、输一次大的」：目标位把利润截断在 1R，止损却按结构位完整兑现。<br>
+      <b>2R / 3R</b> 好一点（2.55% / 3.28%），但仍不如「什么都不做、持 5 日」的 4.01%；<b>ATR2 止损</b>能把单笔做到 5.87%，代价是日均只有 0.39%（最慢）。<br>
+      结论一句话：<b>在这套信号上，固定止损与 R 倍目标位是负贡献</b>。它们能做的是「把回撤限制在 −9% 而不是 −15%」——
+      这是<b>风控价值，不是精度价值</b>。所以软件里止损位仍然给（算仓位、防黑天鹅），但<b>不拿它当胜率或期望的依据</b>。</div>
+
+    <div class="rule" id="g33s4"><b>第 4 步 · 卡面「该拿多久」怎么读</b><br>
+      「信号自证」那行末尾多一句「拿住 → X%（均持 Y 天）」；切「详细」多出一块<b>该拿多久</b>：六档时长「净额/命中」+ 拿住档，再加一句判决。<br>
+      平安银行（000001）日线实测原文：<br>
+      <span style="color:#6b7078" id="g33sample">信号自证（T+0 确认那根收盘进 · 扣费 0.10%）：有效信号 21 次 → 5 日净 3.02%（超额 +2.95%、命中 100.0%）　拖三天进 → 1.88%（命中 100.0%）　拿住 → 3.15%（均持 18 天）　已剔噪 4 次（不可比，命中 100.0%）</span><br>
+      切「详细」后「该拿多久」那块：<br>
+      <span style="color:#6b7078">持1日 1.24%/命中95.2% ｜ 持2日 1.58%/95.2% ｜ 持3日 1.57%/85.7% ｜ 持5日 3.02%/100.0% ｜ 持10日 4.06%/100.0% ｜ 持20日 3.55%/75.0% ｜ 拿住 3.15%/66.7%/均持18天</span><br>
+      判决：<b>「两档接近（拿住 3.15% vs 5 日 3.02%），按 5 日兑现，省下 13.4 天占用」</b>——这只票两条路几乎一样，那就选占资金少的那条。<br>
+      注意它自己也<b>不是单调</b>的（持 20 日 3.55% 反而低于持 10 日 4.06%）。单票二三十条样本会乱跳，所以卡面只在<b>该票样本 ≥10 条</b>时才下判决；
+      全局单调性靠第 1 步那张 143 条的公共子集验，不靠单票。
+      三种判决：<b>本票适合拿住</b>（拿住比 5 日多 1 个点以上，写明多几个点、均持多少天）、
+      <b>两档接近</b>（差在 ±1 内，按 5 日兑现、省下占用）、<b>拿住反而回吐</b>（拿住更差，到 5 日就走）。<br>
+      注意「拿住」不是无限拿：它是 <b>ATR(14) × 3 的跟踪止损</b>，价格从持仓最高点回落超过 3 倍日均波幅就出，最长 20 日。</div>
+
+    <div class="rule" id="g33s5"><b>第 5 步 · 想自己复算</b><br>
+      <b>node tools/_v647_exit.js</b>：40 只真实日线，一次跑完十六种卖法（时长 6 档 / 结构止损 4 档 / ATR 止损 2 档 / 跟踪止损 3 档 / 时间止损 1 档），
+      并给出公共子集对齐、逐票胜负、前后半、滑点、前 5 笔集中度，控制台直接打表；<br>
+      <b>node tools/_v647_engine.js</b>：逐票断言（卖出曲线必须单调、日均必须反向、拿住档必须有均持天数、判决三态必须自洽、卡面必须同时出现「持 5 日」与「拿住」），末行「通过 N / 失败 0」。<br>
+      两个脚本都不用手填价格，换股票池改顶部数组即可。</div>
+
+    <div class="toc-return">
+      <a href="#g33toc">↑ 回本节目录</a>
+      <a href="#g32">㉜ 进场时点</a>
+      <a href="#g31">㉛ 哪些信号算数</a>
       <button data-back="more">← 返回更多</button>
     </div>
   </div>

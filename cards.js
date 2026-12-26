@@ -2672,8 +2672,9 @@ function canonCard(d){
 
   h += '<div style="font-size:12px;font-weight:700;margin:10px 0 2px;color:#8e0000">实战口径（S70-S74）</div>';
   var si = c.seg_inner || {}, ev = c.pan_evo || {}, dg = c.div_lag || {}, st = c.pivot_str || {}, tri = c.pivot_tri || {};
-  h += row("段内力度衰减", si.checked_n ? (si.weaken_n || 0) + " / " + si.checked_n + " 段（中位比 " + si.ratio_med + "）" : "可比对段不足",
-    "段内至少三段同向推动、最后一笔面积 ≤ 段内最强同向笔的一半才记。全市场 10,995/15,173（72.5%）都满足——base rate 太高，只当粗筛，不做信号；真正的段内背驰还要次级别中枢确认。");
+  h += row("段内力度衰减", si.checked_n ? (si.weaken_n || 0) + " / " + si.checked_n + " 段（本样本 " + (si.base_rate == null ? "-" : (si.base_rate * 100).toFixed(1) + "%") + "，中位比 " + si.ratio_med + "）" : "可比对段不足",
+    (si.base_rate_ref && si.base_rate_ref.real ? "全库复算（" + si.base_rate_ref.measured_at + "，14 文件池 " + si.base_rate_ref.real.checked + " 段）：实盘 " + (si.base_rate_ref.real.rate * 100).toFixed(1) + "% 满足，随机重排零假面 " + (si.base_rate_ref.null.rate * 100).toFixed(1) + "%——零假面比实盘更易满足，等于恒真、无区分度（旧版写死 72.5% 已作废）。" : "")
+      + "该字段 is_signal 恒 false：只当粗筛，不做信号；真正的段内背驰还要次级别中枢确认。" + (si.gate && si.gate.kind === "screen_only" ? "本股已触发粗筛闸（≥60%）。" : ""));
   h += row("盘整背驰后", ev.n ? ("延续 " + ev.cont_n + " · 反转 " + ev.reverse_n + " · 回中枢 " + ev.back_n + " · 无力 " + (ev.none_n || 0) + "（" + ev.horizon + " 根内，共 " + ev.n + " 条）") : "无背驰记录",
     "判定次序：先看是否创同向新极值（背了又背），再看是否反向离开中枢，最后记回中枢震荡；三者都不是记「无力」。");
   h += row("面积走完延迟", dg.n ? ("已走完 " + dg.closed_n + " / " + dg.n + " · 中位 " + dg.lag_med + " 根 · P90 " + dg.lag_p90 + " 根 · 最长 " + dg.lag_max + " 根") : "无背驰记录",
@@ -3759,7 +3760,11 @@ function execBtBriefHtml(d){
     var t3 = (efLag === 0 && e3 && e3.net_pct != null)
       ? '　拖三天进 → ' + Number(e3.net_pct).toFixed(2) + '%（命中 ' + Number(e3.hit_pct).toFixed(1) + '%）' : '';
     var t4 = nz ? '　已剔噪 ' + q.noise_n + ' 次（不可比，命中 ' + Number(nz.hit_pct).toFixed(1) + '%）' : '';
-    return '<div class="op-line ccx-keep" id="execBtBrief" style="font-size:9.5px;color:#3c4043">信号自证（' + (efLag === 0 ? 'T+0 确认那根收盘进' : 'T+3 入场') + ' · 扣费 0.10%）：' + t2 + t3 + t4 + '</div>';
+    /* v1.60.647：卖出端一句话——同一条信号「拿住」能到多少、要占用多少天。
+       有效信号 <10 条不报：小样本的拿住档会算出 −1.2% 这种没有意义的值（工商银行 3 条就是这样）。 */
+    var t5 = (q.exit && q.exit.trail && efLag === 0 && q.effective_n >= 10)
+      ? '　拿住 → ' + Number(q.exit.trail.net_pct).toFixed(2) + '%（均持 ' + Math.round(Number(q.exit.trail.hold_days)) + ' 天）' : '';
+    return '<div class="op-line ccx-keep" id="execBtBrief" style="font-size:9.5px;color:#3c4043">信号自证（' + (efLag === 0 ? 'T+0 确认那根收盘进' : 'T+3 入场') + ' · 扣费 0.10%）：' + t2 + t3 + t5 + t4 + '</div>';
   }
   var ds = (e.dirs || []).filter(function(x){ return x.main_h5 || x.lag0_h5 || x.lag3_h5; });
   if (!ds.length) return '';
@@ -3831,6 +3836,26 @@ function execBtDetailHtml(d){
     h += '<div class="op-line" style="font-size:9px;color:' + ((en.decay && en.decay.net > 0.3) ? '#b00000' : '#6b7078') +
       ';line-height:1.6">' + esc(en.verdict || '') + '</div>';
     if (en.basis) h += '<div class="op-line" style="font-size:9px;color:#6b7078">依据：' + esc(en.basis) + '</div>';
+  }
+  /* v1.60.647 该拿多久：入场已定 T+0，只换卖出规则。真实 40 只 143 条公共子集：
+     持 1/3/5/10/20 日单笔 1.49/3.05/4.01/5.27/6.39%（日均反向），ATR 跟踪 3× 6.19%；
+     结构止损 + R 目标位全部不如「什么都不做持 5 日」——这是被数据否掉的做法，必须写出来。 */
+  var ex = q && q.exit;
+  if (ex && (ex.holds || []).length) {
+    var f2d = function(v){ return v == null ? '—' : Number(v).toFixed(2); };
+    var f1d = function(v){ return v == null ? '—' : Number(v).toFixed(1); };
+    h += '<div class="op-line" id="execBtExit" style="font-size:9px;color:#3c4043;line-height:1.65;margin-top:3px">' +
+      '<b>该拿多久</b>（' + esc(ex.rule || '') + '）：' +
+      ex.holds.map(function(x){
+        var cc = x.d === 5 ? '#2e7d32' : (x.day_pct >= 0.7 ? '#3c4043' : '#8a5200');
+        return '持' + x.d + '日 <b style="color:' + cc + '">' + f2d(x.net_pct) + '%</b>/命中' + f1d(x.hit_pct) + '%';
+      }).join(' ｜ ') +
+      (ex.trail ? ' ｜ 拿住 <b style="color:#0b5394">' + f2d(ex.trail.net_pct) + '%</b>/命中' + f1d(ex.trail.hit_pct) +
+        '%/均持' + Math.round(Number(ex.trail.hold_days)) + '天' : '') + '</div>';
+    h += '<div class="op-line" style="font-size:9px;color:' +
+      ((ex.trail && ex.holds.filter(function(x){ return x.d === 5; })[0] && ex.trail.net_pct - ex.holds.filter(function(x){ return x.d === 5; })[0].net_pct > 1) ? '#0b5394' : '#6b7078') +
+      ';line-height:1.6">' + esc(ex.verdict || '') + '</div>';
+    if (ex.basis) h += '<div class="op-line" style="font-size:9px;color:#6b7078">依据：' + esc(ex.basis) + '</div>';
   }
   if (e.note) h += '<div class="op-line" style="font-size:9px;color:#6b7078">' + esc(e.note) + '</div>';
   return h;
