@@ -1511,8 +1511,9 @@ function candsBlock(d, lvName){
             + (p.energy_hold_fast ? ' · ' + p.energy_hold_fast + ' 根内兑现' : '')
             + (p.energy_hold ? ' · 建议持有 ' + p.energy_hold + ' 根' : '')
             + '<br><span style="color:#6b7078">' + esc(p.hold_hint || '') + '</span></div>';
-          if (p.energy_conf && p.energy_conf.p) {
-            _en += '<div style="font-size:10px;color:#7a4bb0">可靠度 ' + p.energy_conf.p + '%：' + esc(p.energy_conf.txt || '') + '</div>';
+          if (p.energy_conf && (p.energy_conf.p || p.energy_conf.txt)) {
+            _en += '<div style="font-size:10px;color:' + (p.energy_conf.p ? '#7a4bb0' : '#6b7078') + '">'
+              + (p.energy_conf.p ? '可靠度 ' + p.energy_conf.p + '%：' : '') + esc(p.energy_conf.txt || '') + '</div>';
           }
           if (p.energy_nodata) {
             _en += '<div style="font-size:10px;color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</div>';
@@ -1692,7 +1693,9 @@ function candsBlock(d, lvName){
           + (c.energy_hold_fast ? ' · ' + c.energy_hold_fast + ' 根内兑现' : '')
           + (c.energy_hold ? ' · 建议持有 ' + c.energy_hold + ' 根' : '')
           + '<br><span style="color:#6b7078">' + esc(c.hold_hint || '') + '</span>'
-          + (c.energy_conf && c.energy_conf.p ? '<br><span style="color:#7a4bb0">可靠度 ' + c.energy_conf.p + '%：' + esc(c.energy_conf.txt || '') + '</span>' : '')
+          + (c.energy_conf && (c.energy_conf.p || c.energy_conf.txt)
+            ? '<br><span style="color:' + (c.energy_conf.p ? '#7a4bb0' : '#6b7078') + '">'
+            + (c.energy_conf.p ? '可靠度 ' + c.energy_conf.p + '%：' : '') + esc(c.energy_conf.txt || '') + '</span>' : '')
           + (c.energy_nodata ? '<br><span style="color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</span>' : '')
           + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
       }
