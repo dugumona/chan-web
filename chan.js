@@ -10060,7 +10060,8 @@ function pointStandardView(rawPts, cands, chosen) {
       energy_n: (x.energy_n === undefined ? null : x.energy_n),
       energy_hold_fast: (x.energy_hold_fast === undefined ? null : x.energy_hold_fast),
       energy_src: x.energy_src || null, energy_scale: x.energy_scale || null,
-      energy_conf: x.energy_conf || null, energy_nodata: (x.energy_nodata ? true : false) };
+      energy_conf: x.energy_conf || null, energy_wait: x.energy_wait || null,
+      energy_nodata: (x.energy_nodata ? true : false) };
   });
   return {
     chosen: chosen, options: ["original", "engineering"], labels: PS_LABELS, rule: PS_RULE,
@@ -11328,13 +11329,38 @@ const _EN_STAT = {
   "温和": { cut: 1.5, nB: 52, nS: 74,
     b1: "20 根 63%、平均 +6.8%（n=52）——1.2~1.5 是日线的洼地：5/10 根还有 90%，20 根直接掉到 63%，四档里衰减最快",
     s1: "20 根 77%、平均 +4.9%（n=74）——一卖侧与其他档无差别", holdB: 5, holdS: 10, fastB: 5, fastS: 5,
-    tipB: "量比 1.2~1.5 是「放了但不够」：5 根 90%、20 根只剩 63%，四档里掉得最快；要么 5 根内兑现，要么等它放到 1.5 倍以上再上",
+    tipB: "量比 1.2~1.5 是「放了但不够」：20 根只剩 63%，四档里掉得最快。别急着做——先看 2 根：点后 2 根内出现单根量比 ≥1.5 就有 83%，没出现只有 53%",
     tipS: "温和顶背驰（一卖）：77%，与平量/无量挤在一起，不拿来判强弱" },
   "巨量": { cut: 1e9, nB: 61, nS: 124,
     b1: "20 根 95%、平均 +13.0%（n=61；659 把线从 2.0 降到 1.5，样本从 20 扩到 61，命中仍是 95%）；40 根掉到 73%",
     s1: "20 根 81%、平均 +7.2%（n=124）——一卖侧四档 77~83%，量能档对一卖没有区分力", holdB: 20, holdS: 20, fastB: 20, fastS: 20,
     tipB: "量比 ≥1.5 的背驰：20 根 95%，四档里唯一能挂牌的强档（5000 次抽 60% 票池，98.8% 都是它最强），20 根是甜点，40 根以后要盯量能是否续",
     tipS: "巨量顶背驰：一卖侧 81%，与温和/平量没有差别，不当依据" }
+};
+
+/* v1.60.660 「洼地等放量」实测（100 票 / 200 段 / 299 个一买，与 659 同源同口径）
+   问题：659 说 1.2~1.5 是洼地（20 根 63%）。那「再等它放量」能不能救回来？
+   答：能，但只在**点后 1~2 根**这个窗口里能救；拖到 5 根 / 10 根才放量的，反而比从没放量更差。
+     温和档（n=52 有 20 根收益的）内部：
+       vmax1（点后第 1 根内单根量比≥1.5）：n=11 → 90.9%   ｜ 没放 n=41 → 56.1%
+       vmax2（点后 2 根内）：                    n=18 → 83.3%（均 +12.81%）｜ 没放 n=34 → 52.9%（均 +3.68%）
+       vmax5（点后 5 根内）：                    n=32 → 59.4%  ｜ 没放 n=20 → 70.0%   ← 反向
+       vmax10（点后 10 根内）：                  n=38 → 60.5%  ｜ 没放 n=14 → 71.4%   ← 反向
+     稳健性：30 只有洼地点的票、5000 次抽 60% 票池，vmax2 组减没放量组的中位差 +30.0pp（25~75% +22.9~+37.4），
+             差 >0 的比例 99.9%。
+     全一买扫 vmax2 阈值：c=1.2 差 18.1pp（n=152/126）、c=1.5 差 13.0pp（96/182）、c=1.8 起归零、c=2.0 转负
+             —— 阈值不能往高抬，抬到 1.8 以上就失效。
+   ★ 口径提醒：vmax1/vmax2 是盘中就能看见的信息，可以当决策依据；vmax5/vmax10 是事后才知道的，
+     只能用来自检（而且它们给出反向结论，正好证明「等更久再确认」是错的）。
+   ★ 这条只挂在日线一买。60/30 分钟与一卖侧样本不够做同口径拆分，不写。 */
+const _EN_WAIT = {
+  tier: "温和",
+  nUp: 18, pUp: 83.3, avgUp: 12.81,
+  nNo: 34, pNo: 52.9, avgNo: 3.68,
+  nUp1: 11, pUp1: 90.9,
+  txt: "洼地不是死的：点后 2 根内若出现单根量比 ≥1.5（它在放量），20 根兑现率 83.3%（n=18、均 +12.8%）；"
+    + "没出现就只有 52.9%（n=34、均 +3.7%）。注意必须是「立刻」——拖到 5 根/10 根才放量的组反而更差"
+    + "（59%/61%，还不如从没放量的 70%/71%），所以别拿「后面总会放量」当理由。"
 };
 
 /* v1.60.655 分钟级（30 分钟）实测：100 票 × 800 根 / 313 个第一类买卖点。
@@ -11529,6 +11555,15 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
       + " / " + _TAB["温和"].b1.split("（")[0] + " / " + _TAB["巨量"].b1.split("、")[0];
     pt.hold_hint = isBuy1 ? st.tipB : st.tipS;
     if (pt.energy_conf && pt.energy_conf.k) pt.hold_hint = pt.hold_hint + "（" + pt.energy_conf.txt + "）";
+    /* v1.60.660：只有「日线 + 一买 + 温和档」挂「先看 2 根」的观察规则
+       —— 60/30 分钟与一卖侧没做同口径拆分，挂上去就是拿错口径冒充实测。 */
+    if (!_isMin && isBuy1 && tier === _EN_WAIT.tier) {
+      pt.energy_wait = {
+        k: "vmax2", n: _EN_WAIT.nUp, p: _EN_WAIT.pUp, nNo: _EN_WAIT.nNo, pNo: _EN_WAIT.pNo,
+        txt: _EN_WAIT.txt
+      };
+      pt.hold_hint = pt.hold_hint + "｜先看 2 根：放到 1.5 就有 83%，没放只有 53%";
+    }
     pt.energy_hold = isBuy1 ? st.holdB : st.holdS;
     pt.caliber = (pt.caliber || "") + (_isH60 ? "＋量能档（v1.60.657 60分钟实测）"
       : _isM30 ? "＋量能档（v1.60.655 分钟级实测）"
