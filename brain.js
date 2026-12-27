@@ -1,4 +1,4 @@
-/* v1.60.651 脑体 · 端内知识库与账本（含到期回访闭环 + 欠账四类拆分 + 启动静默回访）
+/* v1.60.652 脑体 · 端内知识库与账本（含到期回访闭环 + 欠账四类拆分 + 启动静默回访）
    设计边界（与桌面 future-brain 同一套铁律，端内只做确定性的事，不做判断）：
    1. 内置只读镜像 window.__BRAIN_KB = verified 知识 + open 错误模式（pending 不当结论用）
    2. 端内账本 localStorage：ct_brain_v1 = {k:[],e:[],l:[],g:[],meta:{}}
@@ -303,15 +303,17 @@ var BRAIN = (function () {
   /* ---------- 统计：口径与桌面 stats 对齐（复用率只认 used） ---------- */
   function stats() {
     var s = store(), kbv = kb(), td = today();
-    var ver = 0, pen = 0, due = 0, used = 0, inner = s.k.length;
+    var ver = 0, pen = 0, due = 0, used = 0, inner = s.k.length, ref = 0, ret = 0;
     for (var i = 0; i < s.k.length; i++) {
       if (s.k[i].status === "verified") ver++;
       if (s.k[i].status === "pending") pen++;
+      if (s.k[i].status === "refuted") ref++;
+      if (s.k[i].status === "retired") ret++;
       if (s.k[i].due && s.k[i].due < td && s.k[i].status === "pending") due++;
       if (s.k[i].used > 0) used++;
     }
     return { k_mirror: (kbv.k || []).length, e_mirror: (kbv.e || []).length,
-      k_inner: inner, k_verified: ver, k_pending: pen, overdue: due,
+      k_inner: inner, k_verified: ver, k_pending: pen, overdue: due, k_refuted: ref, k_retired: ret,
       e_inner: s.e.length, log_inner: s.l.length, ledger_inner: s.g.length,
       reuse: inner ? Math.round(used / inner * 1000) / 10 : null,
       trunc: kbv.trunc || {}, lastCheck: (s.meta || {}).lastCheck || null };
@@ -333,7 +335,7 @@ var BRAIN = (function () {
       }
       for (var j = 0; j < s.k.length && out.length < LIMIT; j++) {
         var b = s.k[j];
-        if (has(b, ["claim", "source", "domain"])) out.push({ src: "端内", kind: "k", id: b.id, text: b.claim, meta: b.status + " · n=" + b.n + " · " + b.ts, source: b.source });
+        if (has(b, ["claim", "source", "domain"])) out.push({ src: "端内", kind: "k", id: b.id, text: b.claim, meta: b.status + " · n=" + b.n + " · " + b.ts, source: b.source, tone: b.status === "refuted" ? "bad" : "" });
       }
     }
     if (opt.kind !== "k") {
@@ -358,7 +360,7 @@ var BRAIN = (function () {
   var GFIELDS = ["task", "conclusion", "evidence", "n", "accepted"];
   function exportJsonl() {
     var s = store(), lines = [];
-    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.651", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
+    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.652", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
     function dump(t, arr, fields) {
       for (var i = 0; i < arr.length; i++) {
         var o = { t: t }, src = arr[i];
@@ -448,11 +450,21 @@ var BRAIN = (function () {
 
   /* ---------- 界面 ---------- */
   function rowHtml(r) {
-    var color = r.kind === "e" ? "#b3261e" : "#1558b0";
-    return '<div style="border-left:3px solid ' + color + ';padding:4px 0 4px 8px;margin:6px 0;background:#fbf8f4">' +
-      '<div style="font-size:12px;line-height:1.55;color:#2b2b2b">' + esc(r.text) + '</div>' +
+    var bad = r.tone === "bad";
+    var color = bad ? "#9aa0a6" : (r.kind === "e" ? "#b3261e" : "#1558b0");
+    return '<div style="border-left:3px solid ' + color + ';padding:4px 0 4px 8px;margin:6px 0;background:' + (bad ? "#f3f4f6" : "#fbf8f4") + '">' +
+      '<div style="font-size:12px;line-height:1.55;color:' + (bad ? "#8a8a8a" : "#2b2b2b") + '">' +
+      (bad ? '<b style="color:#b3261e">已证伪 · 勿引用</b> ' : "") + esc(r.text) + '</div>' +
       '<div style="font-size:10px;color:#6b7078;margin-top:2px">' + esc(r.src) + ' · ' + esc(r.id || "") + ' · ' + esc(r.meta) + '</div>' +
-      '<div style="font-size:10px;color:#8a5200;margin-top:1px">' + esc(r.source) + '</div></div>';
+      '<div style="font-size:10px;color:#8a5200;margin-top:1px">' + esc(r.source) + '</div>' +
+      (r.acts ? '<div style="margin-top:3px">' + r.acts + '</div>' : "") + '</div>';
+  }
+  /* v652：把「建议」变成「人工采纳」——闭环最后一环，铁律仍由 verify() 把住（n<3 直接抛错） */
+  function adoptBtns(x) {
+    var B = 'style="flex:0 0 auto;width:auto;height:auto;font-size:11px;padding:3px 9px;line-height:1.4;border-radius:8px"';
+    return '<button class="mini-btn ghost" data-adopt="' + esc(x.id) + '" data-r="verified" ' + B + '>采纳为已验证</button>' +
+      '<button class="mini-btn ghost" data-adopt="' + esc(x.id) + '" data-r="refuted" ' + B + '>标记已证伪</button>' +
+      '<button class="mini-btn ghost" data-adopt="' + esc(x.id) + '" data-r="retired" ' + B + '>退役</button>';
   }
   function renderCheck(c) {
     var h = '<div style="font-size:11px;color:#6b7078;margin:4px 0">自检 ' + c.pass + '/' + c.total + ' · ' + esc(c.ts) + '</div>';
@@ -492,7 +504,13 @@ var BRAIN = (function () {
       h += '<div style="font-size:11px;color:#6b7078;line-height:1.7;margin-top:3px">桌面 pending ' + (au.pending || "-") +
         ' 条拆开看：理论 <b>' + (au.doctrine || 0) + '</b>（靠出处与复现）· 工程 <b>' + (au.engineering || 0) +
         '</b>（靠测试复现）· 预测 <b>' + (au.forecast || 0) + '</b>（其中带标的 ' + (au.forecast_with_code || 0) +
-        ' 条可走行情回访）· 未分类 <b>' + (au.other || 0) + '</b>（需补口径）</div>';
+        ' 条可走行情回访）· 外部通识 <b>' + (au.external || 0) + '</b>（靠权威出处核对）· 未分类 <b>' + (au.other || 0) + '</b></div>';
+    }
+    /* v652：端内状态分布（证伪/退役的条目不参与结论） */
+    if (st.k_inner) {
+      h += '<div style="font-size:11px;color:#6b7078;line-height:1.7;margin-top:2px">端内 ' + st.k_inner + ' 条：待验证 <b>' + st.k_pending +
+        '</b> · 已验证 <b>' + st.k_verified + '</b> · 已证伪 <b>' + (st.k_refuted || 0) + '</b> · 退役 <b>' + (st.k_retired || 0) +
+        '</b>（证伪的会标灰，搜索里也不再当结论用）</div>';
     }
     /* v651：启动时静默回访的结果（没有就不显示） */
     if (autoRev && autoRev.tried) {
@@ -523,7 +541,10 @@ var BRAIN = (function () {
       '<div style="max-height:260px;overflow:auto;margin-top:6px">' +
       (function () {
         var out = "";
-        for (var i = 0; i < s.k.length; i++) out += rowHtml({ src: "端内知识", kind: "k", id: s.k[i].id, text: s.k[i].claim, meta: s.k[i].status + " · n=" + s.k[i].n + " · " + s.k[i].ts, source: s.k[i].source });
+        for (var i = 0; i < s.k.length; i++) out += rowHtml({ src: "端内知识", kind: "k", id: s.k[i].id, text: s.k[i].claim,
+          meta: s.k[i].status + " · n=" + s.k[i].n + " · " + s.k[i].ts, source: s.k[i].source,
+          tone: s.k[i].status === "refuted" ? "bad" : "",
+          acts: s.k[i].status === "pending" ? adoptBtns(s.k[i]) : "" });
         for (var j = 0; j < s.e.length; j++) out += rowHtml({ src: "端内错误", kind: "e", id: s.e[j].id, text: s.e[j].phenomenon, meta: "复发 " + s.e[j].recurrences + " · " + s.e[j].ts, source: "对策：" + s.e[j].fix });
         for (var m = 0; m < s.l.length; m++) out += rowHtml({ src: "端内变更", kind: "k", id: s.l[m].id, text: s.l[m].change, meta: s.l[m].ts, source: "回滚：" + s.l[m].rollback });
         for (var g = 0; g < s.g.length; g++) out += rowHtml({ src: "端内台账", kind: "k", id: s.g[g].id, text: s.g[g].task, meta: s.g[g].ts + " · n=" + s.g[g].n, source: s.g[g].conclusion });
@@ -620,6 +641,17 @@ var BRAIN = (function () {
       }
     }
     paintDue();
+    /* v652：采纳按钮（人工动作；n<3 会被 verify() 拒，错误原因直接显示） */
+    var ads = document.querySelectorAll("button[data-adopt]");
+    for (var a2 = 0; a2 < ads.length; a2++) {
+      ads[a2].onclick = function () {
+        var id = this.getAttribute("data-adopt"), r = this.getAttribute("data-r");
+        var tip = r === "verified" ? "采纳为已验证（会进桌面镜像）" : (r === "refuted" ? "标记已证伪（以后搜索会标灰、不再当结论用）" : "退役（拿不到证据，长期挂起会被退役）");
+        if (!confirm("确认对 " + id + " 执行「" + tip + "」？")) return;
+        try { var x = verify(id, r); render(); alert(id + " 已置为 " + x.status + "（" + x.verified_at + "）"); }
+        catch (e2) { alert("没改成：" + e2.message + "\n（这是铁律拦的，不是白忙）"); }
+      };
+    }
     var rb = document.getElementById("brainRevisitBtn");
     if (rb) rb.onclick = function () {
       var box2 = document.getElementById("brainDue");
@@ -630,7 +662,7 @@ var BRAIN = (function () {
   function init() {
     try {
       var hv = document.getElementById("brainKbVer");
-      if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v651 · " + (tt.k_verified || 0) + " 条 · 只读"; }
+      if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v652 · " + (tt.k_verified || 0) + " 条 · 只读"; }
     } catch (e) { }
     try { render(); } catch (e) { }
     /* v651：启动静默回访（到期 + 有快照才跑；离线、无到期、取数失败都静默跳过） */
