@@ -1,4 +1,4 @@
-/* v1.60.650 脑体 · 端内知识库与账本（含到期回访闭环）
+/* v1.60.651 脑体 · 端内知识库与账本（含到期回访闭环 + 欠账四类拆分 + 启动静默回访）
    设计边界（与桌面 future-brain 同一套铁律，端内只做确定性的事，不做判断）：
    1. 内置只读镜像 window.__BRAIN_KB = verified 知识 + open 错误模式（pending 不当结论用）
    2. 端内账本 localStorage：ct_brain_v1 = {k:[],e:[],l:[],g:[],meta:{}}
@@ -31,6 +31,7 @@ var BRAIN = (function () {
     return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
   }
   function code6(s) { var m = String(s == null ? "" : s).match(/([0-9]{6})/); return m ? m[1] : ""; }
+  var autoRev = null; /* v651：启动自动回访的结果，仅内存，不落账本 */
 
   function empty() { return { k: [], e: [], l: [], g: [], meta: { ver: 1, since: stamp() } }; }
   function store() {
@@ -176,6 +177,29 @@ var BRAIN = (function () {
     hit.suggest = sug;
     save(s);
     return { id: id, counted: true, result: j, n: hit.n, hits: hits, hit_rate: hit.hit_rate, suggest: sug };
+  }
+
+  /* v651：启动时静默回访（到期且有快照的才跑；串行避开限流；失败静默跳过，不打扰用户） */
+  function autoRevisit(opt) {
+    opt = opt || {};
+    var td = today();
+    var ds = dueList().filter(function (x) { return x.hasSnap && x.symbol && x.due && x.due <= td; });
+    if (opt.limit) ds = ds.slice(0, opt.limit);
+    var out = { tried: 0, counted: 0, hits: 0, ids: [], skipped: 0 };
+    if (!ds.length) return Promise.resolve(out);
+    var i = 0;
+    function step() {
+      if (i >= ds.length) return Promise.resolve(out);
+      var x = ds[i++];
+      out.tried++;
+      return fetchDaily(x.symbol, 60).then(function (bars) {
+        var r = revisit(x.id, bars);
+        if (r.counted) { out.counted++; if (r.result.hit) out.hits++; out.ids.push(x.id); }
+        else out.skipped++;
+        return step();
+      }).catch(function () { out.skipped++; return step(); });
+    }
+    return step();
   }
 
   function dueList() {
@@ -334,7 +358,7 @@ var BRAIN = (function () {
   var GFIELDS = ["task", "conclusion", "evidence", "n", "accepted"];
   function exportJsonl() {
     var s = store(), lines = [];
-    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.650", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
+    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.651", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
     function dump(t, arr, fields) {
       for (var i = 0; i < arr.length; i++) {
         var o = { t: t }, src = arr[i];
@@ -462,8 +486,21 @@ var BRAIN = (function () {
         '</b> · 变更 <b>' + (df.changed_n || 0) + '</b>' +
         (tot ? '' : '（与桌面一致，没有新盖章的结论）') + '</div>';
     }
-    if (st.overdue > 0 && st.k_pending === 1) {
-      h += '<div style="font-size:11.5px;color:#8a5200;margin-top:4px">端内待验证 1 条（今天沉淀的观察），到期需 verify 或 retired，不允许无限挂 pending。</div>';
+    /* v651：桌面欠账拆分（把「停滞 521」拆成能办的四类，端内只读展示） */
+    var au = tr.audit || null;
+    if (au) {
+      h += '<div style="font-size:11px;color:#6b7078;line-height:1.7;margin-top:3px">桌面 pending ' + (au.pending || "-") +
+        ' 条拆开看：理论 <b>' + (au.doctrine || 0) + '</b>（靠出处与复现）· 工程 <b>' + (au.engineering || 0) +
+        '</b>（靠测试复现）· 预测 <b>' + (au.forecast || 0) + '</b>（其中带标的 ' + (au.forecast_with_code || 0) +
+        ' 条可走行情回访）· 未分类 <b>' + (au.other || 0) + '</b>（需补口径）</div>';
+    }
+    /* v651：启动时静默回访的结果（没有就不显示） */
+    if (autoRev && autoRev.tried) {
+      h += '<div style="font-size:11px;color:' + (autoRev.counted ? "#1f6f43" : "#8a5200") + ';line-height:1.7;margin-top:3px">' +
+        '启动自动回访：试 ' + autoRev.tried + ' 条 · 计数 ' + autoRev.counted + ' · 命中 ' + autoRev.hits +
+        (autoRev.skipped ? ' · 跳过 ' + autoRev.skipped + '（取数失败或无新 K 线）' : '') + '</div>';
+    }
+    if (st.overdue > 0 && st.k_pending === 1) {      h += '<div style="font-size:11.5px;color:#8a5200;margin-top:4px">端内待验证 1 条（今天沉淀的观察），到期需 verify 或 retired，不允许无限挂 pending。</div>';
     }
     var SB = 'style="flex:0 0 auto;width:auto;height:auto;font-size:11.5px;padding:5px 12px;line-height:1.5;border-radius:9px"';
     h += '<div style="display:flex;gap:6px;margin:8px 0 6px;align-items:center"><input id="brainQ" placeholder="搜结论/错误/标的（如 分批、背驰、平安银行）" ' +
@@ -593,9 +630,21 @@ var BRAIN = (function () {
   function init() {
     try {
       var hv = document.getElementById("brainKbVer");
-      if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v650 · " + (tt.k_verified || 0) + " 条 · 只读"; }
+      if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v651 · " + (tt.k_verified || 0) + " 条 · 只读"; }
     } catch (e) { }
     try { render(); } catch (e) { }
+    /* v651：启动静默回访（到期 + 有快照才跑；离线、无到期、取数失败都静默跳过） */
+    try {
+      if (typeof navigator === "undefined" || navigator.onLine !== false) {
+        setTimeout(function () {
+          try {
+            autoRevisit({ limit: 3 }).then(function (r) {
+              if (r && r.tried) { autoRev = r; try { render(); } catch (e2) { } }
+            }).catch(function () { });
+          } catch (e2) { }
+        }, 900);
+      }
+    } catch (e) { }
   }
 
   return { init: init, render: render, store: store, save: save, stats: stats, check: check, search: search,
