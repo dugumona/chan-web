@@ -1518,6 +1518,12 @@ function candsBlock(d, lvName){
           if (p.energy_wait && p.energy_wait.txt) {
             _en += '<div style="font-size:10px;color:#0b6b38;margin-top:2px">' + esc(p.energy_wait.txt) + '</div>';
           }
+          if (p.sell_confirm && p.sell_confirm.txt) {
+            /* 一卖侧确认：双确认蓝紫、只顺势琥珀、无确认灰 —— 颜色本身就是「能不能当依据」的提示 */
+            var _sc = p.sell_confirm, _scC = _sc.level === '双确认' ? '#1f4e9c' : (_sc.level === '只顺势' ? '#8a6d00' : '#6b7078');
+            _en += '<div style="font-size:10px;color:' + _scC + ';margin-top:2px">'
+              + '<b>' + esc(_sc.level) + '</b> · ' + esc(_sc.txt) + '</div>';
+          }
           if (p.energy_nodata) {
             _en += '<div style="font-size:10px;color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</div>';
           }
@@ -1701,6 +1707,10 @@ function candsBlock(d, lvName){
             + (c.energy_conf.p ? '可靠度 ' + c.energy_conf.p + '%：' : '') + esc(c.energy_conf.txt || '') + '</span>' : '')
           + (c.energy_wait && c.energy_wait.txt
             ? '<br><span style="color:#0b6b38">' + esc(c.energy_wait.txt) + '</span>' : '')
+          + (c.sell_confirm && c.sell_confirm.txt
+            ? '<br><span style="color:' + (c.sell_confirm.level === '双确认' ? '#1f4e9c'
+              : (c.sell_confirm.level === '只顺势' ? '#8a6d00' : '#6b7078')) + '"><b>'
+            + esc(c.sell_confirm.level) + '</b> · ' + esc(c.sell_confirm.txt) + '</span>' : '')
           + (c.energy_nodata ? '<br><span style="color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</span>' : '')
           + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
       }

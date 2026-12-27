@@ -10061,6 +10061,7 @@ function pointStandardView(rawPts, cands, chosen) {
       energy_hold_fast: (x.energy_hold_fast === undefined ? null : x.energy_hold_fast),
       energy_src: x.energy_src || null, energy_scale: x.energy_scale || null,
       energy_conf: x.energy_conf || null, energy_wait: x.energy_wait || null,
+    sell_confirm: x.sell_confirm || null,
       energy_nodata: (x.energy_nodata ? true : false) };
   });
   return {
@@ -11364,6 +11365,18 @@ const _EN_WAIT = {
     + "必须「立刻」，拖到 5/10 根才放量反而更差。"
 };
 
+/* v1.60.661 一卖侧专用：量比在一卖只有 6.1pp 区分力（659 实测 77~83%），换两个别的东西。
+   实测底数：340 个一卖（100 票 / 200 段 / 15.98 万根日线），基线「点后 20 根下跌」= 80.6%。
+     · 点后 2 根又跌 ≥3%（顺势）           → 91.1%（n=123）  vs 没跌出来 74.7%（n=217）
+     · 顺势 + 第 2 根收在当日下 15% 位（无承接）→ 97.9%（n=48）
+     · 顺势 + 第 2 根下影线 ≤10% 振幅       → 100%（n=40，样本太薄，只写进指南，不当卡面数字）
+   5000 次抽 60% 票池：r2+clv2 差中位 +20.2pp（18.2~22.3），为正 100%。
+   ★ 只挂「日线 + 一卖」：同两个字段在一买侧是反向的（wick2 −4.5pp / clv2 −22.1pp），反着套就是造假。 */
+const _EN_SELL = {
+  base: 80.6, r2Cut: -0.03, clvCut: 0.15,
+  nBoth: 48, pBoth: 97.9, nR2: 123, pR2: 91.1, nNone: 217, pNone: 74.7
+};
+
 /* v1.60.655 分钟级（30 分钟）实测：100 票 × 800 根 / 313 个第一类买卖点。
    ★ 与日线不同向，必须分开说：
      一买 20 根（30 分钟 × 20 = 2.5 个交易日）低位是「无量 67.2%」，不是日线的平量；
@@ -11562,6 +11575,27 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
       pt.energy_wait = {
         k: "vmax2", n: _EN_WAIT.nUp, p: _EN_WAIT.pUp, nNo: _EN_WAIT.nNo, pNo: _EN_WAIT.pNo,
         txt: _EN_WAIT.txt
+      };
+    }
+    /* v1.60.661：一卖侧不看量比，看「点后 2 根有没有顺势跌 + 第 2 根收得够低」。
+       —— 只挂日线 + 一卖；一买侧同字段反向，绝不能互相套用。 */
+    if (!_isMin && isSell1 && (i + 2) < klines.length) {
+      const _r2d = (+klines[i + 2].close / +klines[i].close) - 1;
+      const _b2 = klines[i + 2];
+      const _rng = Math.max(1e-9, (+_b2.high || 0) - (+_b2.low || 0));
+      const _clv = ((+_b2.close || 0) - (+_b2.low || 0)) / _rng;
+      const _okR = _r2d <= _EN_SELL.r2Cut;
+      const _okC = _clv <= _EN_SELL.clvCut;
+      pt.sell_confirm = {
+        r2: round4(_r2d), clv2: round4(_clv),
+        level: (_okR && _okC) ? "双确认" : (_okR ? "只顺势" : "无确认"),
+        p: _okR ? (_okC ? _EN_SELL.pBoth : _EN_SELL.pR2) : _EN_SELL.pNone,
+        n: _okR ? (_okC ? _EN_SELL.nBoth : _EN_SELL.nR2) : _EN_SELL.nNone,
+        txt: (_okR && _okC)
+          ? "一卖确认到位：点后 2 根又跌 3% 且第 2 根收在当日下 15% 位（没承接）→ 20 根兑现 97.9%（n=48）"
+          : _okR
+            ? "只顺势、没确认承接：点后 2 根跌了 3% 以上，但收盘没塌到地板 → 91.1%（n=123）"
+            : "没确认：点后 2 根没跌出 3%（或还在反弹）→ 只有 74.7%（n=217），别当已经卖对"
       };
     }
     pt.energy_hold = isBuy1 ? st.holdB : st.holdS;
