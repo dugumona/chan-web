@@ -12156,6 +12156,45 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
   };
   const exitHolds = effArr.length ? EXIT_HOLDS.map(function (N) { return holdAggOf(effArr, N); }).filter(Boolean) : [];
   const trailEff = effArr.length ? trailStat(effArr) : null;
+  /* v1.60.648：分批止盈（半仓 5 日 + 半仓拿住）。真实 147 条公共子集：单笔 5.12%、日均 0.41%、
+     命中 86.4%、最差 −7.91%——正好落在两档中间，是「既不想放掉大波段、又不想占半个月」的折中，
+     但它不创造额外收益：5 日档 4.02% 与拿住 6.21% 的加权就是它，别当成第三档本事（tools/_v648_split.js）。 */
+  const splitStat = function (arr) {
+    const vs = [], ds = [];
+    arr.forEach(function (s) {
+      const i0 = s.i0 + MAIN_LAG, mul = s.dir === "空" ? -1 : 1;
+      const e = closes[i0], j5 = i0 + 5;
+      if (!isFinite(e) || e <= 0) return;
+      if (j5 >= closes.length || !isFinite(closes[j5])) return;
+      const g5 = mul * (closes[j5] / e - 1);
+      let mx = e, mn = e, px = null, kd = TRAIL_TD;
+      for (let k = 1; k <= TRAIL_TD; k++) {
+        const j = i0 + k;
+        if (j >= closes.length) break;
+        if (!isFinite(closes[j])) break;
+        const a = atr14[j];
+        if (mul > 0) {
+          mx = Math.max(mx, closes[j]);
+          if (a !== null && isFinite(a) && closes[j] <= mx - TRAIL_MULT * a) { px = closes[j]; kd = k; break; }
+        } else {
+          mn = Math.min(mn, closes[j]);
+          if (a !== null && isFinite(a) && closes[j] >= mn + TRAIL_MULT * a) { px = closes[j]; kd = k; break; }
+        }
+      }
+      if (px === null) { px = closes[Math.min(i0 + TRAIL_TD, closes.length - 1)]; kd = TRAIL_TD; }
+      const gt = mul * (px / e - 1);
+      vs.push(0.5 * g5 + 0.5 * gt - COST);
+      ds.push(0.5 * 5 + 0.5 * kd);
+    });
+    if (!vs.length) return null;
+    const mean = vs.reduce(function (a, b) { return a + b; }, 0) / vs.length;
+    const net = mean * 100;
+    const held = ds.reduce(function (a, b) { return a + b; }, 0) / ds.length;
+    return { n: vs.length, w: 0.5, label: "半仓 5 日 + 半仓拿住", net_pct: round4(net),
+      hit_pct: round4(vs.filter(function (v) { return v > 0; }).length / vs.length * 100),
+      hold_days: round4(held), day_pct: round4(net / Math.max(held, 0.1)) };
+  };
+  const splitEff = effArr.length ? splitStat(effArr) : null;
 
   return Object.assign({}, empty, {
     available: true, reason: null, bars: klines.length, signals_n: sigs.length,
@@ -12204,6 +12243,8 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
         rule: "主口径持 5 日兑现（命中最高）；「拿住」档 = ATR(14) 跟踪止损 3×，最长 20 日",
         holds: exitHolds,
         trail: trailEff,
+        /* v1.60.648：半仓 5 日 + 半仓拿住（折中档，不是第三档本事） */
+        split: splitEff,
         verdict: (function () {
           const f2 = function (v) { return Number(v).toFixed(2); };
           const f1 = function (v) { return Number(v).toFixed(1); };
@@ -12218,7 +12259,9 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
         })(),
         basis: "40 只 143 条公共子集：持 1/3/5/10/20 日 1.49/3.05/4.01/5.27/6.39%（日均 1.49/1.02/0.80/0.53/0.32）——单笔随时长涨、日均随时长掉；"
           + "结构止损 +1R/2R/3R 只有 1.58/2.55/3.28%（日均 0.51/0.44/0.43、最差 −9.02%），ATR2 止损 5.87/5.99%，全部不如「什么都不做持 5 日」——固定止损与 R 倍目标位在这套信号上是负贡献；"
-          + "ATR 跟踪 3× 6.19%（逐票 29 胜 10 负、按票等权 5.85% vs 4.17%、前后半 6.33/6.04 稳定、0.5% 滑点仍 5.69%、前 5 笔只占 20.9%）（tools/_v647_exit.js）"
+          + "ATR 跟踪 3× 6.19%（逐票 29 胜 10 负、按票等权 5.85% vs 4.17%、前后半 6.33/6.04 稳定、0.5% 滑点仍 5.69%、前 5 笔只占 20.9%）（tools/_v647_exit.js）；"
+          + "半仓 5 日 + 半仓拿住 5.12%/命中 86.4%/最差 −7.91%（147 条）——就是两档的加权，折中而不增强；"
+          + "资金层（日级组合曲线，信号 39 条/年）：持 5 日 K=1 年化 33.8%/回撤 7.2%/Calmar 4.69，拿住 K=1 年化 23.3% 但回撤 19.4%、占用 52% 时间（Calmar 1.20）——放组合里持 5 日的风险调整后更优（tools/_v648_split.js）"
       },
       noise_n: noiseArr.length,
       noise_note: !n3 ? "本票无「不可比」信号" :

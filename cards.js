@@ -3851,10 +3851,15 @@ function execBtDetailHtml(d){
         return '持' + x.d + '日 <b style="color:' + cc + '">' + f2d(x.net_pct) + '%</b>/命中' + f1d(x.hit_pct) + '%';
       }).join(' ｜ ') +
       (ex.trail ? ' ｜ 拿住 <b style="color:#0b5394">' + f2d(ex.trail.net_pct) + '%</b>/命中' + f1d(ex.trail.hit_pct) +
-        '%/均持' + Math.round(Number(ex.trail.hold_days)) + '天' : '') + '</div>';
+        '%/均持' + Math.round(Number(ex.trail.hold_days)) + '天' : '') +
+      (ex.split ? ' ｜ 分批 <b style="color:#6a1b9a">' + f2d(ex.split.net_pct) + '%</b>/命中' + f1d(ex.split.hit_pct) +
+        '%/均持' + Math.round(Number(ex.split.hold_days)) + '天' : '') + '</div>';
     h += '<div class="op-line" style="font-size:9px;color:' +
       ((ex.trail && ex.holds.filter(function(x){ return x.d === 5; })[0] && ex.trail.net_pct - ex.holds.filter(function(x){ return x.d === 5; })[0].net_pct > 1) ? '#0b5394' : '#6b7078') +
       ';line-height:1.6">' + esc(ex.verdict || '') + '</div>';
+    if (ex.split) h += '<div class="op-line" style="font-size:9px;color:#6a1b9a;line-height:1.6">分批（半仓 5 日 + 半仓拿住）：单笔 <b>' +
+      f2d(ex.split.net_pct) + '%</b>、日均 ' + f2d(ex.split.day_pct) + '%、均持 ' + Math.round(Number(ex.split.hold_days)) +
+      ' 天——正好落在两档中间，是折中不是增强（147 条实测：两档加权而已，别当第三档本事）</div>';
     if (ex.basis) h += '<div class="op-line" style="font-size:9px;color:#6b7078">依据：' + esc(ex.basis) + '</div>';
   }
   if (e.note) h += '<div class="op-line" style="font-size:9px;color:#6b7078">' + esc(e.note) + '</div>';
