@@ -1493,6 +1493,8 @@ function candsBlock(d, lvName){
           var _ec2 = p.energy_tier === '平量' ? '#a05a00' : (p.energy_tier === '无量' ? '#1565c0' : (p.energy_tier === '巨量' ? '#1b5e20' : '#6b7078'));
           _en = '<div style="font-size:10px;color:' + _ec2 + '">背驰量能：<b>' + esc(p.energy_tier) + '</b>'
             + (p.energy_ratio !== null && p.energy_ratio !== undefined ? '（量比 ' + p.energy_ratio + '）' : '')
+            + (p.energy_n ? ' · 同档 n=' + p.energy_n + (p.energy_n < 30 ? '（薄样本）' : '') : '')
+            + (p.energy_hold_fast ? ' · ' + p.energy_hold_fast + ' 根内兑现' : '')
             + (p.energy_hold ? ' · 建议持有 ' + p.energy_hold + ' 根' : '')
             + '<br><span style="color:#6b7078">' + esc(p.hold_hint || '') + '</span></div>';
         }
@@ -1653,15 +1655,19 @@ function candsBlock(d, lvName){
           + (c.volume_ratio !== undefined && c.volume_ratio !== null ? '（回抽笔均量 / 离开段均量 = ' + c.volume_ratio + '）' : '')
           + '<span style="color:#6b7078"> · 经验层，结构准入不看它（原文未给量比阈值，0.7/0.95 为本引擎设定）</span></div>';
       }
-      /* v1.60.653 第一类买卖点的量能档（真实回测 60 段 / 4.8 万根日线，两段市场状态交叉验证）：
-         平量档（量比 0.8–1.2）在一买上只有 55%/4.7%，是无量（83%/+13.9%）与温和（75%/+7.9%）的洼地，
-         所以不是删信号，而是把「这一档历史上赔率低」直接写在卡上，并把建议持有期跟着档位走。 */
+      /* v1.60.654 第一类买卖点的量能档（扩容反证：100 票 × 2 段 / 200 段 / 15.98 万根日线 / 656 点）：
+         一买四档 20 根 = 无量 81%/+9.1%（n=70）、平量 70%/+5.9%（n=95）、温和 77%/+9.6%（n=93）、巨量 95%/+12.7%（n=20）。
+         653 的「平量只有 55%」是 60 段样本的低估，扩容后上修到 70%——仍然是四档最低，但领先幅度从 20pp 收窄到 8pp，
+         所以文案从「最差、别做」改成「最低的一档，但不是不能做」，并强制显示同档样本 n（n<30 视为薄样本）。
+         一卖侧排序不成立（平量 83% 反而不是最差），只用「巨量偏强 / 温和偏弱」做方向暗示。 */
       if (c.energy_tier && /一买|一卖/.test(String(c.type))) {
         var _ec = c.energy_tier === '平量' ? '#a05a00'
           : (c.energy_tier === '无量' ? '#1565c0'
           : (c.energy_tier === '巨量' ? '#1b5e20' : '#6b7078'));
         h += '<div style="font-size:10px;color:' + _ec + '">背驰量能：<b>' + esc(c.energy_tier) + '</b>'
           + (c.energy_ratio !== undefined && c.energy_ratio !== null ? '（背驰日量 / 前 20 根均量 = ' + c.energy_ratio + '）' : '')
+          + (c.energy_n ? ' · 同档 n=' + c.energy_n + (c.energy_n < 30 ? '（薄样本）' : '') : '')
+          + (c.energy_hold_fast ? ' · ' + c.energy_hold_fast + ' 根内兑现' : '')
           + (c.energy_hold ? ' · 建议持有 ' + c.energy_hold + ' 根' : '')
           + '<br><span style="color:#6b7078">' + esc(c.hold_hint || '') + '</span>'
           + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
