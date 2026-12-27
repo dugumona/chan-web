@@ -1,5 +1,17 @@
 /* Chan-Theory v1.60.331 · 卡片/区块 HTML 生成器（自 app.js 拆出，纯函数：入参 → HTML 字符串）
    依赖的全局函数/常量全部在调用时解析，本文件加载期无副作用。 */
+
+/* v1.60.655：分钟级 K 线的 date 是 12 位原始串（YYYYMMDDHHMM），直接渲染成 202612081000
+   用户读不出几点，这里统一显示成 2026-12-08 10:00；日线（8 位或带横线）保持原样。 */
+function fmtKDate(x) {
+  var t = String(x == null ? "" : x).trim();
+  if (/^\d{12}$/.test(t)) {
+    return t.slice(0, 4) + "-" + t.slice(4, 6) + "-" + t.slice(6, 8) + " " + t.slice(8, 10) + ":" + t.slice(10, 12);
+  }
+  if (/^\d{8}$/.test(t)) return t.slice(0, 4) + "-" + t.slice(4, 6) + "-" + t.slice(6, 8);
+  return t;
+}
+
 function shortBlock(dDaban, klDaban, dT0, klT0, skipT0){
   const db = computeDaban(klDaban, dDaban);
   const t0 = computeT0(klT0, dT0);
@@ -1493,6 +1505,7 @@ function candsBlock(d, lvName){
           var _ec2 = p.energy_tier === '平量' ? '#a05a00' : (p.energy_tier === '无量' ? '#1565c0' : (p.energy_tier === '巨量' ? '#1b5e20' : '#6b7078'));
           _en = '<div style="font-size:10px;color:' + _ec2 + '">背驰量能：<b>' + esc(p.energy_tier) + '</b>'
             + (p.energy_ratio !== null && p.energy_ratio !== undefined ? '（量比 ' + p.energy_ratio + '）' : '')
+            + (p.energy_scale ? ' · 口径 ' + esc(p.energy_scale) : '')
             + (p.energy_n ? ' · 同档 n=' + p.energy_n + (p.energy_n < 30 ? '（薄样本）' : '') : '')
             + (p.energy_hold_fast ? ' · ' + p.energy_hold_fast + ' 根内兑现' : '')
             + (p.energy_hold ? ' · 建议持有 ' + p.energy_hold + ' 根' : '')
@@ -1501,7 +1514,7 @@ function candsBlock(d, lvName){
         h += '<div class="cand ' + (p.dir === "多" ? "buy" : "sell") + '">'
           + '<span class="tag">' + esc(p.type) + '</span>'
           + '<span class="price">' + (p.price === null ? "—" : p.price) + '</span>'
-          + '<div style="font-size:10px;color:#6b7078">' + esc(p.date) + (p.basis ? ' · ' + esc(p.basis) : '') + '</div>'
+          + '<div style="font-size:10px;color:#6b7078">' + esc(fmtKDate(p.date)) + (p.basis ? ' · ' + esc(p.basis) : '') + '</div>'
           + _en + '</div>';
       });
       h += '<div style="font-size:10px;color:#8a6d00;margin:2px 0 6px">以下「工程门槛集」只作对照，不等于原文定义。</div>';
@@ -1666,6 +1679,7 @@ function candsBlock(d, lvName){
           : (c.energy_tier === '巨量' ? '#1b5e20' : '#6b7078'));
         h += '<div style="font-size:10px;color:' + _ec + '">背驰量能：<b>' + esc(c.energy_tier) + '</b>'
           + (c.energy_ratio !== undefined && c.energy_ratio !== null ? '（背驰日量 / 前 20 根均量 = ' + c.energy_ratio + '）' : '')
+          + (c.energy_scale ? ' · 口径 ' + esc(c.energy_scale) : '')
           + (c.energy_n ? ' · 同档 n=' + c.energy_n + (c.energy_n < 30 ? '（薄样本）' : '') : '')
           + (c.energy_hold_fast ? ' · ' + c.energy_hold_fast + ' 根内兑现' : '')
           + (c.energy_hold ? ' · 建议持有 ' + c.energy_hold + ' 根' : '')
@@ -1677,7 +1691,7 @@ function candsBlock(d, lvName){
         if (_wp) h += '<div style="font-size:10px;color:#6b7078">观察对象：第 ' + ((c.pen_idx !== undefined ? c.pen_idx : c.from_pen) + 1) + ' 笔（' + (_wp.dir === 'up' ? '向上' : '向下') + '，' + esc(_wp.start_date) + '→' + esc(_wp.end_date) + '）——观察态盯的是离开/反抽那一笔，不是买卖点所在笔</div>';
       }
       if (c.date_fixed && c.date_pen_end) {
-        h += '<div style="font-size:10px;color:#6b7078">日期口径：' + esc(c.date) + ' 为该极值出现的 K 线；笔/段结束日是 ' + esc(c.date_pen_end) + '（价与日期同源，不再拿段尾配段内极值）</div>';
+        h += '<div style="font-size:10px;color:#6b7078">日期口径：' + esc(fmtKDate(c.date)) + ' 为该极值出现的 K 线；笔/段结束日是 ' + esc(fmtKDate(c.date_pen_end)) + '（价与日期同源，不再拿段尾配段内极值）</div>';
       }
       h += '<div style="margin-top:2px">' + esc(c.note) + '</div>';
       if (c.actionability === "watch") {

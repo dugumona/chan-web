@@ -10059,7 +10059,7 @@ function pointStandardView(rawPts, cands, chosen) {
       energy_hold: (x.energy_hold === undefined ? null : x.energy_hold),
       energy_n: (x.energy_n === undefined ? null : x.energy_n),
       energy_hold_fast: (x.energy_hold_fast === undefined ? null : x.energy_hold_fast),
-      energy_src: x.energy_src || null };
+      energy_src: x.energy_src || null, energy_scale: x.energy_scale || null };
   });
   return {
     chosen: chosen, options: ["original", "engineering"], labels: PS_LABELS, rule: PS_RULE,
@@ -11333,10 +11333,43 @@ const _EN_STAT = {
     tipB: "巨量背驰：四档最强，20 根是甜点，40 根以后要盯量能是否续",
     tipS: "巨量顶背驰：一卖里唯一能排到最强的档，20 根内见结果" }
 };
-function annotateEnergyTier(ptsIn, pens, klines) {
+
+/* v1.60.655 分钟级（30 分钟）实测：100 票 × 800 根 / 313 个第一类买卖点。
+   ★ 与日线不同向，必须分开说：
+     一买 20 根（30 分钟 × 20 = 2.5 个交易日）低位是「无量 67.2%」，不是日线的平量；
+     巨量在 5 根只有 68%（日线是巨量最强），要 20 根才起来；
+     5 根（0.6 个交易日）绝大多数档 ≥88%，但那是「几小时内反弹」的常识，不是结构胜率。 */
+const _EN_STAT_M = {
+  "无量": { cut: 0.8, nB: 64, nS: 27,
+    b1: "20 根(2.5个交易日) 67.2%、平均 +1.6%（n=64）——分钟级最低的一档，与日线的「平量最低」不同",
+    s1: "20 根 85%、平均 +1.8%（n=27）", holdB: 10, holdS: 10, fastB: 5, fastS: 5,
+    tipB: "缩量背驰（分钟级）：5 根内 97% 但 20 根掉到 67%，只做超短，别当波段底",
+    tipS: "缩量顶背驰（分钟级）：10 根内处理，别等" },
+  "平量": { cut: 1.2, nB: 47, nS: 20,
+    b1: "20 根 72.3%、平均 +4.6%（n=47）——分钟级里它不是最差档（日线才是）",
+    s1: "20 根 90%、平均 +2.2%（n=20）", holdB: 40, holdS: 10, fastB: 10, fastS: 5,
+    tipB: "平量背驰（分钟级）：40 根 85%/+5.6% 是这一档的甜点，和日线「平量最差」正好相反",
+    tipS: "平量顶背驰（分钟级）：10 根内处理" },
+  "温和": { cut: 2.0, nB: 65, nS: 32,
+    b1: "20 根 80.0%、平均 +3.9%（n=65）——分钟级里偏稳的一档",
+    s1: "20 根 78%、平均 +1.3%（n=32）", holdB: 20, holdS: 20, fastB: 5, fastS: 5,
+    tipB: "温和放量（分钟级）：20 根内见结果，别拖过 40 根",
+    tipS: "温和放量顶背驰（分钟级）：一卖里偏弱，5 根内不走容易被打回" },
+  "巨量": { cut: 1e9, nB: 38, nS: 20,
+    b1: "20 根 84.2%、平均 +2.5%（n=38）；但 5 根只有 68.4%（日线里巨量最强，这里不是）",
+    s1: "20 根 80%、平均 +1.6%（n=20）", holdB: 20, holdS: 20, fastB: 20, fastS: 20,
+    tipB: "巨量背驰（分钟级）：5 根只有 68.4% 是四档最差，要等 20 根才起来，别追第一根",
+    tipS: "巨量顶背驰（分钟级）：20 根内见结果" }
+};
+function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
   /* 入参兼容两种：点数组，或 rawBuySellPoints 返回的 {points, counts, ...} 包装 */
   const pts = Array.isArray(ptsIn) ? ptsIn : ((ptsIn && ptsIn.points) || []);
   if (!pts.length || !pens || !klines) return ptsIn;
+  /* v1.60.655 级别分流：分钟级用 _EN_STAT_M（实测与日线不同向），日线仍用 _EN_STAT */
+  const _lv = String(levelIn || ((ptsIn && ptsIn.level) || "日线"));
+  const _isMin = /分钟|min/i.test(_lv);
+  const _TAB = _isMin ? _EN_STAT_M : _EN_STAT;
+  const _unit = _isMin ? (_lv + " × 1 根") : "日线 × 1 根";
   for (let k = 0; k < pts.length; k++) {
     const pt = pts[k];
     const t = String(pt.type || "");
@@ -11355,22 +11388,25 @@ function annotateEnergyTier(ptsIn, pens, klines) {
     const vol = +klines[i].volume || 0;
     if (!(mean > 0) || !(vol > 0)) { pt.energy_tier = "无成交量"; pt.energy_note = "该标的没有成交量数据，量能档不适用"; continue; }
     const ratio = round4(vol / mean);
-    let tier = "巨量", st = _EN_STAT["巨量"];
-    if (ratio < 0.8) { tier = "无量"; st = _EN_STAT["无量"]; }
-    else if (ratio < 1.2) { tier = "平量"; st = _EN_STAT["平量"]; }
-    else if (ratio < 2.0) { tier = "温和"; st = _EN_STAT["温和"]; }
+    let tier = "巨量", st = _TAB["巨量"];
+    if (ratio < 0.8) { tier = "无量"; st = _TAB["无量"]; }
+    else if (ratio < 1.2) { tier = "平量"; st = _TAB["平量"]; }
+    else if (ratio < 2.0) { tier = "温和"; st = _TAB["温和"]; }
     pt.energy_tier = tier;
     pt.energy_ratio = ratio;
     pt.energy_n = (isBuy1 ? st.nB : st.nS) || null;
     pt.energy_hold_fast = isBuy1 ? st.fastB : st.fastS;
-    pt.energy_src = "v1.60.654 扩容（100 票 × 2 段 / 200 段 / 15.98 万根日线 / 656 点）";
-    pt.energy_note = "背驰日量比 " + ratio + " 属「" + tier + "」档：真实回测（扩容 100 票 / 200 段 / 15.98 万根日线）"
+    pt.energy_scale = _unit;
+    pt.energy_src = _isMin
+      ? "v1.60.655 分钟级实测（100 票 × 800 根 " + _lv + " / 313 点，与日线不同向）"
+      : "v1.60.654 扩容（100 票 × 2 段 / 200 段 / 15.98 万根日线 / 656 点）";
+    pt.energy_note = "背驰日量比 " + ratio + " 属「" + tier + "」档：真实回测（" + (_isMin ? ("100 票 × 800 根 " + _lv + "，20 根 = 2.5 个交易日") : "扩容 100 票 / 200 段 / 15.98 万根日线") + "）"
       + (isBuy1 ? ("一买 " + st.b1) : ("一卖 " + st.s1))
-      + "；对照 无量/平量/温和/巨量 = 一买 " + _EN_STAT["无量"].b1.split("、")[0] + " / " + _EN_STAT["平量"].b1.split("、")[0]
-      + " / " + _EN_STAT["温和"].b1.split("（")[0] + " / " + _EN_STAT["巨量"].b1.split("、")[0];
+      + "；对照 无量/平量/温和/巨量 = 一买 " + _TAB["无量"].b1.split("、")[0] + " / " + _TAB["平量"].b1.split("、")[0]
+      + " / " + _TAB["温和"].b1.split("（")[0] + " / " + _TAB["巨量"].b1.split("、")[0];
     pt.hold_hint = isBuy1 ? st.tipB : st.tipS;
     pt.energy_hold = isBuy1 ? st.holdB : st.holdS;
-    pt.caliber = (pt.caliber || "") + "＋量能档（v1.60.654 扩容实测）";
+    pt.caliber = (pt.caliber || "") + (_isMin ? "＋量能档（v1.60.655 分钟级实测）" : "＋量能档（v1.60.654 扩容实测）");
   }
   return ptsIn;
 }
@@ -13870,9 +13906,9 @@ try {
   /* v1.60.653 第一类买卖点量能档：只加字段、不改任何既有数值。
      依据：60 段 / 4.8 万根真实日线（2021-06~2024-09 熊市 30 段 + 2024-07~2026-12 30 段，30 票），
      一买 125 例、一卖 130 例；两段市场状态结论一致（熊市 67%→79%，近期 77%→83%）。 */
-  annotateEnergyTier(rawPts, pens, klines);
+  annotateEnergyTier(rawPts, pens, klines, opts && opts.level);
   /* 同一档位也要挂到用户能看见的候选集（buy_sell_candidates 来自 cands，raw 点只作审计对照） */
-  annotateEnergyTier(cands, pens, klines);
+  annotateEnergyTier(cands, pens, klines, opts && opts.level);
   /* v1.60.177 买卖点主口径：默认原文口径（位置判），工程门槛集降为对照 */
   const ptChosen = pointStandardResolve(opts);
   const ptStd = pointStandardView(rawPts, cands, ptChosen);
