@@ -1488,10 +1488,19 @@ function candsBlock(d, lvName){
     if (_psd.chosen === "original" && (_psd.points || []).length) {
       h += '<div style="font-size:10px;color:#0b6b38;margin:0 0 4px">原文口径点集（按位置判，未过工程门槛）：</div>';
       (_psd.points || []).forEach(function (p) {
+        var _en = "";
+        if (p.energy_tier && /一买|一卖/.test(String(p.type))) {
+          var _ec2 = p.energy_tier === '平量' ? '#a05a00' : (p.energy_tier === '无量' ? '#1565c0' : (p.energy_tier === '巨量' ? '#1b5e20' : '#6b7078'));
+          _en = '<div style="font-size:10px;color:' + _ec2 + '">背驰量能：<b>' + esc(p.energy_tier) + '</b>'
+            + (p.energy_ratio !== null && p.energy_ratio !== undefined ? '（量比 ' + p.energy_ratio + '）' : '')
+            + (p.energy_hold ? ' · 建议持有 ' + p.energy_hold + ' 根' : '')
+            + '<br><span style="color:#6b7078">' + esc(p.hold_hint || '') + '</span></div>';
+        }
         h += '<div class="cand ' + (p.dir === "多" ? "buy" : "sell") + '">'
           + '<span class="tag">' + esc(p.type) + '</span>'
           + '<span class="price">' + (p.price === null ? "—" : p.price) + '</span>'
-          + '<div style="font-size:10px;color:#6b7078">' + esc(p.date) + (p.basis ? ' · ' + esc(p.basis) : '') + '</div></div>';
+          + '<div style="font-size:10px;color:#6b7078">' + esc(p.date) + (p.basis ? ' · ' + esc(p.basis) : '') + '</div>'
+          + _en + '</div>';
       });
       h += '<div style="font-size:10px;color:#8a6d00;margin:2px 0 6px">以下「工程门槛集」只作对照，不等于原文定义。</div>';
     }
@@ -1643,6 +1652,19 @@ function candsBlock(d, lvName){
         h += '<div style="font-size:10px;color:' + _vc + '">回抽量能：<b>' + esc(c.volume_state) + '</b>'
           + (c.volume_ratio !== undefined && c.volume_ratio !== null ? '（回抽笔均量 / 离开段均量 = ' + c.volume_ratio + '）' : '')
           + '<span style="color:#6b7078"> · 经验层，结构准入不看它（原文未给量比阈值，0.7/0.95 为本引擎设定）</span></div>';
+      }
+      /* v1.60.653 第一类买卖点的量能档（真实回测 60 段 / 4.8 万根日线，两段市场状态交叉验证）：
+         平量档（量比 0.8–1.2）在一买上只有 55%/4.7%，是无量（83%/+13.9%）与温和（75%/+7.9%）的洼地，
+         所以不是删信号，而是把「这一档历史上赔率低」直接写在卡上，并把建议持有期跟着档位走。 */
+      if (c.energy_tier && /一买|一卖/.test(String(c.type))) {
+        var _ec = c.energy_tier === '平量' ? '#a05a00'
+          : (c.energy_tier === '无量' ? '#1565c0'
+          : (c.energy_tier === '巨量' ? '#1b5e20' : '#6b7078'));
+        h += '<div style="font-size:10px;color:' + _ec + '">背驰量能：<b>' + esc(c.energy_tier) + '</b>'
+          + (c.energy_ratio !== undefined && c.energy_ratio !== null ? '（背驰日量 / 前 20 根均量 = ' + c.energy_ratio + '）' : '')
+          + (c.energy_hold ? ' · 建议持有 ' + c.energy_hold + ' 根' : '')
+          + '<br><span style="color:#6b7078">' + esc(c.hold_hint || '') + '</span>'
+          + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
       }
       if (String(c.type).indexOf('观察') >= 0 && (c.pen_idx !== undefined || c.from_pen !== undefined)) {
         var _wp = (d.pens || [])[(c.pen_idx !== undefined ? c.pen_idx : c.from_pen)];
