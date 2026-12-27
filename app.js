@@ -1574,7 +1574,7 @@ function runSingle(csv, meta){
   /* v1.60.153：留一份原始 K 线给「深度判据历史兑现率」回放用（只在用户点按钮时才算） */   // v1.60.0：计算口径切换后按原输入重算
   pivotMode();                                             // 把存盘的图像口径注入引擎
   const klines = loadKlines(csv);
-  window.__lastK = { klines: klines, level: meta.level, stock: meta.stock };
+  window.__lastK = { klines: klines, level: meta.level, stock: meta.stock, code: meta.code || "" };
   /* v1.60.366：单级别也自动挂次级别（区间套/中阴才有数据可判） */
   var _low = autoLowerOf(meta), _lowAn = null;
   if (_low) {
@@ -3598,8 +3598,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.649";
-var APP_VC = 831;
+var APP_VERSION = "1.60.650";
+var APP_VC = 832;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。

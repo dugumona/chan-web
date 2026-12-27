@@ -1,16 +1,21 @@
-/* v1.60.649 脑体 · 端内知识库与账本
+/* v1.60.650 脑体 · 端内知识库与账本（含到期回访闭环）
    设计边界（与桌面 future-brain 同一套铁律，端内只做确定性的事，不做判断）：
    1. 内置只读镜像 window.__BRAIN_KB = verified 知识 + open 错误模式（pending 不当结论用）
    2. 端内账本 localStorage：ct_brain_v1 = {k:[],e:[],l:[],g:[],meta:{}}
       k=知识 e=错误模式 l=变更日志 g=任务台账
    3. 硬约束：n<3 只能 pending；变更必须带回滚；错误必须有对策；来源禁词拒收；条目有上限
-   4. 导出/导入走 JSONL（每行带 t 字段），可直接喂给桌面 brain.py / 人工复核
+   4. 到期回访（v650）：沉淀时存快照（标的/末根日期/末收盘/中枢上下沿/结构态），
+      到期后用真实行情回访，命中才 +1 样本，n≥3 且全命中才建议 verified —— 仍要人工点
+   5. 导出/导入走 JSONL（每行带 t 字段，全字段白名单，可直接喂给桌面 brain.py）
    不做：不改引擎参数、不改代码、不调用模型、不自动采纳。 */
 var BRAIN = (function () {
   var K = "ct_brain_v1";
   var MAXK = 300, MAXE = 200, MAXL = 120, MAXG = 120, MAXBYTES = 400 * 1024;
   var BAD_SRC = ["经验表明", "我觉得", "大概", "据说", "众所周知", "应该是"];
   var LIMIT = 30;
+  var DUE_DAYS = 14;          /* 沉淀后多久到期（自然日，宽于 5 个交易日的兑现窗口） */
+  var NEED_N = 3;             /* 铁律：n≥3 才可能 verified */
+  var HIT_RATIO = 0.6;        /* 盘整延续判定：窗口内收盘落在中枢内的比例 */
 
   function nvget(k) { try { return (typeof nvGet === "function") ? nvGet(k) : localStorage.getItem(k); } catch (e) { return null; } }
   function nvset(k, v) { try { if (typeof nvSet === "function") nvSet(k, v); else localStorage.setItem(k, v); } catch (e) { } }
@@ -19,6 +24,13 @@ var BRAIN = (function () {
   function stamp() { return today() + " " + new Date().toTimeString().slice(0, 5); }
   function seq() { return String(Date.now()).slice(-5) + String(Math.floor(Math.random() * 90) + 10); }
   function cut(s, n) { s = String(s == null ? "" : s).trim(); return s.length > n ? s.slice(0, n) + "…" : s; }
+  function addDays(dstr, n) {
+    var p = String(dstr || today()).split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    d.setDate(d.getDate() + n);
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function code6(s) { var m = String(s == null ? "" : s).match(/([0-9]{6})/); return m ? m[1] : ""; }
 
   function empty() { return { k: [], e: [], l: [], g: [], meta: { ver: 1, since: stamp() } }; }
   function store() {
@@ -46,8 +58,18 @@ var BRAIN = (function () {
     var conf = (typeof o.confidence === "number") ? o.confidence : 0.6;
     var st = o.status || (n < 3 ? "pending" : (conf >= 0.8 ? "verified" : "pending"));
     if (n < 3 && st === "verified") throw new Error("n=" + n + " < 3，按铁律只能 pending");
+    var due = o.due || (st === "pending" ? addDays(today(), DUE_DAYS) : null);
+    var snap = null;
+    if (o.snapshot && o.snapshot.symbol) {
+      snap = { symbol: cut(o.snapshot.symbol, 24), level: cut(o.snapshot.level, 8) || "日线",
+        lastDate: o.snapshot.lastDate || "", lastClose: +o.snapshot.lastClose || 0,
+        zd: (o.snapshot.zd == null ? null : +o.snapshot.zd), zg: (o.snapshot.zg == null ? null : +o.snapshot.zg),
+        state: cut(o.snapshot.state, 40), dir: cut(o.snapshot.dir, 8) };
+      if (!snap.lastDate || !snap.lastClose) snap = null;
+    }
     var rec = { id: "bk-" + today().replace(/-/g, "") + "-" + seq(), ts: stamp(), claim: claim, source: src,
-      confidence: conf, domain: o.domain || "chan", n: n, status: st, due: o.due || null, used: 0 };
+      confidence: conf, domain: o.domain || "chan", n: n, status: st, due: due, used: 0,
+      snapshot: snap, revisits: [] };
     var s = store();
     if (s.k.length >= MAXK) throw new Error("端内知识已达上限 " + MAXK + " 条，请先导出并清理");
     s.k.unshift(rec); save(s); return rec;
@@ -97,6 +119,104 @@ var BRAIN = (function () {
     s[map[kind]] = out; save(s);
   }
 
+  /* ---------- 到期回访：用真实行情判定这条观察是否兑现（v650 新增闭环） ----------
+     判定只认三件事：快照里的中枢上下沿、结构态、末根日期；数据只能来自真实日线。
+     命中才 +1 样本（n = 1 首发 + 有效回访数），未命中同样记证据但不放行 verified。 */
+  function judge(snap, bars) {
+    var out = { ok: false, hit: false, ratio: 0, why: "", from: "", to: "", bars: 0 };
+    if (!snap || !snap.lastDate) { out.why = "无快照（旧条目没有记录当时结构）"; return out; }
+    var win = [];
+    for (var i = 0; i < bars.length; i++) if (bars[i] && bars[i].date > snap.lastDate && bars[i].close > 0) win.push(bars[i]);
+    out.bars = win.length;
+    if (!win.length) { out.why = "快照末根之后还没有新 K 线（" + snap.lastDate + " 之后为空）"; return out; }
+    out.from = win[0].date; out.to = win[win.length - 1].date;
+    var last = win[win.length - 1].close;
+    var zd = snap.zd, zg = snap.zg;
+    var inZone = 0;
+    if (zd != null && zg != null && zg > zd) {
+      for (var j = 0; j < win.length; j++) if (win[j].close >= zd && win[j].close <= zg) inZone++;
+    }
+    out.ratio = win.length ? Math.round(inZone / win.length * 1000) / 1000 : 0;
+    var st = String(snap.state || ""), dir = String(snap.dir || "");
+    if (/breakout|突破/.test(st) && dir === "up" && zg != null) {
+      out.hit = last > zg;
+      out.why = "向上突破：末收盘 " + last + " vs 中枢上沿 " + zg + "（窗口 " + out.bars + " 根）";
+    } else if (/breakout|突破/.test(st) && dir === "down" && zd != null) {
+      out.hit = last < zd;
+      out.why = "向下突破：末收盘 " + last + " vs 中枢下沿 " + zd + "（窗口 " + out.bars + " 根）";
+    } else if (zd != null && zg != null && zg > zd) {
+      out.hit = out.ratio >= HIT_RATIO;
+      out.why = "盘整延续：窗口内收盘落在 [" + zd + ", " + zg + "] 的比例 " + Math.round(out.ratio * 100) + "%（阈值 " + (HIT_RATIO * 100) + "%）";
+    } else {
+      out.why = "快照无中枢上下沿，无法判定（只记录不计数）";
+      return out;
+    }
+    out.ok = true;
+    return out;
+  }
+
+  function revisit(id, bars) {
+    var s = store(), hit = null;
+    for (var i = 0; i < s.k.length; i++) if (s.k[i].id === id) hit = s.k[i];
+    if (!hit) throw new Error("找不到条目 " + id);
+    if (hit.status !== "pending") throw new Error("只有 pending 需要回访，当前是 " + hit.status);
+    if (!bars || !bars.length) throw new Error("回访必须给真实 K 线（bars 为空）");
+    var j = judge(hit.snapshot, bars);
+    if (!j.ok) return { id: id, counted: false, result: j, n: hit.n, suggest: "pending" };
+    hit.revisits = hit.revisits || [];
+    hit.revisits.push({ ts: stamp(), from: j.from, to: j.to, bars: j.bars, ratio: j.ratio, hit: !!j.hit, why: j.why });
+    hit.n = 1 + hit.revisits.length;
+    hit.due = addDays(today(), DUE_DAYS);
+    var hits = 0;
+    for (var k2 = 0; k2 < hit.revisits.length; k2++) if (hit.revisits[k2].hit) hits++;
+    hit.hit_rate = Math.round(hits / hit.revisits.length * 1000) / 10;
+    var sug = "pending";
+    if (hit.n >= NEED_N && hits === hit.revisits.length) sug = "verified";
+    else if (hit.revisits.length >= 2 && hits === 0) sug = "refuted";
+    hit.suggest = sug;
+    save(s);
+    return { id: id, counted: true, result: j, n: hit.n, hits: hits, hit_rate: hit.hit_rate, suggest: sug };
+  }
+
+  function dueList() {
+    var s = store(), td = today(), out = [];
+    for (var i = 0; i < s.k.length; i++) {
+      var x = s.k[i];
+      if (x.status !== "pending") continue;
+      out.push({ id: x.id, claim: x.claim, n: x.n || 1, due: x.due || "", overdue: !!(x.due && x.due < td),
+        hasSnap: !!x.snapshot, symbol: (x.snapshot && x.snapshot.symbol) || "", ts: x.ts, suggest: x.suggest || "pending",
+        hit_rate: (x.hit_rate == null ? null : x.hit_rate) });
+    }
+    out.sort(function (a, b) { return (b.overdue ? 1 : 0) - (a.overdue ? 1 : 0); });
+    return out;
+  }
+
+  /* 真实日线取数：首选代理域名，失败回退主域（端内 fetch，APK 已放行） */
+  function fetchDaily(sym, n) {
+    var hosts = ["https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get",
+      "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"];
+    var i = 0;
+    function once() {
+      if (i >= hosts.length) return Promise.reject(new Error("行情取数失败（两个域名都不通）"));
+      var h = hosts[i++];
+      return fetch(h + "?param=" + sym + ",day,,," + (n || 60) + ",qfq", { headers: { referer: "https://gu.qq.com/" } })
+        .then(function (r) { return r.text(); })
+        .then(function (t) {
+          if (!/^\s*\{/.test(t)) throw new Error("非 JSON");
+          var j = JSON.parse(t), d = j.data && j.data[sym], rows = (d && (d.qfqday || d.day)) || [];
+          var out = [];
+          for (var q = 0; q < rows.length; q++) {
+            var x = rows[q];
+            if (+x[2] > 0) out.push({ date: x[0], open: +x[1], close: +x[2], high: +x[3], low: +x[4], volume: +x[5] });
+          }
+          if (!out.length) throw new Error("空数据");
+          return out;
+        })
+        .catch(function () { return once(); });
+    }
+    return once();
+  }
+
   /* ---------- 自检 8 项（对应桌面 brain.py check 的端内可执行版） ---------- */
   function check() {
     var s = store(), items = [], kbv = kb();
@@ -132,6 +252,18 @@ var BRAIN = (function () {
     var mk = (kbv.k || []).length, me = (kbv.e || []).length, badMirror = 0;
     for (var p = 0; p < mk; p++) if (!kbv.k[p].c || !kbv.k[p].s) badMirror++;
     put("MIRROR", "内置镜像完整（每条有结论与来源）", badMirror === 0, "缺字段 " + badMirror + " 条 / 镜像 " + mk + " 知识 + " + me + " 错误");
+
+    /* 第 9 项（v650）：回访证据必须能被复算 —— 每条 revisits 都要有真实日期区间、根数、比例与命中标记 */
+    var badRev = 0, revN = 0;
+    for (var rv = 0; rv < s.k.length; rv++) {
+      var rr = s.k[rv].revisits || [];
+      for (var rw = 0; rw < rr.length; rw++) {
+        revN++;
+        var x = rr[rw];
+        if (!x || !x.from || !x.to || !(x.bars > 0) || typeof x.ratio !== "number" || typeof x.hit !== "boolean") badRev++;
+      }
+    }
+    put("REVISIT", "回访证据可复算（日期区间/根数/比例/命中齐）", badRev === 0, "违例 " + badRev + " 条 / 回访 " + revN + " 次");
 
     var bytes = 0; try { bytes = JSON.stringify(s).length * 2; } catch (e) { bytes = 0; }
     var capOk = s.k.length <= MAXK && s.e.length <= MAXE && s.l.length <= MAXL && s.g.length <= MAXG && bytes <= MAXBYTES;
@@ -193,18 +325,24 @@ var BRAIN = (function () {
     return out;
   }
 
-  /* ---------- 导出 / 导入（JSONL，一行一条，带 t 字段） ---------- */
+  /* ---------- 导出 / 导入（JSONL，一行一条，带 t 字段） ----------
+     v650 修 649 的隐性丢字段：以前 dump 传空 map 只导 id/ts，导出后再导入会被判 bad。
+     现在按白名单逐条带全字段（含 snapshot 与 revisits），往返必须逐字相同。 */
+  var KFIELDS = ["claim", "source", "confidence", "domain", "n", "status", "due", "used", "snapshot", "revisits", "hit_rate", "suggest"];
+  var EFIELDS = ["phenomenon", "root_cause", "trigger", "fix", "recurrences", "status"];
+  var LFIELDS = ["change", "old", "now", "basis", "rollback"];
+  var GFIELDS = ["task", "conclusion", "evidence", "n", "accepted"];
   function exportJsonl() {
     var s = store(), lines = [];
-    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.649", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
-    function dump(t, arr, map) {
+    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.650", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
+    function dump(t, arr, fields) {
       for (var i = 0; i < arr.length; i++) {
         var o = { t: t }, src = arr[i];
-        for (var kk in map) if (Object.prototype.hasOwnProperty.call(src, map[kk])) o[kk] = src[map[kk]];
+        for (var f = 0; f < fields.length; f++) if (src[fields[f]] !== undefined) o[fields[f]] = src[fields[f]];
         o.id = src.id; o.ts = src.ts; lines.push(JSON.stringify(o));
       }
     }
-    dump("k", s.k, {}); dump("e", s.e, {}); dump("l", s.l, {}); dump("g", s.g, {});
+    dump("k", s.k, KFIELDS); dump("e", s.e, EFIELDS); dump("l", s.l, LFIELDS); dump("g", s.g, GFIELDS);
     return lines.join("\n");
   }
   function importJsonl(text, opt) {
@@ -223,7 +361,10 @@ var BRAIN = (function () {
         if (!o.claim || !o.source || seenK[o.id]) { bad++; continue; }
         if (s.k.length >= MAXK) { bad++; continue; }
         s.k.push({ id: o.id, ts: o.ts || stamp(), claim: o.claim, source: o.source, confidence: o.confidence || 0.6,
-          domain: o.domain || "chan", n: o.n || 1, status: (o.n || 1) < 3 ? "pending" : (o.status || "pending"), due: o.due || null, used: o.used || 0 });
+          domain: o.domain || "chan", n: o.n || 1, status: (o.n || 1) < 3 ? "pending" : (o.status || "pending"),
+          due: o.due || null, used: o.used || 0,
+          snapshot: o.snapshot || null, revisits: Array.isArray(o.revisits) ? o.revisits : [],
+          hit_rate: (o.hit_rate == null ? undefined : o.hit_rate), suggest: o.suggest || undefined });
         seenK[o.id] = 1; add.k++;
       } else if (o.t === "e") {
         if (!o.phenomenon || !o.fix || seenE[o.id]) { bad++; continue; }
@@ -247,17 +388,38 @@ var BRAIN = (function () {
     return { add: add, bad: bad, dry: !!opt.dry };
   }
 
-  /* ---------- 沉淀：把一次真实分析写成一条 pending 观察（不猜结论、只记事实） ---------- */
+  /* ---------- 沉淀：把一次真实分析写成一条 pending 观察（不猜结论、只记事实） ----------
+     v650：同时存快照（标的/末根日期/末收盘/中枢上下沿/结构态），这样到期回访才有得比。
+     快照全部来自引擎在真实 K 线上的输出，不手填。 */
   function harvest(rep) {
     var LK = window.__lastK;
     if (!rep && !LK) throw new Error("当前没有可沉淀的分析（先做一次分析）");
     var stock = (rep && (rep.stock || rep.name)) || (LK && LK.stock) || "未知标的";
-    var trend = (rep && (rep.verdict || rep.summary || (rep.structure && (rep.structure.trend || (rep.structure.strict_trend && rep.structure.strict_trend.last_kind)))));
+    var st = (rep && rep.structure) || {};
+    var trend = (rep && (rep.verdict || rep.summary)) || st.effective_trend || st.trend ||
+      (st.strict_trend && st.strict_trend.last_kind);
     var src = (rep && (rep.bars || rep.klines || rep.kl)) || (LK && LK.klines);
     var nbar = Array.isArray(src) ? src.length : (typeof src === "number" ? src : ((rep && (rep.bars_n || rep.n || rep.count)) || 0));
-    var claim = stock + "：" + (trend || "结构待定") + "，样本 " + nbar + " 根 K 线（" + ((rep && (rep.level || rep.period)) || (LK && LK.level) || "日线") + "）";
+    var level = (rep && (rep.level || rep.period)) || (LK && LK.level) || "日线";
+    var bars = Array.isArray(src) ? src : (LK && LK.klines) || [];
+    var lastBar = bars.length ? bars[bars.length - 1] : null;
+    var om = st.osc_monitor || {};
+    var pv = (rep && rep.pivots && rep.pivots.length) ? rep.pivots[rep.pivots.length - 1] : null;
+    var zd = (om.ZD != null) ? om.ZD : (pv && pv.ZD != null ? pv.ZD : null);
+    var zg = (om.ZG != null) ? om.ZG : (pv && pv.ZG != null ? pv.ZG : null);
+    var code = (rep && (rep.code || rep.symbol)) || (LK && LK.code) || code6(stock);
+    var sym = code ? (/^(sh|sz|hk)/i.test(String(code)) ? String(code).toLowerCase() : (function () {
+      var c = String(code);
+      if (/^6/.test(c)) return "sh" + c;
+      if (/^[03]/.test(c)) return "sz" + c;
+      if (/^0?7|^0?9/.test(c) && c.length === 5) return "hk" + ("00000" + c).slice(-5);
+      return c;
+    })()) : "";
+    var claim = stock + "：" + (trend || "结构待定") + "，样本 " + nbar + " 根 K 线（" + level + "）";
     return addKnowledge({ claim: claim, source: "端内沉淀·分析页实时结论 " + stamp() + "（" + nbar + " 根）",
-      confidence: 0.3, domain: "chan", n: 1, status: "pending" });
+      confidence: 0.3, domain: "chan", n: 1, status: "pending",
+      snapshot: lastBar ? { symbol: sym, level: level, lastDate: lastBar.date, lastClose: lastBar.close,
+        zd: zd, zg: zg, state: (st.trend_state || "") + "|" + (st.breakout_dir || ""), dir: st.breakout_dir || "" } : null });
   }
 
   /* ---------- 界面 ---------- */
@@ -291,6 +453,15 @@ var BRAIN = (function () {
       '<div style="font-size:10px;color:#8a6b66;line-height:1.4">内置 ' + st.e_mirror + ' · 端内 ' + st.e_inner + '</div></div>' +
       '</div>' +
       '<div style="font-size:11px;color:#6b7078;line-height:1.75">桌面脑体共 ' + (tr.k_total || "-") + ' 条知识，其中 verified ' + (tr.k_verified || "-") + '；端内只装已验证的，pending 不当结论用（脑体铁律 1）。open 错误 ' + (tr.e_open || "-") + ' 条，端内带最近 ' + (tr.e_cap || "-") + ' 条，全量在桌面。</div>';
+    /* v650：本版镜像与上一版的差异（生成时就比好了，端内只展示） */
+    var df = tr.diff || null;
+    if (df) {
+      var tot = (df.added_n || 0) + (df.removed_n || 0) + (df.changed_n || 0);
+      h += '<div style="font-size:11px;color:' + (tot ? "#8a5200" : "#6b7078") + ';line-height:1.7;margin-top:3px">' +
+        '本版镜像 vs ' + esc(df.prev || "首版") + '：新增 <b>' + (df.added_n || 0) + '</b> · 移除 <b>' + (df.removed_n || 0) +
+        '</b> · 变更 <b>' + (df.changed_n || 0) + '</b>' +
+        (tot ? '' : '（与桌面一致，没有新盖章的结论）') + '</div>';
+    }
     if (st.overdue > 0 && st.k_pending === 1) {
       h += '<div style="font-size:11.5px;color:#8a5200;margin-top:4px">端内待验证 1 条（今天沉淀的观察），到期需 verify 或 retired，不允许无限挂 pending。</div>';
     }
@@ -300,10 +471,12 @@ var BRAIN = (function () {
       '<button class="mini-btn" id="brainSearchBtn" ' + SB + '>查</button></div>' +
       '<div id="brainList" style="margin:2px 0 8px"></div>' +
       '<div class="evo-actions" style="display:flex;flex-wrap:wrap;gap:6px">' +
-      '<button class="mini-btn" id="brainCheckBtn" ' + SB + '>跑自检 8 项</button>' +
+      '<button class="mini-btn" id="brainCheckBtn" ' + SB + '>跑自检 9 项</button>' +
       '<button class="mini-btn ghost" id="brainHarvestBtn" ' + SB + '>沉淀当前分析</button>' +
+      '<button class="mini-btn ghost" id="brainRevisitBtn" ' + SB + '>到期回访</button>' +
       '<button class="mini-btn ghost" id="brainExportBtn" ' + SB + '>导出账本</button>' +
       '<button class="mini-btn ghost" id="brainClearBtn" ' + SB + '>清空账本</button></div>' +
+      '<div id="brainDue" style="margin-top:6px"></div>' +
       '<div id="brainCheck" style="margin-top:6px">' + (st.lastCheck ? renderCheck(st.lastCheck) : '<div style="font-size:11px;color:#8a8a8a">还没跑过自检</div>') + '</div>' +
       '<details class="evo-fold" style="margin-top:6px"><summary>导入账本（粘贴导出过的 JSONL）</summary>' +
       '<textarea id="brainImpArea" placeholder="每行一条，含 t 字段…" style="width:100%;height:90px;font-size:11px;margin-top:6px;border:1px solid #ded8d0;border-radius:8px;padding:6px"></textarea>' +
@@ -368,19 +541,69 @@ var BRAIN = (function () {
       if (!confirm("清空端内账本？内置镜像不受影响，端内未导出的记录会丢失")) return;
       save(empty()); render();
     };
+    /* v650：到期回访区（每条 pending 一条，按钮走真实行情） */
+    function paintDue() {
+      var box2 = document.getElementById("brainDue"); if (!box2) return;
+      var ds = dueList();
+      if (!ds.length) { box2.innerHTML = '<div style="font-size:11px;color:#8a8a8a">端内没有待验证观察（先在分析页点「沉淀当前分析」）</div>'; return; }
+      var h = '<div style="font-size:11px;color:#6b7078;margin:2px 0 4px">到期回访（n≥' + NEED_N + ' 且全命中才建议 verified；回访只认真实日线）</div>';
+      for (var i = 0; i < ds.length && i < 6; i++) {
+        var x = ds[i];
+        h += '<div style="border-left:3px solid ' + (x.overdue ? "#b3261e" : "#c9a227") + ';background:#fbf8f4;padding:5px 8px;margin:5px 0">' +
+          '<div style="font-size:11.5px;line-height:1.55;color:#2b2b2b">' + esc(cut(x.claim, 90)) + '</div>' +
+          '<div style="font-size:10px;color:#6b7078;margin-top:2px">n=' + x.n + '/' + NEED_N +
+          (x.hit_rate == null ? "" : " · 命中率 " + x.hit_rate + "%") +
+          ' · 到期 ' + esc(x.due || "-") + (x.overdue ? ' · <b style="color:#b3261e">已超期</b>' : "") +
+          (x.hasSnap ? "" : " · 无快照（旧条目不可回访）") +
+          (x.suggest && x.suggest !== "pending" ? ' · 建议 ' + esc(x.suggest) : "") + '</div>' +
+          (x.hasSnap && x.symbol ? '<button class="mini-btn ghost" data-rev="' + esc(x.id) + '" data-sym="' + esc(x.symbol) + '" ' +
+            'style="flex:0 0 auto;width:auto;height:auto;font-size:11px;padding:3px 10px;line-height:1.4;border-radius:8px;margin-top:4px">用真实行情回访</button>' : '') +
+          '</div>';
+      }
+      box2.innerHTML = h;
+      var bs = box2.querySelectorAll("button[data-rev]");
+      for (var b = 0; b < bs.length; b++) {
+        bs[b].onclick = function () {
+          var self = this, id = self.getAttribute("data-rev"), sym = self.getAttribute("data-sym");
+          self.disabled = true; self.textContent = "取数中…";
+          fetchDaily(sym, 60).then(function (bars) {
+            var r = revisit(id, bars);
+            self.textContent = r.counted ? (r.result.hit ? "命中 +1 样本" : "未命中 +1 样本") : "未计数";
+            var msg = "回访 " + id + "\n" + r.result.from + " → " + r.result.to + "（" + r.result.bars + " 根真实日线）\n" +
+              r.result.why + "\n" +
+              (r.counted ? ("n=" + r.n + " · 命中率 " + (r.hit_rate == null ? "-" : r.hit_rate + "%") + " · 建议 " + r.suggest +
+                "\n（建议只是建议，采纳要在账本明细里人工确认）") : "（本次未计数）");
+            alert(msg);
+            render();
+          }).catch(function (e2) {
+            self.disabled = false; self.textContent = "用真实行情回访";
+            alert("取数失败：" + e2.message + "\n（检查网络；端内回访必须用真实行情，不用缓存猜）");
+          });
+        };
+      }
+    }
+    paintDue();
+    var rb = document.getElementById("brainRevisitBtn");
+    if (rb) rb.onclick = function () {
+      var box2 = document.getElementById("brainDue");
+      if (box2) box2.scrollIntoView({ block: "center" });
+      paintDue();
+    };
   }
   function init() {
     try {
-    var hv = document.getElementById("brainKbVer");
-    if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v649 · " + (tt.k_verified || 0) + " 条 · 只读"; }
-  } catch (e) { }
-  try { render(); } catch (e) { }
+      var hv = document.getElementById("brainKbVer");
+      if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v650 · " + (tt.k_verified || 0) + " 条 · 只读"; }
+    } catch (e) { }
+    try { render(); } catch (e) { }
   }
 
   return { init: init, render: render, store: store, save: save, stats: stats, check: check, search: search,
     addKnowledge: addKnowledge, addError: addError, addLog: addLog, addLedger: addLedger, verify: verify, del: del,
     harvest: harvest, exportJsonl: exportJsonl, importJsonl: importJsonl, kb: kb,
-    _limits: { MAXK: MAXK, MAXE: MAXE, MAXL: MAXL, MAXG: MAXG, MAXBYTES: MAXBYTES }, _badSrc: BAD_SRC };
+    revisit: revisit, dueList: dueList, judge: judge, fetchDaily: fetchDaily,
+    _limits: { MAXK: MAXK, MAXE: MAXE, MAXL: MAXL, MAXG: MAXG, MAXBYTES: MAXBYTES, DUE_DAYS: DUE_DAYS, NEED_N: NEED_N,
+      HIT_RATIO: HIT_RATIO }, _badSrc: BAD_SRC };
 })();
 
 /* 自启：本脚本在 body 末尾加载，DOM 已就绪；仍在 loading 时等一次事件。
