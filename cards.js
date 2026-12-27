@@ -1503,6 +1503,7 @@ function candsBlock(d, lvName){
         var _en = "";
         if (p.energy_tier && /一买|一卖/.test(String(p.type))) {
           var _ec2 = p.energy_tier === '平量' ? '#a05a00' : (p.energy_tier === '无量' ? '#1565c0' : (p.energy_tier === '巨量' ? '#1b5e20' : '#6b7078'));
+          if (p.energy_nodata) _ec2 = '#6b7078';
           _en = '<div style="font-size:10px;color:' + _ec2 + '">背驰量能：<b>' + esc(p.energy_tier) + '</b>'
             + (p.energy_ratio !== null && p.energy_ratio !== undefined ? '（量比 ' + p.energy_ratio + '）' : '')
             + (p.energy_scale ? ' · 口径 ' + esc(p.energy_scale) : '')
@@ -1510,6 +1511,12 @@ function candsBlock(d, lvName){
             + (p.energy_hold_fast ? ' · ' + p.energy_hold_fast + ' 根内兑现' : '')
             + (p.energy_hold ? ' · 建议持有 ' + p.energy_hold + ' 根' : '')
             + '<br><span style="color:#6b7078">' + esc(p.hold_hint || '') + '</span></div>';
+          if (p.energy_conf && p.energy_conf.p) {
+            _en += '<div style="font-size:10px;color:#7a4bb0">可靠度 ' + p.energy_conf.p + '%：' + esc(p.energy_conf.txt || '') + '</div>';
+          }
+          if (p.energy_nodata) {
+            _en += '<div style="font-size:10px;color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</div>';
+          }
         }
         h += '<div class="cand ' + (p.dir === "多" ? "buy" : "sell") + '">'
           + '<span class="tag">' + esc(p.type) + '</span>'
@@ -1677,6 +1684,7 @@ function candsBlock(d, lvName){
         var _ec = c.energy_tier === '平量' ? '#a05a00'
           : (c.energy_tier === '无量' ? '#1565c0'
           : (c.energy_tier === '巨量' ? '#1b5e20' : '#6b7078'));
+        if (c.energy_nodata) _ec = '#6b7078';
         h += '<div style="font-size:10px;color:' + _ec + '">背驰量能：<b>' + esc(c.energy_tier) + '</b>'
           + (c.energy_ratio !== undefined && c.energy_ratio !== null ? '（背驰日量 / 前 20 根均量 = ' + c.energy_ratio + '）' : '')
           + (c.energy_scale ? ' · 口径 ' + esc(c.energy_scale) : '')
@@ -1684,6 +1692,8 @@ function candsBlock(d, lvName){
           + (c.energy_hold_fast ? ' · ' + c.energy_hold_fast + ' 根内兑现' : '')
           + (c.energy_hold ? ' · 建议持有 ' + c.energy_hold + ' 根' : '')
           + '<br><span style="color:#6b7078">' + esc(c.hold_hint || '') + '</span>'
+          + (c.energy_conf && c.energy_conf.p ? '<br><span style="color:#7a4bb0">可靠度 ' + c.energy_conf.p + '%：' + esc(c.energy_conf.txt || '') + '</span>' : '')
+          + (c.energy_nodata ? '<br><span style="color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</span>' : '')
           + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
       }
       if (String(c.type).indexOf('观察') >= 0 && (c.pen_idx !== undefined || c.from_pen !== undefined)) {

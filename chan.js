@@ -10059,7 +10059,8 @@ function pointStandardView(rawPts, cands, chosen) {
       energy_hold: (x.energy_hold === undefined ? null : x.energy_hold),
       energy_n: (x.energy_n === undefined ? null : x.energy_n),
       energy_hold_fast: (x.energy_hold_fast === undefined ? null : x.energy_hold_fast),
-      energy_src: x.energy_src || null, energy_scale: x.energy_scale || null };
+      energy_src: x.energy_src || null, energy_scale: x.energy_scale || null,
+      energy_conf: x.energy_conf || null, energy_nodata: (x.energy_nodata ? true : false) };
   });
   return {
     chosen: chosen, options: ["original", "engineering"], labels: PS_LABELS, rule: PS_RULE,
@@ -11320,7 +11321,7 @@ const _EN_STAT = {
   "平量": { cut: 1.2, nB: 95, nS: 118,
     b1: "20 根 70%、平均 +5.9%（n=95，扩容后从 55% 上修）；60 根掉到 57%",
     s1: "20 根 83%、平均 +5.8%（n=118）——一卖侧它不是最差档，档位排序不成立", holdB: 5, holdS: 10, fastB: 5, fastS: 10,
-    tipB: "平量背驰：四档里最低的一档，但不是不能做；要么等放量确认，要么只做 5 根，60 根是坟场",
+    tipB: "平量背驰：四档里最低的一档（5000 次抽样 95.5% 都是它最低），但不是不能做；要么等放量确认，要么只做 5 根，60 根是坟场",
     tipS: "平量顶背驰：一卖侧排序不成立（它反而不是最差），只按 10 根节奏处理，不当强弱依据" },
   "温和": { cut: 2.0, nB: 93, nS: 137,
     b1: "20 根 77%、平均 +9.6%（n=93）；收益随持有拉长到 60 根 +11.7%",
@@ -11341,7 +11342,7 @@ const _EN_STAT = {
      5 根（0.6 个交易日）绝大多数档 ≥88%，但那是「几小时内反弹」的常识，不是结构胜率。 */
 const _EN_STAT_M = {
   "无量": { cut: 0.8, nB: 64, nS: 27,
-    b1: "20 根(2.5个交易日) 67.2%、平均 +1.6%（n=64）——分钟级最低的一档，与日线的「平量最低」不同",
+    b1: "20 根(2.5个交易日) 67.2%、平均 +1.6%（n=64）——分钟级最低的一档，与日线的「平量最低」不同；5000 次抽 60% 票池有 74.0% 是它最低",
     s1: "20 根 85%、平均 +1.8%（n=27）", holdB: 10, holdS: 10, fastB: 5, fastS: 5,
     tipB: "缩量背驰（分钟级）：5 根内 97% 但 20 根掉到 67%，只做超短，别当波段底",
     tipS: "缩量顶背驰（分钟级）：10 根内处理，别等" },
@@ -11356,7 +11357,7 @@ const _EN_STAT_M = {
     tipB: "温和放量（分钟级）：20 根内见结果，别拖过 40 根",
     tipS: "温和放量顶背驰（分钟级）：一卖里偏弱，5 根内不走容易被打回" },
   "巨量": { cut: 1e9, nB: 38, nS: 20,
-    b1: "20 根 84.2%、平均 +2.5%（n=38）；但 5 根只有 68.4%（日线里巨量最强，这里不是）",
+    b1: "20 根 84.2%、平均 +2.5%（n=38）；但 5 根只有 68.4%（日线里巨量最强，这里不是）。与温和只差 4pp，5000 次抽样里只有 13.7% 能拉开 10pp，只算「并列偏强」",
     s1: "20 根 80%、平均 +1.6%（n=20）", holdB: 20, holdS: 20, fastB: 20, fastS: 20,
     tipB: "巨量背驰（分钟级）：5 根只有 68.4% 是四档最差，要等 20 根才起来，别追第一根",
     tipS: "巨量顶背驰（分钟级）：20 根内见结果" }
@@ -11380,7 +11381,7 @@ const _EN_STAT_H = {
     tipB: "平量背驰（60分钟）：5 根 97%、10 根 95%，40~60 根命中降到 79% 但幅度最好（+6.4%）",
     tipS: "平量顶背驰（60分钟）：一卖侧样本薄，只按 20 根节奏处理" },
   "温和": { cut: 2.0, nB: 55, nS: 9,
-    b1: "20 根 78.2%、平均 +4.0%（n=55）——60 分钟唯一的最低档，但「最低」不等于不能做",
+    b1: "20 根 78.2%、平均 +4.0%（n=55）——60 分钟里偏低的一档；但 5000 次抽 60% 票池只有 70.3% 是它最低（另 30% 换成无量或平量），按「偏弱」读，别当硬结论",
     s1: "20 根 78%、平均 +3.1%（n=9，薄样本）", holdB: 5, holdS: 20, fastB: 5, fastS: 20,
     tipB: "温和放量（60分钟）：5 根 91% 最好，越拿越差（60 根 71%），别当波段底",
     tipS: "温和放量顶背驰（60分钟）：样本仅 9 个，不当强弱依据" },
@@ -11390,26 +11391,62 @@ const _EN_STAT_H = {
     tipB: "巨量背驰（60分钟）：5 根只有 75% 四档最差，要等 20 根才 95%，别追第一根",
     tipS: "巨量顶背驰（60分钟）：样本仅 7 个，20 根内见结果" }
 };
+/* v1.60.658 可靠度：把「某档最低 / 最高」从一次点估计升级为分布。
+   做法（全部真实点位）：对每一级随机抽 60% 票池重算四档 20 根命中率，重复 5000 次，
+   统计每档成为「最低档 / 最高档」的频率。
+   ★ 必须先讲清楚的一件事：点数 ≠ 独立样本。15 分钟 133 个点只来自 25 只票（一票平均 5.3 点，
+   同票相邻点共享大段 K 线），有效独立样本上限就是票数 25；60 分钟 160 点 / 39 票同理。
+   所以「n=46」这种点数只能当回测条数读，不能当置信度读。
+   结论分布（成为最低档的频率）：
+     日线   平量 95.5% / 温和 3.7% / 无量 0.7% / 巨量 0.0%   → 372 点 52 票，最硬的一条
+     60分钟 温和 70.3% / 无量 18.4% / 平量 11.3% / 巨量 0.0%  → 「温和最低」十次里三次会换人
+     30分钟 无量 74.0% / 平量 25.9% / 温和 0.1% / 巨量 0.0%
+     15分钟 平量 43.2% / 无量 25.5% / 温和 23.8% / 巨量 7.5%  → 接近随机（基准 25%），不落数字
+     5分钟  温和 89.6% / 巨量 7.7% / 无量 2.7% / 平量 0.0%    → 只有 15 只独立票，且 20 根 = 0.42 个交易日
+   以及「巨量比其余最高者高出 >10pp」的概率：日线 68.6% / 60分钟 40.4% / 30分钟 13.7% / 15分钟 8.3% / 5分钟 0.0%
+   → 30 分钟起「巨量最优」只能算与温和并列，不能再写成显著最强。 */
+const _EN_CONF = {
+  day: { low: "平量", lowP: 95.5, high: "巨量", highP: 99.4, sep: 68.6, nPts: 278, nSym: 52, none: false,
+    note: "5000 次抽 60% 票池，95.5% 都是平量最低" },
+  h60: { low: "温和", lowP: 70.3, high: "巨量", highP: 93.0, sep: 40.4, nPts: 160, nSym: 39, none: false,
+    note: "5000 次抽样里 70.3% 是温和最低，另 29.7% 换成无量或平量——偏低但不硬" },
+  m30: { low: "无量", lowP: 74.0, high: "巨量", highP: 77.5, sep: 13.7, nPts: 214, nSym: 41, none: false,
+    note: "无量最低 74.0%；巨量最强只有 77.5% 且与温和差不到 10pp（仅 13.7% 的抽样拉开），只算并列偏强" },
+  m15: { low: null, lowP: 0, high: "巨量", highP: 53.8, sep: 8.3, nPts: 133, nSym: 25, none: true,
+    note: "四档谁最低在 5000 次抽样里 43%/26%/24%/8% 游走，接近随机，不下结论" },
+  m5: { low: null, lowP: 0, high: null, highP: 0, sep: 0.0, nPts: 67, nSym: 15, none: true,
+    note: "只有 15 只独立票 / 17 个交易日；温和最低在抽样里虽稳定（89.6%）不是偶然，但证据基础只有 15 只票、20 根仅 0.42 个交易日 ≈ 100 分钟的日内波动，不足以支撑实盘决策，不下结论" }
+};
 function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
   /* 入参兼容两种：点数组，或 rawBuySellPoints 返回的 {points, counts, ...} 包装 */
   const pts = Array.isArray(ptsIn) ? ptsIn : ((ptsIn && ptsIn.points) || []);
   if (!pts.length || !pens || !klines) return ptsIn;
-  /* v1.60.657 三路分流：日线 → _EN_STAT；60 分钟 → _EN_STAT_H；30 分钟 → _EN_STAT_M；
-     15 / 5 分钟仍未实测，沿用 30 分钟读数但必须显式标「未实测」，不得冒充实测数字。 */
+  /* v1.60.658 五路分流：日线 → _EN_STAT；60 分钟 → _EN_STAT_H；30 分钟 → _EN_STAT_M；
+     15 / 5 分钟已在 v1.60.658 实测（各 100 票 × 800 根 = 80,000 根；15 分钟 208 点、5 分钟 126 点），
+     但实测结论是「无稳定区分力」——这两级只给量比与档名，不给命中率、不给持有建议，也不借用 30 分钟的数字。 */
   const _lv = String(levelIn || ((ptsIn && ptsIn.level) || "日线"));
   const _isH60 = /60\s*分|60min|60\s*小时|小时线/i.test(_lv);
-  const _isM30 = /30\s*分|30min/i.test(_lv);
-  const _isMinOther = !_isH60 && !_isM30 && /分钟|min/i.test(_lv);
-  const _isMin = _isH60 || _isM30 || _isMinOther;
-  const _TAB = _isH60 ? _EN_STAT_H : (_isMin ? _EN_STAT_M : _EN_STAT);
+  const _isM30 = !_isH60 && /30\s*分|30min/i.test(_lv);
+  const _isM15 = !_isH60 && !_isM30 && /15\s*分|15min/i.test(_lv);
+  const _isM5 = !_isH60 && !_isM30 && !_isM15 && /5\s*分|5min/i.test(_lv);
+  const _isMinOther = !_isH60 && !_isM30 && !_isM15 && !_isM5 && /分钟|min/i.test(_lv);
+  const _isMin = _isH60 || _isM30 || _isM15 || _isM5 || _isMinOther;
+  const _noData = _isM15 || _isM5;
+  const _TAB = _isH60 ? _EN_STAT_H : (!_isMin ? _EN_STAT : _EN_STAT_M);
+  const _CONF = _isH60 ? _EN_CONF.h60 : _isM30 ? _EN_CONF.m30 : _isM15 ? _EN_CONF.m15
+    : _isM5 ? _EN_CONF.m5 : _isMinOther ? null : _EN_CONF.day;
   const _unit = _isH60 ? "60分钟 × 1 根"
     : _isM30 ? "30分钟 × 1 根"
-      : _isMinOther ? (_lv + " × 1 根（未实测，沿用30分钟）")
-        : "日线 × 1 根";
+      : _isM15 ? "15分钟 × 1 根（实测无区分力）"
+        : _isM5 ? "5分钟 × 1 根（实测无区分力）"
+          : _isMinOther ? (_lv + " × 1 根（未实测）")
+            : "日线 × 1 根";
   const _desc = _isH60 ? "100 票 × 800 根 60分钟，20 根 = 5 个交易日"
     : _isM30 ? "100 票 × 800 根 30分钟，20 根 = 2.5 个交易日"
-      : _isMinOther ? (_lv + " 未实测，读数沿用 30 分钟")
-        : "扩容 100 票 / 200 段 / 15.98 万根日线";
+      : _isM15 ? "100 票 × 800 根 15分钟（133 点 / 25 只独立票），20 根 = 1.25 个交易日"
+        : _isM5 ? "100 票 × 800 根 5分钟（67 点 / 15 只独立票），20 根 = 0.42 个交易日"
+          : _isMinOther ? (_lv + " 未实测")
+            : "扩容 100 票 / 200 段 / 15.98 万根日线";
   for (let k = 0; k < pts.length; k++) {
     const pt = pts[k];
     const t = String(pt.type || "");
@@ -11434,25 +11471,49 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
     else if (ratio < 2.0) { tier = "温和"; st = _TAB["温和"]; }
     pt.energy_tier = tier;
     pt.energy_ratio = ratio;
+    if (_noData) {
+      /* 15 / 5 分钟：实测了，但四档分不开 —— 只给量比，不给数字和持有建议 */
+      pt.energy_n = null; pt.energy_hold_fast = null; pt.energy_hold = null;
+      pt.energy_scale = _unit;
+      pt.energy_src = _isM15 ? "v1.60.658 15 分钟实测：四档无稳定区分力" : "v1.60.658 5 分钟实测：四档无稳定区分力";
+      pt.energy_conf = { k: null, p: 0, txt: (_CONF && _CONF.note) || "" };
+      pt.energy_nodata = true;
+      pt.energy_note = "背驰日量比 " + ratio + "（属「" + tier + "」档，档名只是量比分段，不代表强弱）——"
+        + _desc + "：四档命中率挤在一起、最低档在 5000 次抽样里随机游走，所以这一级只给量比，不给命中率和持有建议";
+      pt.hold_hint = _isM15
+        ? "15 分钟这一档实测没有区分力，别拿它当出手理由；要看结构请切到 30 分钟或日线"
+        : "5 分钟这一档实测没有区分力（20 根只有约 100 分钟，是日内噪声），别拿它当出手理由";
+      pt.caliber = (pt.caliber || "") + "＋量能档（" + _lv + "实测无区分力，只给量比）";
+      continue;
+    }
     pt.energy_n = (isBuy1 ? st.nB : st.nS) || null;
     pt.energy_hold_fast = isBuy1 ? st.fastB : st.fastS;
     pt.energy_scale = _unit;
+    {
+      const _cfk = (_CONF && _CONF.low === tier) ? "low" : ((_CONF && _CONF.high === tier) ? "high" : null);
+      pt.energy_conf = _CONF ? {
+        k: _cfk,
+        p: (_cfk === "low" ? _CONF.lowP : (_cfk === "high" ? _CONF.highP : 0)) || 0,
+        txt: _cfk ? _CONF.note : "这一档不是 5000 次抽样里的端点，只按命中率读，别当强弱定论"
+      } : null;
+    }
     pt.energy_src = _isH60
       ? "v1.60.657 60 分钟实测（100 票 × 800 根 / 80,000 根 / 213 点，另立一套）"
       : _isM30
         ? "v1.60.655 分钟级实测（100 票 × 800 根 " + _lv + " / 313 点，与日线不同向）"
         : _isMinOther
-          ? _lv + " 未实测：数字沿用 30 分钟（v1.60.655），只作量比参考"
+          ? _lv + " 未实测：只给量比，不给命中率"
           : "v1.60.654 扩容（100 票 × 2 段 / 200 段 / 15.98 万根日线 / 656 点）";
     pt.energy_note = "背驰日量比 " + ratio + " 属「" + tier + "」档：真实回测（" + _desc + "）"
       + (isBuy1 ? ("一买 " + st.b1) : ("一卖 " + st.s1))
       + "；对照 无量/平量/温和/巨量 = 一买 " + _TAB["无量"].b1.split("、")[0] + " / " + _TAB["平量"].b1.split("、")[0]
       + " / " + _TAB["温和"].b1.split("（")[0] + " / " + _TAB["巨量"].b1.split("、")[0];
     pt.hold_hint = isBuy1 ? st.tipB : st.tipS;
+    if (pt.energy_conf && pt.energy_conf.k) pt.hold_hint = pt.hold_hint + "（" + pt.energy_conf.txt + "）";
     pt.energy_hold = isBuy1 ? st.holdB : st.holdS;
     pt.caliber = (pt.caliber || "") + (_isH60 ? "＋量能档（v1.60.657 60分钟实测）"
       : _isM30 ? "＋量能档（v1.60.655 分钟级实测）"
-        : _isMinOther ? ("＋量能档（" + _lv + "未实测，沿用30分钟）")
+        : _isMinOther ? ("＋量能档（" + _lv + "未实测，只给量比）")
           : "＋量能档（v1.60.654 扩容实测）");
   }
   return ptsIn;
