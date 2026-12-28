@@ -1498,6 +1498,23 @@ function candsBlock(d, lvName){
           + '一买成本区 <b>' + esc(_c.level) + '</b>'
           + '（点价比前 60 日成交均价' + (_c.gap < 0 ? '低 ' : '高 ') + esc(Math.abs(_c.gap).toFixed(2)) + '%，阈值 −15%）'
           + ' → 本档 20 根 <b>' + esc(String(_c.p)) + '%</b>（n=' + esc(String(_c.n)) + '）' + _ct + '</div>';
+      })()
+      /* v1.60.671：确认之后再分「反攻强度」三档 —— 买侧目前最强的一条（20 根跨度 26.9pp，bootstrap 两条窗口 P=100%）。 */
+      + (function () {
+        var _g = _p.buy_grade || null;
+        if (!_g) return '';
+        var _col = _g.g === 'C' ? '#0b6b38' : (_g.g === 'B' ? '#1a56a0' : '#6b7078');
+        var _row = _g.g === 'C'
+          ? '20 根 95.4%（n=153 / 123 票）、60 根 88.0%，均值 +18.4% / +21.6%'
+          : _g.g === 'B'
+            ? '20 根 90.5%（n=231 / 163 票）、60 根 77.9%，均值 +13.1% / +13.7%'
+            : '20 根 85.1%（n=484 / 243 票）、60 根 65.2%，均值 +8.1% / +6.6%';
+        return '<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid ' + _col
+          + ';padding-left:6px;color:' + _col + '">'
+          + '一买反攻强度 <b>' + esc(_g.name) + '</b>（2 根涨 ' + esc(String(_g.r2p)) + '%，本次实际值）'
+          + ' → ' + _row
+          + '；四档 20 根 68.5 / 85.1 / 90.5 / 95.4、60 根 58.1 / 65.2 / 77.9 / 88.0 —— 单调三档，'
+          + '不是「换个阈值」，是把反攻力度当信息用</div>';
       })();
   })();
   /* v1.60.668 一卖侧对称披露（诊断发现卖侧确认档此前完全看不见）：
@@ -1843,6 +1860,15 @@ function candsBlock(d, lvName){
           + (c.buy_confirm && c.buy_confirm.txt
             ? '<br><span style="color:' + (c.buy_confirm.ok ? '#0b6b38' : '#8a6d00') + '"><b>'
             + esc(c.buy_confirm.level) + '</b> · ' + esc(c.buy_confirm.txt) + '</span>' : '')
+          /* v1.60.671：确认之后再分反攻强度三档（同一 r2，不一刀切 3%）。
+             实测：确认 85.1 / 强确认 90.5 / 强反攻 95.4（20 根），60 根 65.2 / 77.9 / 88.0，均值 +8.1 / +13.1 / +18.4。 */
+          + (c.buy_grade && /一买/.test(String(c.type || ''))
+            ? ('<br><span style="color:' + (c.buy_grade.g === 'C' ? '#0b6b38' : (c.buy_grade.g === 'B' ? '#1a56a0' : '#6b7078')) + '">'
+              + '一买反攻强度 <b>' + esc(c.buy_grade.name) + '</b>（2 根涨 ' + esc(String(c.buy_grade.r2p)) + '%）'
+              + ' → 20 根 <b>' + esc(String(c.buy_grade.p20)) + '%</b>（n=' + esc(String(c.buy_grade.n20)) + '）'
+              + ' · 60 根 ' + esc(String(c.buy_grade.p60)) + '%（n=' + esc(String(c.buy_grade.n60)) + '）'
+              + ' · 均值 ' + (c.buy_grade.m20 > 0 ? '+' : '') + esc(String(c.buy_grade.m20)) + '% / '
+              + (c.buy_grade.m60 > 0 ? '+' : '') + esc(String(c.buy_grade.m60)) + '%' + '</span>') : '')
           /* v1.60.667：候选卡上的「一买成色」（结构两因子，点前就能算）。四角实测：
              确认+干净 91.6%（n=227/102 票）/ 确认+有瑕 84.2% / 没跟上+干净 75.9% / 没跟上+有瑕 64.3% */
           + (c.buy_quality && /一买/.test(String(c.type || ''))

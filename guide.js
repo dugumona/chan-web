@@ -3814,6 +3814,119 @@ gap    = 点收盘 / VWAP60 − 1           （负 = 买在成本下方）
   <button data-back="more">← 返回更多</button>
 </div>
 
+<h2 id="g55">55 买侧精度再抬一档：把「涨够 3%」拆成三档，强度本身就是信息</h2>
+<div class="flow-toc" id="g55toc" aria-label="买侧反攻强度固定目录">
+  <a href="#g55s1">第 1 步 一句话</a>
+  <a href="#g55s2">第 2 步 为什么不找新因子，而是拆旧判据</a>
+  <a href="#g55s3">第 3 步 四档全景（点级 + 票级 + 均值收益）</a>
+  <a href="#g55s4">第 4 步 稳健性：这是买侧第一条两条窗口都 100% 的判据</a>
+  <a href="#g55s5">第 5 步 成本区与成色在高档里失效</a>
+  <a href="#g55s6">第 6 步 六个例子 + 三个被否证的候选因子</a>
+</div>
+
+<div id="g55s1" class="flow-h">第 1 步 一句话</div>
+<p>前三轮（669/670）一直在找「新因子」，这轮反过来——<b>把原来「点后 2 根涨够 3%」这一刀切成三档</b>：
+    <b>3~6% = 确认、6~10% = 强确认、>10% = 强反攻</b>。结果买侧的 20 根命中率从「一刀切 88.4%」变成
+    <b>85.1 / 90.5 / 95.4</b>，60 根从 72.8% 变成 <b>65.2 / 77.9 / 88.0</b>，
+    均值收益同步从 <b>+8.1% / +13.1% / +18.4%</b> 抬到 <b>+6.6% / +13.7% / +21.6%</b>。
+    <b>这是买侧至今第一条两个窗口 bootstrap 都 P(&gt;0)=100% 的判据。</b></p>
+
+<div id="g55s2" class="flow-h">第 2 步 为什么不找新因子，而是拆旧判据</div>
+<p>670 的教训写得很清楚：新判据必须回答「在已有判据内部还活着吗」。成本区（vwap60）只在确认档内 +6.1pp、
+    没跟上时 −0.5pp，所以只能当第二层。<b>而「反攻有多猛」这件事，恰恰是确认档自己没被用掉的信息</b>：
+    原来只有「涨够 3% / 没涨够」两态，3% 与 30% 被当成同一件事。</p>
+<p>更关键的是：这轮的四个「新因子」候选（第 2 根放量、收在区间位置、距 2 根最高、第一根涨幅）
+    全部是 r2 的影子（ρ 0.48~0.66），控住 r2 后就散了。<b>既然真实信息就在 r2 的强度里，就该把它读出来</b>，
+    而不是再造一个相关的因子。这就是「精度的提升不一定来自新指标，也可以来自把已有指标用尽」。</p>
+<pre style="background:#f7f7f7;padding:8px;font-size:12px;overflow:auto">r2 = 点后第 2 根收盘 / 买点收盘 − 1      （和原来一样的量，只是不再一刀切）
+  r2 &lt;  3%           → 没跟上      20 根 68.5%（n=1135 / 307 票）  60 根 58.1%
+  3% &lt;= r2 &lt; 6%      → 确认       20 根 85.1%（n=484 / 243 票）   60 根 65.2%
+  6% &lt;= r2 &lt; 10%     → 强确认     20 根 90.5%（n=231 / 163 票）   60 根 77.9%
+  r2 &gt;= 10%          → 强反攻    20 根 95.4%（n=153 / 123 票）   60 根 88.0%</pre>
+
+<div id="g55s3" class="flow-h">第 3 步 四档全景（点级 + 票级 + 均值收益）</div>
+<p>样本：332 票 / 2219 点，按「票 + 日期」去重并剔除 |20 根收益| &gt; 60% 的前复权脏点后 <b>2172 点</b>，
+    其中确认档 <b>916 点 / 294 票</b>。</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">档</td><td style="padding:5px">20 根（点）</td><td style="padding:5px">60 根（点）</td><td style="padding:5px">票级 20 / 60</td><td style="padding:5px">均值 20 / 60</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">没跟上 &lt;3%</td><td style="padding:5px">68.5%（1135）</td><td style="padding:5px">58.1%（928）</td><td style="padding:5px">70.0 / 52.0</td><td style="padding:5px">—</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">确认 3~6%</td><td style="padding:5px">85.1%（484）</td><td style="padding:5px">65.2%（397）</td><td style="padding:5px">86.7 / 60.0</td><td style="padding:5px">+8.06% / +6.58%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">强确认 6~10%</td><td style="padding:5px">90.5%（231）</td><td style="padding:5px">77.9%（195）</td><td style="padding:5px">90.5 / 77.1</td><td style="padding:5px">+13.11% / +13.74%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>强反攻 ≥10%</b></td><td style="padding:5px"><b>95.4%（153）</b></td><td style="padding:5px"><b>88.0%（133）</b></td><td style="padding:5px"><b>94.3 / 86.6</b></td><td style="padding:5px"><b>+18.36% / +21.60%</b></td></tr>
+</table>
+<p><b>20 根跨度 26.9pp、60 根跨度 29.9pp</b>，而且四档的<b>均值收益同步单调</b>（+8.1 → +13.1 → +18.4，
+    60 根 +6.6 → +13.7 → +21.6）。这排除了「靠把更多点算成命中来凑高命中率」的可能——
+    高命中档的收益也更高，说明它挑的是真正强的反攻。</p>
+<p>五窗（三档各自）：</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">档</td><td style="padding:5px">5 根</td><td style="padding:5px">10 根</td><td style="padding:5px">20 根</td><td style="padding:5px">40 根</td><td style="padding:5px">60 根</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">确认</td><td style="padding:5px">98.6</td><td style="padding:5px">91.2</td><td style="padding:5px">85.1</td><td style="padding:5px">67.8</td><td style="padding:5px">65.2</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">强确认</td><td style="padding:5px">99.6</td><td style="padding:5px">93.6</td><td style="padding:5px">90.5</td><td style="padding:5px">81.3</td><td style="padding:5px">77.9</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">强反攻</td><td style="padding:5px">98.7</td><td style="padding:5px">94.8</td><td style="padding:5px">95.4</td><td style="padding:5px">90.1</td><td style="padding:5px">88.0</td></tr>
+</table>
+<p>注意强反攻档 <b>20 根反而比 10 根高（95.4 对 94.8）</b>——不是笔误：这一档的反攻太猛，10 根内先冲高再回抽，
+    20 根时又站回去。这也是「别用 5 根论好坏」的又一例。</p>
+
+<div id="g55s4" class="flow-h">第 4 步 稳健性：这是买侧第一条两条窗口都 100% 的判据</div>
+<p>按票重抽 5000 次（强反攻 vs 确认）：</p>
+<ul>
+<li>20 根：中位 <b>+10.24pp</b>，95% 区间 <b>[+5.24, +14.90]</b>，P(&gt;0) = <b>100%</b></li>
+<li>60 根：中位 <b>+22.80pp</b>，95% 区间 <b>[+15.27, +29.86]</b>，P(&gt;0) = <b>100%</b></li>
+</ul>
+<p>对比一下：670 的成本区 20 根 P 只有 88%（区间跨 0），669 的卖侧量能是 20 根 +5.3pp。
+    <b>反攻强度是买侧第一个「20 根就站得住」的判据</b>，而且 60 根更强。</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">分组</td><td style="padding:5px">强反攻</td><td style="padding:5px">确认</td><td style="padding:5px">Δ20 / Δ60</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">熊市段</td><td style="padding:5px">96.9%（132）</td><td style="padding:5px">87.5%（415）</td><td style="padding:5px">+9.4 / +21.6</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">近期段</td><td style="padding:5px">87.0%（24）</td><td style="padding:5px">75.8%（101）</td><td style="padding:5px">+11.2 / +25.9</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">沪主板</td><td style="padding:5px">96.2%（53）</td><td style="padding:5px">87.3%（214）</td><td style="padding:5px">+8.8 / +15.1</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">深主板</td><td style="padding:5px">94.8%（98）</td><td style="padding:5px">83.5%（282）</td><td style="padding:5px">+11.3 / +28.4</td></tr>
+</table>
+<p>分年：2023 +4.9 / 2024 +11.9 / 2026 +14.2（20 根）；<b>2022 −0.6 但只有 12 个点</b>，不构成反例。
+    四个分组、三个年份、两个时段全部同向，且 60 根全部放大。</p>
+
+<div id="g55s5" class="flow-h">第 5 步 成本区与成色在高档里失效</div>
+<p>这条最有意思：670 的成本区、667 的成色，<b>都只在弱档里加分</b>。</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">档</td><td style="padding:5px">深套</td><td style="padding:5px">未深套</td><td style="padding:5px">干净</td><td style="padding:5px">有瑕</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">确认 3~6%</td><td style="padding:5px">89.2（125）</td><td style="padding:5px">83.8（391）</td><td style="padding:5px">88.1（301）</td><td style="padding:5px">80.9（215）</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">强确认 6~10%</td><td style="padding:5px">93.0（89）</td><td style="padding:5px">89.0（155）</td><td style="padding:5px">89.2（154）</td><td style="padding:5px">92.8（90）</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">强反攻 ≥10%</td><td style="padding:5px">95.2（107）</td><td style="padding:5px">95.8（49）</td><td style="padding:5px">95.0（103）</td><td style="padding:5px">96.2（53）</td></tr>
+</table>
+<p>读法：<b>确认档里深套 +5.4pp、干净 +7.2pp；到强反攻档，深套 −0.6pp（95.2 对 95.8）、成色 −1.2pp（96.2 对 95.0）——全部归零</b>。
+    这符合直觉：反攻已经猛到 10% 以上时，「买得便宜」和「结构干净」都已经被反攻本身覆盖掉了。
+    所以卡面的显示顺序就是 <b>反攻强度 → 成本区 → 成色</b>，越靠前越硬。</p>
+
+<div id="g55s6" class="flow-h">第 6 步 六个例子 + 三个被否证的候选因子</div>
+<p>① <b>强反攻买对</b>：<b>sz002895，2024-02-05 @8.85</b>——2 根涨 <b>26.37%</b>（≥10%）、成本区深套 32.5%、成色干净，
+    5 根 <b>+30.98%</b>、20 根 <b>+47.59%</b>、60 根 <b>+93.25%</b>。这就是 95.4% 那一档的样子。</p>
+<p>② <b>强反攻也会错</b>：<b>sz000656，2026-11-18 @0.81</b>——2 根涨 11.83%、深套 20.0%、成色干净，
+    20 根后 <b>−32.26%</b>。95.4% 意味着大约每 21 次错 1 次；<b>强反攻不等于不会亏</b>。</p>
+<p>③ <b>强确认的中间态</b>：<b>sz000793，2024-06-04 @0.67</b>——2 根涨 7.32%（6~10%）、深套 36.4%、但有瑕（背驰过猛），
+    20 根仍 <b>+52.44%</b>。这一档 90.5%，是「够格加仓但仍要看次级别」的位置。</p>
+<p>④ <b>确认档买错（最容易骗人的一格）</b>：<b>sz000877，2024-05-15 @6.17</b>——2 根涨 4.33%（刚过 3% 线）、干净，
+    20 根 <b>−15.25%</b>、60 根 <b>−13.80%</b>。<b>「刚好 3%」是最弱的一档，85.1% 里有 15% 是这种。</b></p>
+<p>⑤ <b>确认档买对</b>：<b>sz002075，2024-02-06 @2.67</b>——2 根涨 4.05%、深套 19.6%、干净 → 20 根 <b>+54.39%</b>。
+    同样是「确认」，4% 与 26% 的实际结果差得很远，这正是分档的意义。</p>
+<p>⑥ <b>没跟上也可能大涨（反例，别读成「没确认就别买」）</b>：<b>sh601162，2024-08-27 @2.28</b>——2 根只涨 1.30%，
+    20 根却 <b>+57.14%</b>。68.5% 意味着三个里有一个会涨，所以它是「别急着加仓」，不是「必须空仓」。</p>
+<p><b>三个被这轮否证的候选因子</b>（都是 r2 的影子，控住 r2 后失效，只进指南不上卡面）：</p>
+<ul>
+<li><b>第 2 根放量 vol2r</b>（第 2 根量 / 前 20 日均量 ≥1.8）：确认档内看是 +5.8pp，但拆开看——
+    3~6% 档里 <b>反向 −4.1pp</b>（81.4 对 85.5）、≥6% 档 60 根 <b>−1.0pp</b>。ρ(vol2r, r2)=0.482，是强反攻的影子。</li>
+<li><b>收在区间位置 c2pos</b>（收盘在「点+2 根」高低区间的位置）：>80 档 88.5% 对 60~80 档 87.7%，几乎无差。</li>
+<li><b>距 2 根最高 c2hi</b>：各档 86~89%，无单调；<b>第一根涨幅 r1</b> ρ=0.661、<b>第二根续涨 r2v</b> ρ=0.625，
+    都在 r2 内部被吸收。</li>
+</ul>
+<p><b>一个操作口径的坑</b>：分档必须在「点后第 2 根收盘」那一刻做决定，也就是说<b>看到强反攻时已经晚了 2 根</b>。
+    所以卡面写的是「确认档 + 强度」，不是「预测强度」——<b>强度是解释力，不是提前量</b>。</p>
+
+<div class="toc-return">
+  <a href="#g55toc">↑ 本节目录</a>
+  <a href="#g54">54 买侧成本区</a>
+  <button data-back="more">← 返回更多</button>
+</div>
+
 `;
 (function () {
   var host = document.getElementById("viewGuide");
