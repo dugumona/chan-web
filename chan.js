@@ -11928,6 +11928,47 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
         }
       }
     }
+    /* v1.60.674 追买损耗：确认证明「反攻已发生」，但确认这根才买，入场价已经贵了 3%。
+       665 的 +19.9pp 是「点当日买 + 事后按 r2 分组」的统计，把入场点挪到能下单的确认当日就反号。 */
+    if (!_isMin && isBuy1 && pt.buy_confirm) {
+      const _okC = pt.buy_confirm.ok === true;
+      const _EC = _okC ? _EN_CHASE.yes : _EN_CHASE.no;
+      pt.buy_chase = {
+        ok: _okC, hitA: _EC.hitA, mA: _EC.mA, hitB: _EC.hitB, mB: _EC.mB,
+        touch3: _EC.t3, touch5: _EC.t5,
+        dHit: round4(_EC.hitB - _EC.hitA), dM: round4(_EC.mB - _EC.mA),
+        n: _EC.n, syms: _EC.syms,
+        txt: _okC
+          ? ("确认这根才买 = 买在贵 3% 的位置：同批点从点当日买 20 根 78.0%（均值 +5.47%），"
+            + "挪到确认当日只剩 47.2%（均值 −0.28%），比「没跟上」的 67.6% 还低 20.4pp"
+            + " —— 追买损耗 30.8pp / 5.75pp。摸到 +3% 两组几乎持平（77.2% 对 80.4%），"
+            + "说明确认没给你更多上行、只抬高了成本；要拿这段就在 77.2% 的摸高里止盈，别死等 20 根（n=130 / 68 票）")
+          : ("确认没发生，入场价没被抬高：第 2 根买 20 根 67.6%（均值 +2.91%），"
+            + "比「已确认」组的 47.2%（−0.28%）高 20.4pp、均值高 3.19pp；摸到 +3% 也有 80.4%。"
+            + "等它涨起来再追不会比现价更好（n=264 / 84 票）")
+      };
+    }
+    /* v1.60.674 一买周线水位：周线 DIF/收盘价越接近翻正，一买越不可靠（20 根单调 63.1→56.5→44.1） */
+    if (!_isMin && isBuy1 && _pIdx >= 40) {
+      const _wA = _weekBarsOf(klines);
+      const _wbA = _weekBeforeOf(_wA, String(klines[_pIdx].date || "").slice(0, 10));
+      if (_wbA && _wbA.difPct !== null && isFinite(_wbA.difPct)) {
+        const _dp = _wbA.difPct;
+        const _kA = _dp <= -2 ? "deep" : (_dp <= -0.8 ? "mid" : "near");
+        const _tA = _EN_WDIF[_kA];
+        pt.buy_wdif = {
+          pct: round4(_dp), tier: _kA, name: _tA.name, p: _tA.p, n: _tA.n, syms: _tA.syms, p60: _tA.p60,
+          txt: _kA === "deep"
+            ? ("周线 DIF 在深水（" + round4(_dp).toFixed(2) + "% ≤ −2%）：大级别跌透了 → 20 根 63.1%（n=268 / 87 票），"
+              + "是一买里最好的一格；60 根 49.4%")
+            : _kA === "mid"
+              ? ("周线 DIF 在中水（" + round4(_dp).toFixed(2) + "%，−2%~−0.8%）：20 根 56.5%（n=46 / 33 票），"
+                + "比深水低 6.6pp；60 根 48.1%")
+              : ("周线 DIF 已接近翻正（" + round4(_dp).toFixed(2) + "% > −0.8%）：20 根只有 44.1%（n=34 / 21 票，"
+                + "bootstrap P(>0)=19%），多出现在反弹末端 —— 这种一买别当底部反转用；60 根 46.9%")
+        };
+      }
+    }
     pt.energy_hold = isBuy1 ? st.holdB : st.holdS;
     pt.caliber = (pt.caliber || "") + (_isH60 ? "＋量能档（v1.60.657 60分钟实测）"
       : _isM30 ? "＋量能档（v1.60.655 分钟级实测）"
@@ -11948,6 +11989,74 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
    ★ 原拟的第三因子「没破中枢」被删：段中枢（sysPivots）口径下 zdGap 中位 −31.5%，只触发 24 点 / 7 只票，
    不可验证，留着会让卡面出现一条自己都不知道准不准的判据。
    ★ 不做过滤：过滤掉有瑕要丢 39.2% 的点，只换 +3.7pp，代价不划算；成色只作分档披露。 */
+/* v1.60.674：周线合成（周一为界）+ MACD 12/26/9，与 tools/_v674_collect.js 同参同口径；
+   结果按「根数 + 首末日期」缓存，一只票只算一次。只用于「一买周线水位」，不参与结构判定。 */
+var _WB_CACHE = { key: "", w: null };
+function _weekBarsOf(kl) {
+  const n = kl.length;
+  if (!n) return [];
+  const key = n + "|" + kl[0].date + "|" + kl[n - 1].date;
+  if (_WB_CACHE.key === key) return _WB_CACHE.w;
+  const w = [];
+  let cur = null, ck = null;
+  for (let i = 0; i < n; i++) {
+    const b = kl[i];
+    const ds = String(b.date || "").slice(0, 10);
+    const d = new Date(ds + "T00:00:00Z");
+    if (isNaN(d.getTime())) continue;
+    const day = (d.getUTCDay() + 6) % 7;
+    const k2 = new Date(d.getTime() - day * 86400000).toISOString().slice(0, 10);
+    if (k2 !== ck) {
+      if (cur) w.push(cur);
+      cur = { key: k2, date: ds, high: +b.high, low: +b.low, close: +b.close };
+      ck = k2;
+    } else {
+      cur.high = Math.max(cur.high, +b.high);
+      cur.low = Math.min(cur.low, +b.low);
+      cur.close = +b.close;
+      cur.date = ds;
+    }
+  }
+  if (cur) w.push(cur);
+  if (!w.length) { _WB_CACHE = { key: key, w: [] }; return []; }
+  const ema = (a, p) => {
+    const k3 = 2 / (p + 1), o = [];
+    let pr = a[0];
+    for (let i = 0; i < a.length; i++) { pr = i === 0 ? a[0] : a[i] * k3 + pr * (1 - k3); o.push(pr); }
+    return o;
+  };
+  const c = w.map((x) => x.close);
+  const e12 = ema(c, 12), e26 = ema(c, 26);
+  const dif = c.map((_, i) => e12[i] - e26[i]);
+  const dea = ema(dif, 9);
+  for (let i = 0; i < w.length; i++) {
+    w[i].dif = dif[i]; w[i].dea = dea[i]; w[i].hist = (dif[i] - dea[i]) * 2;
+    w[i].difPct = c[i] > 0 ? dif[i] / c[i] * 100 : 0;
+    w[i].histPct = c[i] > 0 ? w[i].hist / c[i] * 100 : 0;
+  }
+  _WB_CACHE = { key: key, w: w };
+  return w;
+}
+function _weekBeforeOf(w, date) {
+  let lo = 0, hi = w.length - 1, ans = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (w[m].date < date) { ans = m; lo = m + 1; } else hi = m - 1;
+  }
+  return ans >= 0 ? w[ans] : null;
+}
+/* v1.60.674 追买损耗：全池 536 票 / 2324 点 / 一买 394 点（tools/_v674_data.json）
+   确认组 78.0%（均值 +5.47%）→ 47.2%（−0.28%）；没跟上组 72.7%（+3.68%）→ 67.6%（+2.91%） */
+var _EN_CHASE = {
+  yes: { hitA: 78.0, mA: 5.47, hitB: 47.2, mB: -0.28, t3: 77.2, t5: 66.7, n: 130, syms: 68 },
+  no: { hitA: 72.7, mA: 3.68, hitB: 67.6, mB: 2.91, t3: 80.4, t5: 64.0, n: 264, syms: 84 }
+};
+/* v1.60.674 一买周线水位：DIF/收盘价（%）三分档，20 根单调、60 根无差 */
+var _EN_WDIF = {
+  deep: { name: "周线深水", p: 63.1, n: 268, syms: 87, p60: 49.4 },
+  mid: { name: "周线中水", p: 56.5, n: 46, syms: 33, p60: 48.1 },
+  near: { name: "周线近翻正", p: 44.1, n: 34, syms: 21, p60: 46.9 }
+};
 var _EN_QUAL = { areaMax: 0.3, barMin: 5 };
 
 function buyQualityOf(pens, pivots, pair, cPen) {
