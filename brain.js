@@ -662,7 +662,7 @@ var BRAIN = (function () {
   function init() {
     try {
       var hv = document.getElementById("brainKbVer");
-      if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v670 · " + (tt.k_verified || 0) + " 条 · 只读"; }
+      if (hv) { var tt = (kb() || {}).trunc || {}; var _kbv = String((kb() || {}).v || ""); hv.textContent = "镜像 v" + (_kbv.length >= 3 ? _kbv.slice(-3) : "…") + " · " + (tt.k_verified || 0) + " 条 · 只读"; }
     } catch (e) { }
     try { render(); } catch (e) { }
     /* v651：启动静默回访（到期 + 有快照才跑；离线、无到期、取数失败都静默跳过） */
