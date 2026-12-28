@@ -3531,6 +3531,79 @@ hi2&lt;0 根本不是「磨」——那是买点已经被打破。三段定义�
   <button data-back="more">← 返回更多</button>
 </div>
 
+<h2 id="g52">52 一卖的确认档：有确认 87.7% 对无确认 76.7%，扩样 3.5 倍后旧数字被修正</h2>
+<div class="flow-toc" id="g52toc" aria-label="一卖确认档固定目录">
+  <a href="#g52s1">第 1 步 一句话</a>
+  <a href="#g52s2">第 2 步 卖侧不能照搬买侧的成色</a>
+  <a href="#g52s3">第 3 步 旧数字错了多少</a>
+  <a href="#g52s4">第 4 步 越拖越开，不是 20 根才成立</a>
+  <a href="#g52s5">第 5 步 四个例子</a>
+  <a href="#g52s6">第 6 步 怎么用与两个坑</a>
+</div>
+
+<div id="g52s1" class="flow-h">第 1 步 一句话</div>
+<p>一卖点出来以后看两件事：<b>点后 2 根有没有顺着跌</b>（这就是「确认」），以及<b>卖点自己长得干不干净</b>（结构成色）。
+    扩样到 <b>376 只票 / 2197 个一卖点</b> 之后，真正的分水岭只有一个：<b>有确认 87.7% 对无确认 76.7%，差 11.0pp</b>；
+    而「成色」这条在卖侧<b>不成立</b>（只差 3.4pp），所以卖侧只按确认档分，不假装有第二条。</p>
+
+<div id="g52s2" class="flow-h">第 2 步 卖侧不能照搬买侧的成色</div>
+<p>667 给一买做了「背驰过猛 / 跌得太急」两条结构判据，差 9.6pp，很好用。直觉上把它镜像到一卖（上涨笔太短 = 涨得太急、面积比太小 = 背驰过猛）应该也行。<b>实测不行</b>：</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">卖侧对称判据</td><td style="padding:5px">样本</td><td style="padding:5px">20 根后跌</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">干净（面积比 ≥0.3 且上涨笔 ≥5）</td><td style="padding:5px">1370 点</td><td style="padding:5px">82.6%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">有瑕（任一触发）</td><td style="padding:5px">730 点</td><td style="padding:5px">79.2%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>差</b></td><td style="padding:5px">—</td><td style="padding:5px"><b>3.4pp</b></td></tr>
+</table>
+<p>只差 3.4pp，过滤掉有瑕（35% 的点）只换 <b>+1.2pp</b>。更麻烦的是它<b>非单调</b>：面积比 0.5~0.6 档只有 77.0%，可 0.6~0.8 档又回到 85.7%；上涨笔 10~15 根 79.3%，15~20 根又 85.9%。
+    所以 <b>「卖点的结构成色」这条只能当审计字段，不进卡面、不进指南数字</b>——宁可少一条，也不上一条自己都不知道准不准的。</p>
+
+<div id="g52s3" class="flow-h">第 3 步 旧数字错了多少</div>
+<p>661 建这一档时样本只有 340 个点，其中「双确认」只有 <b>48 个</b>。扩样到 2197 点后，三个数字全被修正，而且<b>都是高估</b>：</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">档位</td><td style="padding:5px">661 旧值</td><td style="padding:5px">668 扩样真值</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">双确认</td><td style="padding:5px">97.9%（n=48）</td><td style="padding:5px"><b>88.1%（n=335）</b></td><td style="padding:5px">−9.8pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">只顺势</td><td style="padding:5px">91.1%（n=123）</td><td style="padding:5px"><b>87.5%（n=566）</b></td><td style="padding:5px">−3.6pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">无确认</td><td style="padding:5px">74.7%（n=217）</td><td style="padding:5px"><b>76.7%（n=1199）</b></td><td style="padding:5px">+2.0pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">双确认 + 只顺势（合并）</td><td style="padding:5px">—</td><td style="padding:5px"><b>87.7%（n=901）</b></td><td style="padding:5px">票级 96.5%</td></tr>
+</table>
+<p>「双确认 97.9%」那个数字曾让人觉得「确认到位就几乎必跌」，实际上<b>大约每 9 次错 1 次</b>，不是 50 次错 1 次。这次把它改成 88.1%，
+    并把「双确认」与「只顺势」合并成「有确认 87.7%」——两者只差 0.6pp（88.1 对 87.5），分开写在卡面上会让人误以为差很多。</p>
+
+<div id="g52s4" class="flow-h">第 4 步 越拖越开，不是 20 根才成立</div>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">窗口</td><td style="padding:5px">有确认</td><td style="padding:5px">无确认</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">5 根</td><td style="padding:5px">98.3%</td><td style="padding:5px">88.8%</td><td style="padding:5px">9.5pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">10 根</td><td style="padding:5px">93.1%</td><td style="padding:5px">82.6%</td><td style="padding:5px">10.5pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>20 根</b></td><td style="padding:5px"><b>87.7%</b></td><td style="padding:5px"><b>76.7%</b></td><td style="padding:5px"><b>11.0pp</b></td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">40 根</td><td style="padding:5px">84.0%</td><td style="padding:5px">73.0%</td><td style="padding:5px">11.0pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">60 根</td><td style="padding:5px">82.0%</td><td style="padding:5px">70.3%</td><td style="padding:5px">11.7pp</td></tr>
+</table>
+<p>这是它和一买成色最大的区别：一买成色的差在 20 根最大（9.6pp），到 40/60 根收敛到 4.8/2.9pp；<b>一卖确认档的差从头到尾都在，而且越拖越开</b>。
+    分段也同向：熊市 87.0% 对 74.3%（12.7pp）、近期 88.0% 对 78.2%（9.8pp）。稳健性检查：剔除 5 个复权跳变极端点（占 0.2%）后是 87.6% 对 76.7%（10.9pp），几乎不变。</p>
+
+<div id="g52s5" class="flow-h">第 5 步 四个例子</div>
+<p>① <b>有确认 + 干净（最强档）</b>：<b>sh600588，2026-01-14 @19.01</b>——点后 2 根跌够 3% 且第 2 根收在当日低位（双确认），面积比 0.961、上涨笔 19 根。
+    20 根后 <b>跌 29.8%</b>，60 根后跌 53.6%。这是「确认到位 + 结构没毛病」的标准卖点。</p>
+<p>② <b>无确认但照样跌（降档不等于否定）</b>：<b>sh601611，2026-05-11 @14.10</b>——无确认（点后 2 根没跌出 3%），面积比 0.815、上涨笔 6 根。
+    20 根后仍跌 <b>29.6%</b>。无确认的意思是「这次不硬」，不是「这次一定错」——24% 的无确认点最后是涨的，反过来 76.7% 还是跌的。</p>
+<p>③ <b>卖错的典型（无确认 + 之后的反弹）</b>：<b>sh688012，2026-04-15 @224.37</b>——无确认、结构还是干净的（面积比 0.479、上涨笔 7 根）。
+    20 根后 <b>涨 27.0%</b>，60 根后涨 47.0%。这就是「空头没接力、结构再干净也没用」的样子。</p>
+<p>④ <b>反例：双确认也照样涨</b>：<b>sz002119，2026-05-27 @26.75</b>——双确认（点后 2 根跌 3% 以上且收在低位）、面积比 1.081、上涨笔 17 根，一切看着都对，
+    结果 20 根后 <b>涨 23.5%</b>。这正是「88.1% 不是 97.9%」的现实版：<b>确认是提高概率，不是保证</b>。</p>
+
+<div id="g52s6" class="flow-h">第 6 步 怎么用与两个坑</div>
+<p>① <b>怎么用</b>：一卖出现后先看确认档——<b>有确认</b>按计划卖、可分批；<b>无确认</b>只减一半、留观察仓（因为 76.7% 也还是跌的，但错的那 24% 会让你踏空），
+    别把「无确认」当「不能卖」，也别把它当「已卖对」。卖侧<b>没有</b>第二条结构判据可用，不要再拿面积比去凑。</p>
+<p>② <b>坑 (a)</b>：小样本会把档位数字抬高。661 的「双确认 97.9%」只有 48 个点，扩到 335 个点就掉到 88.1%。任何 <b>n&lt;100</b> 的命中率都只该进指南，不该印在卡面当承诺。</p>
+<p>③ <b>坑 (b)</b>：镜像不是免费的。买侧成立的两条判据（背驰过猛、跌得太急）在卖侧只值 3.4pp，而且非单调；
+    <b>一条判据在 A 侧成立，不构成它在 B 侧成立的证据</b>——必须重新采样本、重新扫阈值，否则就是拿买侧的经验去卖侧造假。</p>
+
+<div class="toc-return">
+  <a href="#g52toc">↑ 本节目录</a>
+  <a href="#g51">51 一买成色</a>
+  <button data-back="more">← 返回更多</button>
+</div>
+
 `;
 (function () {
   var host = document.getElementById("viewGuide");

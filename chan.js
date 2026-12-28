@@ -10064,6 +10064,8 @@ function pointStandardView(rawPts, cands, chosen) {
     sell_confirm: x.sell_confirm || null,
     buy_confirm: x.buy_confirm || null,
       buy_quality: x.buy_quality || null,
+    /* v1.60.668：一卖成色的原始数值（先只采集验证，卡面在数据成立后才渲染） */
+    sell_quality: x.sell_quality || null,
       energy_nodata: (x.energy_nodata ? true : false) };
   });
   return {
@@ -11376,7 +11378,21 @@ const _EN_WAIT = {
    ★ 只挂「日线 + 一卖」：同两个字段在一买侧是反向的（wick2 −4.5pp / clv2 −22.1pp），反着套就是造假。 */
 const _EN_SELL = {
   base: 80.6, r2Cut: -0.03, clvCut: 0.15,
-  nBoth: 48, pBoth: 97.9, nR2: 123, pR2: 91.1, nNone: 217, pNone: 74.7,
+  /* v1.60.668 扩样修正（376 票 / 2197 个一卖点，两段日线窗口、字段直读引擎，同源）：
+     661 那三个数字都是小样本产物，被系统性高估 —— 双确认 97.9%(n=48) → 真值 88.1%(n=335)、
+     只顺势 91.1%(n=123) → 87.5%(n=566)、无确认 74.7%(n=217) → 76.7%(n=1199)。
+     合并成两档后差 11.0pp，且五个窗口全程同向、越拖越开（见下 nConf/pConf 注释）。 */
+  nBoth: 335, pBoth: 88.1, nR2: 566, pR2: 87.5, nNone: 1199, pNone: 76.7,
+  /* v1.60.668：「双确认」与「只顺势」合并 = 有确认 87.7%（n=901 / 315 票），无确认 76.7%（n=1199 / 329 票），
+     差 11.0pp。五个窗口同向且不收敛：5 根 98.3/88.8（−9.5pp）、10 根 93.1/82.6（−10.5pp）、
+     20 根 87.7/76.7（−11.0pp）、40 根 84.0/73.0（−11.0pp）、60 根 82.0/70.3（−11.7pp）。
+     分段同向：熊市 87.0/74.3（12.7pp）、近期 88.0/78.2（9.8pp）。票级 96.5% / 93.6%。
+     ★ 这是卖侧唯一「越拖越开」的判据（买侧成色只到 20 根，40/60 根收敛），所以卖侧以它为主、成色为辅。 */
+  nConf: 901, pConf: 87.7,
+  /* v1.60.668 卖侧成色的结论：不对称成立，判否证。
+     对称两因子（面积比<0.3 / 上涨笔<5）干净 82.6%（n=1370）对有瑕 79.2%（n=730）只差 3.4pp，
+     过滤掉有瑕 35.0% 的点只换 +1.2pp；面积比细扫非单调（0.5~0.6 档 77.0% 却 0.6~0.8 档 85.7%），
+     笔根数扫描同样锯齿。⇒ sell_quality 字段只保留作审计，不上卡面、不进指南数字。 */
   /* v1.60.662：把「价格层面有没有承接」的 5 个跨根字段全测了一遍（hold2 没跌破点低点 / hi2 冲过点高点 /
      cBelow2 第 2 根收盘仍在点下方 / mid2 收盘落在点区间的位置 / body2 第 2 根实体方向），
      结果没有一个能替代 clv2——最好的 r2+body2 只有 93.8%(n=48) +15.3pp，低于 r2+clv2 的 97.9% +20.2pp。
@@ -11663,14 +11679,14 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
         p: _okR ? (_okC ? _EN_SELL.pBoth : _EN_SELL.pR2) : _EN_SELL.pNone,
         n: _okR ? (_okC ? _EN_SELL.nBoth : _EN_SELL.nR2) : _EN_SELL.nNone,
         txt: (_okR && _okC)
-          ? "一卖确认到位：点后 2 根又跌 3% 且第 2 根收在当日下 15% 位（没承接）→ 20 根兑现 97.9%（n=48）"
+          ? "一卖确认到位：点后 2 根又跌 3% 且第 2 根收在当日下 15% 位（没承接）→ 20 根 88.1%（n=335；661 的 97.9% 是 48 个点，扩样后高估了 9.8pp）"
           : _okR
-            ? "只顺势、没确认承接：点后 2 根跌了 3% 以上，但收盘没塌到地板 → 91.1%（n=123）"
+            ? "只顺势、没确认承接：点后 2 根跌了 3% 以上，但收盘没塌到地板 → 87.5%（n=566）"
             : (_none && _okG)
               ? "没确认、而且回踩贴着卖点低点磨（2 根最低价在点低点上方 1% 内）→ 20 根 73.8%（n=294，v1.60.665 扩样修正；"
-                + "663 那版 63.1% 是 65 个点的小样本，低估了），同为无确认的另 634 个是 77.2%。空头推不动就是卖错，别拿它当已卖对；"
+                + "663 那版 63.1% 是 65 个点的小样本，低估了），同为无确认但没磨的 634 个是 77.2%（665 口径）。空头推不动就是卖错，别拿它当已卖对；"
                 + "越拖越明显：5 根 84.3% / 10 根 79.2% / 20 根 73.8%——10 根内大多照跌，这是时间成本，不是方向立刻反"
-              : "没确认：点后 2 根没跌出 3%（或还在反弹）→ 只有 74.7%（n=217），别当已经卖对"
+              : "没确认：点后 2 根没跌出 3%（或还在反弹）→ 76.7%（n=1199，v1.60.668 扩样；661 的 74.7% 是 217 个点）"
       };
     }
     /* v1.60.665：一买侧唯一站得住的判据是「点后 2 根收盘涨够 3%」（r2），跨根价格结构一个都不挂。
@@ -11771,6 +11787,69 @@ function refineBuyQuality(rawPts, pens, klines) {
   return n;
 }
 
+/* v1.60.668 一卖成色（结构两因子，对称候选）：先只采集原值，卡面不渲染。
+   667 已证明买侧「背驰过猛 / 跌得太急」有区分力，但卖侧不能直接照搬 —— 必须先有真实数据证明
+   「点后 20 根是下跌」的命中率随这两条变化，否则就是臆造镜像。这里只记录原始数值与对称档位初值，
+   阈值是否成立由 tools\_v668_px.js + _v668_an*.py 用真实行情判定，成立才上卡面与指南。 */
+function sellQualityOf(pens, pivots, pair, cPen) {
+  const p = (pens && pens[cPen]) || {};
+  const area = (pair && typeof pair.area_ratio === "number" && isFinite(pair.area_ratio)) ? pair.area_ratio : null;
+  const barr = (p.start_idx !== undefined && p.start_idx !== null && p.end_idx !== undefined && p.end_idx !== null)
+    ? (p.end_idx - p.start_idx) : null;
+  const pv = pivots || [];
+  let z = null, nPiv = 0;
+  for (let i = 0; i < pv.length; i++) {
+    const t = pv[i];
+    if (t && t.pen_end !== undefined && t.pen_end !== null && t.pen_end < cPen) { z = t; nPiv++; }
+  }
+  const hi = (p.high !== undefined && p.high !== null) ? p.high : null;
+  const zgGap = (z && z.ZG && hi) ? Math.round((hi / z.ZG - 1) * 10000) / 100 : null;
+  const bad = [];
+  if (area !== null && area < _EN_QUAL.areaMax) bad.push("背驰过猛");
+  if (barr !== null && barr < _EN_QUAL.barMin) bad.push("涨得太急");
+  return {
+    lv: bad.length ? "bad" : "clean", bad: bad,
+    area: (area === null ? null : Math.round(area * 1000) / 1000),
+    barr: barr, zgGap: zgGap, nPiv: nPiv,
+    basis: "卖侧成色两因子（面积比 " + (area === null ? "—" : Math.round(area * 100) / 100)
+      + " / 上涨笔 " + (barr === null ? "—" : barr) + " 根 / 相对中枢上沿 "
+      + (zgGap === null ? "—" : (zgGap > 0 ? "+" : "") + zgGap + "%") + "）"
+  };
+}
+
+/* v1.60.668：卖侧笔根数同样换成原始 K 线根数（买侧 667 已踩过这个坑：包含处理索引会小 5~9 根） */
+function refineSellQuality(rawPts, pens, klines) {
+  const pts = (rawPts && rawPts.points) || (Array.isArray(rawPts) ? rawPts : []);
+  if (!pts.length || !Array.isArray(klines) || !klines.length) return 0;
+  const idxOf = {};
+  for (let i = 0; i < klines.length; i++) {
+    const k = String(klines[i] && klines[i].date || "").slice(0, 10);
+    if (k) idxOf[k] = i;
+  }
+  let n = 0;
+  for (let j = 0; j < pts.length; j++) {
+    const p = pts[j], q = p && p.sell_quality;
+    if (!q || p.type !== "一卖候选") continue;
+    const pen = pens && pens[p.pen];
+    if (!pen) continue;
+    const a = idxOf[String(pen.start_date || "").slice(0, 10)];
+    const b = idxOf[String(pen.end_date || "").slice(0, 10)];
+    if (a === undefined || b === undefined || b <= a) continue;
+    q.barr = b - a;
+    q.barr_src = "原始K线根数";
+    const bad = [];
+    if (q.area !== null && q.area !== undefined && q.area < _EN_QUAL.areaMax) bad.push("背驰过猛");
+    if (q.barr < _EN_QUAL.barMin) bad.push("涨得太急");
+    q.bad = bad;
+    q.lv = bad.length ? "bad" : "clean";
+    q.basis = "卖侧成色两因子（面积比 " + (q.area === null ? "—" : q.area)
+      + " / 上涨笔 " + q.barr + " 根 / 相对中枢上沿 "
+      + (q.zgGap === null ? "—" : ((q.zgGap > 0 ? "+" : "") + q.zgGap + "%")) + "）";
+    n++;
+  }
+  return n;
+}
+
 function rawBuySellPoints(pens, pivots, divRaw, cands) {
   const pts = [];
   const pairs = (divRaw && divRaw.pairs) || [];
@@ -11792,6 +11871,8 @@ function rawBuySellPoints(pens, pivots, divRaw, cands) {
     };
     /* v1.60.667：一买带出「成色」三因子，卡面按档位披露；一卖侧无对称判据，不臆造 */
     if (d.dir === "down") _pt.buy_quality = buyQualityOf(pens, pivots, d, d.c_pen);
+    /* v1.60.668：一卖侧对应字段（先采集，卡面待数据结论） */
+    if (d.dir === "up") _pt.sell_quality = sellQualityOf(pens, pivots, d, d.c_pen);
     pts.push(_pt);
   }
   for (let k = 0; k < pts.length; k++) {
@@ -14275,6 +14356,8 @@ try {
   annotateEnergyTier(rawPts, pens, klines, opts && opts.level);
   /* v1.60.667：成色里的笔根数改用原始 K 线根数（见 refineBuyQuality 注释） */
   refineBuyQuality(rawPts, pens, klines);
+  /* v1.60.668：一卖侧的成色原值同样用原始 K 线根数（口径与买侧一致，便于对照统计） */
+  refineSellQuality(rawPts, pens, klines);
   /* v1.60.667：成色挂到候选卡的一买候选上（按日期同族匹配）。
      披露行只在「本次没有一买候选」时出现，若不桥接，绝大多数看盘日（有一买候选的那些）
      根本看不到成色——那等于把这一轮做的东西又藏起来了。 */
@@ -14317,7 +14400,7 @@ try {
     for (const _q of _src) {
       const _kk = _k(_q);
       if (!_kk) continue;
-      if (_q.sell_confirm || _q.buy_confirm) _m[_kk] = _q;
+      if (_q.sell_confirm || _q.buy_confirm || _q.sell_quality) _m[_kk] = _q;
     }
     let _n = 0;
     for (const _c of (Array.isArray(cands) ? cands : [])) {
@@ -14325,6 +14408,8 @@ try {
       if (!_qq) continue;
       if (!_c.sell_confirm && _qq.sell_confirm) { _c.sell_confirm = _qq.sell_confirm; _n++; }
       if (!_c.buy_confirm && _qq.buy_confirm) { _c.buy_confirm = _qq.buy_confirm; _n++; }
+      /* v1.60.668：一卖成色原值同步到候选卡（按「一卖|日期」同族匹配，与 667 买侧同一套桥接思路） */
+      if (!_c.sell_quality && _qq.sell_quality) _c.sell_quality = _qq.sell_quality;
     }
   })();
   const buyModes = buyPointModes(pens, sysPivots, rawPts, cands, klines, macd, pivots);

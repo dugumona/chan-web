@@ -1482,6 +1482,30 @@ function candsBlock(d, lvName){
       + _tail + '。本次工程门槛没产出一买候选（不是没信号，是门槛更严），这一条只作对照、不算候选。</div>'
       + _ql;
   })();
+  /* v1.60.668 一卖侧对称披露（诊断发现卖侧确认档此前完全看不见）：
+     工程门槛集 buy_sell_candidates 在真实看盘日几乎不产出一卖候选 —— sh600588 近期窗口
+     3 个抽样日里 0 个一卖候选，而同批 raw 有一卖 6 个（全部带确认档）。661 建的卖侧
+     「双确认 / 只顺势 / 无确认」因此只存在于数据里。这里与买侧同法：卡顶披露原文口径最近一卖。
+     376 票 / 2197 个一卖点实测：有确认 87.7%（n=901 / 315 票）对无确认 76.7%（n=1199 / 329 票），
+     差 11.0pp 且越拖越开（5 根 98.3/88.8、10 根 93.1/82.6、20 根 87.7/76.7、40 根 84.0/73.0、60 根 82.0/70.3）；
+     卖侧结构成色只差 3.4pp（过滤 +1.2pp），判为不成立，所以这里不印成色数字。 */
+  (function () {
+    var _selAll = (d && d.buy_sell_candidates) || [];
+    for (var _si = 0; _si < _selAll.length; _si++) { if (/一卖/.test(String((_selAll[_si] || {}).type || ''))) return; }
+    var _selRaw = ((d && d.buy_sell_raw && d.buy_sell_raw.points) || []).filter(function (q) { return q && /一卖/.test(String(q.type || '')); });
+    if (!_selRaw.length) return;
+    _selRaw.sort(function (a, b) { return String(a.date || '') < String(b.date || '') ? 1 : -1; });
+    var _sp = _selRaw[0], _sc = _sp.sell_confirm || null, _st;
+    if (!_sc) _st = '· 点后不足 2 根，还没到验证窗口';
+    else if (_sc.level === '无确认') _st = '· <b>无确认</b> → 20 根 76.7%（n=1199 / 329 票），只减一半、留观察仓，别当已卖对';
+    else _st = '· <b>' + esc(_sc.level) + '</b> → 20 根 ' + esc(String(_sc.p || '')) + '%（n=' + esc(String(_sc.n || '')) + '），有确认档整体 87.7%';
+    h += '<div style="font-size:10px;color:#6b7078;margin:2px 0 4px;border-left:3px solid #d0d4d9;padding-left:6px">'
+      + '原文口径最近一卖 <b>' + esc(String(_sp.date || '').slice(0, 10)) + '</b>'
+      + ((_sp.price !== null && _sp.price !== undefined) ? (' @' + esc(_sp.price)) : '')
+      + ' ' + _st + '。本次工程门槛没产出一卖候选，这一条只作对照、不算候选。'
+      + '<br>一卖确认档：有确认 <b>87.7%</b>（n=901）对无确认 <b>76.7%</b>（n=1199），差 11.0pp；'
+      + '5 根 98.3 / 88.8、60 根 82.0 / 70.3——越拖越开。结构成色在卖侧只差 3.4pp，判为不成立，未上卡面。</div>';
+  })();
   var blk = (d && d.blocked_candidates) || [];
   if (blk.length) {
     h += '<div style="font-size:10px;color:#8a6d00">门内拦下 ' + blk.length + ' 条候选：'
@@ -1770,6 +1794,14 @@ function candsBlock(d, lvName){
                 : (c.sell_confirm.grind ? '#8c2b2b' : '#6b7078'))) + '"><b>'
             + esc(c.sell_confirm.level === '无确认' && c.sell_confirm.grind ? '卖错嫌疑' : c.sell_confirm.level)
             + '</b> · ' + esc(c.sell_confirm.txt) + '</span>' : '')
+          /* v1.60.668：一卖确认档合并成两档（376 票 / 2197 点扩样）。双确认 88.1% 与只顺势 87.5% 几乎同档，
+             合并 = 有确认 87.7%（n=901），无确认 76.7%（n=1199），差 11.0pp，且五个窗口越拖越开。 */
+          + (c.sell_confirm && /一卖/.test(String(c.type || ''))
+            ? ('<br><span style="color:' + (c.sell_confirm.level === '无确认' ? '#8a6d00' : '#1f4e9c') + '">'
+              + '一卖确认档：<b>' + (c.sell_confirm.level === '无确认' ? '无确认 76.7%' : '有确认 87.7%') + '</b>'
+              + '（有确认 n=901 / 无确认 n=1199，376 票真行情；两档差 11.0pp）'
+              + '· 5 根 98.3 / 88.8 · 60 根 82.0 / 70.3（越拖越开，不是 20 根才成立）'
+              + '</span>') : '')
           + (c.buy_confirm && c.buy_confirm.txt
             ? '<br><span style="color:' + (c.buy_confirm.ok ? '#0b6b38' : '#8a6d00') + '"><b>'
             + esc(c.buy_confirm.level) + '</b> · ' + esc(c.buy_confirm.txt) + '</span>' : '')
