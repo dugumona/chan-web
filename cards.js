@@ -1496,6 +1496,7 @@ function candsBlock(d, lvName){
     if (!_selRaw.length) return;
     _selRaw.sort(function (a, b) { return String(a.date || '') < String(b.date || '') ? 1 : -1; });
     var _sp = _selRaw[0], _sc = _sp.sell_confirm || null, _st;
+    var _sv = _sp.sell_vol || null;
     if (!_sc) _st = '· 点后不足 2 根，还没到验证窗口';
     else if (_sc.level === '无确认') _st = '· <b>无确认</b> → 20 根 76.7%（n=1199 / 329 票），只减一半、留观察仓，别当已卖对';
     else _st = '· <b>' + esc(_sc.level) + '</b> → 20 根 ' + esc(String(_sc.p || '')) + '%（n=' + esc(String(_sc.n || '')) + '），有确认档整体 87.7%';
@@ -1504,7 +1505,14 @@ function candsBlock(d, lvName){
       + ((_sp.price !== null && _sp.price !== undefined) ? (' @' + esc(_sp.price)) : '')
       + ' ' + _st + '。本次工程门槛没产出一卖候选，这一条只作对照、不算候选。'
       + '<br>一卖确认档：有确认 <b>87.7%</b>（n=901）对无确认 <b>76.7%</b>（n=1199），差 11.0pp；'
-      + '5 根 98.3 / 88.8、60 根 82.0 / 70.3——越拖越开。结构成色在卖侧只差 3.4pp，判为不成立，未上卡面。</div>';
+      + '5 根 98.3 / 88.8、60 根 82.0 / 70.3——越拖越开。结构成色在卖侧只差 3.4pp，判为不成立，未上卡面。'
+      + (_sv
+        ? ('<br>一卖量能（新判据）：<b>' + esc(_sv.level) + ' ' + esc(String(_sv.amp)) + ' 倍</b>'
+          + ' → 20 根 <b>' + esc(String(_sv.p)) + '%</b>（n=' + esc(String(_sv.n)) + '）'
+          + '；放量 83.1%（n=1420）对缩量 77.8%（n=675），差 5.3pp，票级 94.8% 对 86.3%，'
+          + '5 根 93.1/92.2、60 根 77.7/69.7——5 根几乎没差、越拖越开，属中期信号。分年 2022/2025 这条会失效，别当硬门槛。')
+        : '')
+      + '</div>';
   })();
   var blk = (d && d.blocked_candidates) || [];
   if (blk.length) {
@@ -1801,6 +1809,18 @@ function candsBlock(d, lvName){
               + '一卖确认档：<b>' + (c.sell_confirm.level === '无确认' ? '无确认 76.7%' : '有确认 87.7%') + '</b>'
               + '（有确认 n=901 / 无确认 n=1199，376 票真行情；两档差 11.0pp）'
               + '· 5 根 98.3 / 88.8 · 60 根 82.0 / 70.3（越拖越开，不是 20 根才成立）'
+              + '</span>') : '')
+          /* v1.60.669：卖侧量能档（点当日成交额 / 前 20 日均额）。376 票 / 2197 点实测：
+             放量 ≥1.2 倍 83.1%（n=1420）对缩量 77.8%（n=675），差 5.3pp；票级 94.8% 对 86.3%；
+             五窗 0.9/3.0/5.4/6.4/8.1 单调增强，与确认档正交（三档内部都吃到）。 */
+          + (c.sell_vol && /一卖/.test(String(c.type || ''))
+            ? ('<br><span style="color:' + (c.sell_vol.level === '放量' ? '#1f4e9c' : '#6b7078') + '">'
+              + '一卖量能：<b>' + esc(c.sell_vol.level) + ' ' + esc(String(c.sell_vol.amp)) + ' 倍</b>'
+              + '（点当日成交额 / 前 20 日均额，阈值 ' + esc(String(c.sell_vol.cut)) + '）'
+              + ' → 20 根 <b>' + esc(String(c.sell_vol.p)) + '%</b>（n=' + esc(String(c.sell_vol.n)) + '）'
+              + (c.sell_vol.level === '放量'
+                ? '；放量档整体 83.1%（n=1420/365 票）对缩量 77.8%，5 根只差 0.9pp、60 根差 8.0pp——中期信号'
+                : '；缩量档整体 77.8%（n=675/262 票）对放量 83.1%，分年 2022/2025 会失效，不是硬门槛')
               + '</span>') : '')
           + (c.buy_confirm && c.buy_confirm.txt
             ? '<br><span style="color:' + (c.buy_confirm.ok ? '#0b6b38' : '#8a6d00') + '"><b>'

@@ -10066,6 +10066,8 @@ function pointStandardView(rawPts, cands, chosen) {
       buy_quality: x.buy_quality || null,
     /* v1.60.668：一卖成色的原始数值（先只采集验证，卡面在数据成立后才渲染） */
     sell_quality: x.sell_quality || null,
+    /* v1.60.669：一卖量能档（放量/缩量），卖侧第三个独立判据 */
+    sell_vol: x.sell_vol || null,
       energy_nodata: (x.energy_nodata ? true : false) };
   });
   return {
@@ -11376,6 +11378,29 @@ const _EN_WAIT = {
      · 顺势 + 第 2 根下影线 ≤10% 振幅       → 100%（n=40，样本太薄，只写进指南，不当卡面数字）
    5000 次抽 60% 票池：r2+clv2 差中位 +20.2pp（18.2~22.3），为正 100%。
    ★ 只挂「日线 + 一卖」：同两个字段在一买侧是反向的（wick2 −4.5pp / clv2 −22.1pp），反着套就是造假。 */
+/* v1.60.669 卖侧第三个判据：点当日量能（放量 = 当日成交额 ≥ 1.2 倍前 20 日均额）
+   —— 这是 669 用 376 票 / 2197 个一卖点 + 332 票 / 2219 个一买点新测的两条候选因子里唯一站住的。
+   实测（点后 20 根为正=卖对，字段全部只取点当日及之前）：
+     · 放量 ≥1.2：83.1%（n=1420 / 365 票）对缩量 77.8%（n=675 / 262 票），差 5.3pp；
+       票级差距更大 94.8% 对 86.3%（8.5pp）。
+     · 五窗单调增强：5 根 +0.9pp、10 根 +3.0pp、20 根 +5.3pp、40 根 +6.4pp、60 根 +8.0pp
+       —— 放量影响的是「中期能不能跌出来」，不是次日。这与确认档（越拖越开）方向一致。
+     · 与确认档正交（三档内部都吃到）：双确认 89.3% 对 83.6%（+5.7）、只顺势 88.4% 对 84.4%（+4.0）、
+       无确认 77.9% 对 74.8%（+3.1）。→ 不是「有确认」的代理。
+     · 口径已剔除 5 个前复权跳变点（|20 根收益|>60%，占 0.2%，剔前 83.2/77.8）；沪主板 +5.0、深主板 +5.0 同向；
+       分年 2023 +5.0 / 2024 +6.8 / 2026 +8.1 正向，2022 −2.0、2025 +0.4 失效 ⇒ 属「大概率倾向」，不是硬门槛。
+     · 与「点后大盘」不混淆：放量点在「大盘点后 <−3% / −3~3% / >3%」三段的占比 68.7 / 68.1 / 65.5%，
+       基本持平，说明它不是「大盘下跌段」的代理。
+   ★ 只在卖侧成立，不镜像到买侧：买侧同法（放量）20 根 83.7% 只在 1.2~2.0 档，>2.0 掉回 77.1%，非单调。
+   ★ 阈值取 1.2（cut 敏感度：1.0/1.2/1.5/2.0/3.0 的 20 根差为 2.9/5.3/4.5/6.6/9.5pp，越大越锋利但样本越薄，
+     取 1.2 是为保 1420 个点的样本量）；不做过滤：只留放量要丢 33.2% 的点，只换来 81.4→83.1（+1.7pp）。 */
+const _EN_VOL = {
+  cut: 1.2, pVol: 83.1, nVol: 1420, nVolSyms: 365, pCalm: 77.8, nCalm: 675, nCalmSyms: 262,
+  pVolC: 89.3, nVolC: 261, pCalmC: 83.6, nCalmC: 73,
+  pVolG: 88.4, nVolG: 422, pCalmG: 84.4, nCalmG: 141,
+  pVolN: 77.9, nVolN: 737, pCalmN: 74.8, nCalmN: 461,
+  wins: [[5, 93.1, 92.2], [10, 88.1, 85.1], [20, 83.1, 77.8], [40, 79.7, 73.3], [60, 77.7, 69.7]]
+};
 const _EN_SELL = {
   base: 80.6, r2Cut: -0.03, clvCut: 0.15,
   /* v1.60.668 扩样修正（376 票 / 2197 个一卖点，两段日线窗口、字段直读引擎，同源）：
@@ -11688,6 +11713,36 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
                 + "越拖越明显：5 根 84.3% / 10 根 79.2% / 20 根 73.8%——10 根内大多照跌，这是时间成本，不是方向立刻反"
               : "没确认：点后 2 根没跌出 3%（或还在反弹）→ 76.7%（n=1199，v1.60.668 扩样；661 的 74.7% 是 217 个点）"
       };
+    }
+    /* v1.60.669：卖侧量能档（放量/缩量）。与 sell_confirm 并列的独立判据，只用点当日及之前的数据。
+       放在 _pIdx 之后，索引与 sell_confirm 同源（都按 pt.date 定位到原始 K 线），不涉及包含处理索引重映射。 */
+    if (!_isMin && isSell1 && _pIdx >= 21) {
+      let _aSum = 0, _aN = 0;
+      for (let _j = _pIdx - 20; _j < _pIdx; _j++) {
+        const _a = (+klines[_j].close || 0) * (+klines[_j].volume || 0);
+        if (_a > 0) { _aSum += _a; _aN++; }
+      }
+      const _aCur = (+klines[_pIdx].close || 0) * (+klines[_pIdx].volume || 0);
+      if (_aN >= 15 && _aSum > 0 && _aCur > 0) {
+        const _amp = _aCur / (_aSum / _aN);
+        const _vol = _amp >= _EN_VOL.cut;
+        const _scLv = (pt.sell_confirm && pt.sell_confirm.level) || null;
+        let _pV = _EN_VOL.pVol, _nV = _EN_VOL.nVol, _pC = _EN_VOL.pCalm, _nC = _EN_VOL.nCalm;
+        if (_scLv === "双确认") { _pV = _EN_VOL.pVolC; _nV = _EN_VOL.nVolC; _pC = _EN_VOL.pCalmC; _nC = _EN_VOL.nCalmC; }
+        else if (_scLv === "只顺势") { _pV = _EN_VOL.pVolG; _nV = _EN_VOL.nVolG; _pC = _EN_VOL.pCalmG; _nC = _EN_VOL.nCalmG; }
+        else if (_scLv === "无确认") { _pV = _EN_VOL.pVolN; _nV = _EN_VOL.nVolN; _pC = _EN_VOL.pCalmN; _nC = _EN_VOL.nCalmN; }
+        pt.sell_vol = {
+          amp: round4(_amp), cut: _EN_VOL.cut,
+          level: _vol ? "放量" : "缩量",
+          p: _vol ? _pV : _pC, n: _vol ? _nV : _nC,
+          pAll: _vol ? _EN_VOL.pVol : _EN_VOL.pCalm, nAll: _vol ? _EN_VOL.nVol : _EN_VOL.nCalm,
+          txt: _vol
+            ? "点当日放量（≥1.2 倍前 20 日均额）→ 20 根 83.1%（n=1420 / 365 票），比缩量的 77.8% 高 5.3pp；"
+              + "拖长更明显（60 根 77.7% 对 69.7%），5 根只差 0.9pp——这是中期信号，不是次日信号"
+            : "点当日缩量（<1.2 倍前 20 日均额）→ 20 根 77.8%（n=675 / 262 票），比放量的 83.1% 低 5.3pp；"
+              + "分年 2022/2025 这条会失效，别把它当硬门槛"
+        };
+      }
     }
     /* v1.60.665：一买侧唯一站得住的判据是「点后 2 根收盘涨够 3%」（r2），跨根价格结构一个都不挂。
        破买点高点 / 贴高点磨控 r2 后归零（88.9 对 88.5、64.6 对 69.8），都是 r2 的影子（ρ=0.859）。 */
@@ -14400,7 +14455,7 @@ try {
     for (const _q of _src) {
       const _kk = _k(_q);
       if (!_kk) continue;
-      if (_q.sell_confirm || _q.buy_confirm || _q.sell_quality) _m[_kk] = _q;
+      if (_q.sell_confirm || _q.buy_confirm || _q.sell_quality || _q.sell_vol) _m[_kk] = _q;
     }
     let _n = 0;
     for (const _c of (Array.isArray(cands) ? cands : [])) {
@@ -14410,6 +14465,8 @@ try {
       if (!_c.buy_confirm && _qq.buy_confirm) { _c.buy_confirm = _qq.buy_confirm; _n++; }
       /* v1.60.668：一卖成色原值同步到候选卡（按「一卖|日期」同族匹配，与 667 买侧同一套桥接思路） */
       if (!_c.sell_quality && _qq.sell_quality) _c.sell_quality = _qq.sell_quality;
+      /* v1.60.669：一卖量能档同步到候选卡 */
+      if (!_c.sell_vol && _qq.sell_vol) _c.sell_vol = _qq.sell_vol;
     }
   })();
   const buyModes = buyPointModes(pens, sysPivots, rawPts, cands, klines, macd, pivots);

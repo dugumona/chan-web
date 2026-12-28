@@ -3606,6 +3606,113 @@ hi2&lt;0 根本不是「磨」——那是买点已经被打破。三段定义�
   <button data-back="more">← 返回更多</button>
 </div>
 
+<h2 id="g53">53 精度还能不能往上抬：卖侧新增「量能」判据（+5.3pp），买侧「跌得狠」判否证</h2>
+<div class="flow-toc" id="g53toc" aria-label="精度还能不能抬固定目录">
+  <a href="#g53s1">第 1 步 一句话</a>
+  <a href="#g53s2">第 2 步 卖侧量能：分档、五窗、票级</a>
+  <a href="#g53s3">第 3 步 它不是「有确认」的影子</a>
+  <a href="#g53s4">第 4 步 稳健性：哪年失效、哪个板块同向</a>
+  <a href="#g53s5">第 5 步 买侧「跌得狠」为什么判否证</a>
+  <a href="#g53s6">第 6 步 四个例子与三个坑</a>
+</div>
+
+<div id="g53s1" class="flow-h">第 1 步 一句话</div>
+<p>669 用 <b>376 票 / 2197 个一卖点</b> + <b>332 票 / 2219 个一买点</b>，把「点当时就能看见」的三类量都测了一遍（周线方向、量能、点前 20 日动能）。
+    结论只有一条站住：<b>卖点当天放量的一卖更可能真的跌下来 —— 放量 83.1% 对缩量 77.8%，差 5.3pp，票级差 8.5pp</b>；
+    买侧同类的「跌得狠」看似更猛（20 根 6.5pp、60 根 9.8pp），但<b>分年两年反向、沪主板几乎为零</b>，判否证、不上卡面。
+    所以「精度还能不能提高」的答案是：<b>卖侧能（+5.3pp，且越拖越开），买侧这一轮没能。</b></p>
+
+<div id="g53s2" class="flow-h">第 2 步 卖侧量能：分档、五窗、票级</div>
+<p>量能定义很直白：<b>点当日成交额 ÷ 前 20 日成交额均值</b>。≥1.2 叫放量，&lt;1.2 叫缩量。只用点当日及之前的数据，不含未来。</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">当日量能 / 前 20 日均</td><td style="padding:5px">样本</td><td style="padding:5px">20 根后跌</td><td style="padding:5px">票级</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">&lt;0.6（地量）</td><td style="padding:5px">28 点</td><td style="padding:5px">67.9%</td><td style="padding:5px">65.4%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">0.8~1.2（平量）</td><td style="padding:5px">521 点</td><td style="padding:5px">77~79%</td><td style="padding:5px">~80%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">1.2~2.0（放量）</td><td style="padding:5px">806 点</td><td style="padding:5px">80.9%</td><td style="padding:5px">~88%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>&gt;3.0（巨量）</b></td><td style="padding:5px">271 点</td><td style="padding:5px"><b>89.7%</b></td><td style="padding:5px"><b>93.5%</b></td></tr>
+</table>
+<p>两头差异很大（67.9% → 89.7%，跨度 21.8pp），但中段有锯齿（0.8~1.2 反而偏低），所以<b>只切一刀 1.2</b>，不搞多档分级。</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">窗口</td><td style="padding:5px">放量</td><td style="padding:5px">缩量</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">5 根</td><td style="padding:5px">93.1%</td><td style="padding:5px">92.2%</td><td style="padding:5px">+0.9pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">10 根</td><td style="padding:5px">88.1%</td><td style="padding:5px">85.1%</td><td style="padding:5px">+3.0pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>20 根</b></td><td style="padding:5px"><b>83.1%</b></td><td style="padding:5px"><b>77.8%</b></td><td style="padding:5px"><b>+5.3pp</b></td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">40 根</td><td style="padding:5px">79.7%</td><td style="padding:5px">73.3%</td><td style="padding:5px">+6.4pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">60 根</td><td style="padding:5px">77.7%</td><td style="padding:5px">69.7%</td><td style="padding:5px">+8.0pp</td></tr>
+</table>
+<p>和前两节的判据一样，这是<b>中期信号</b>：5 根几乎没差（0.9pp），到 60 根才 8.0pp。换句话说，放量告诉你「这波空头有量在推」，
+    不是「明天就跌」。缩量不等于安全，只是「推不动的概率更高」。</p>
+
+<div id="g53s3" class="flow-h">第 3 步 它不是「有确认」的影子</div>
+<p>新增判据最容易犯的错，是把一条已经存在的判据换个名字。所以必须在<b>确认档内部</b>再看一次量能的差：</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">确认档</td><td style="padding:5px">放量</td><td style="padding:5px">缩量</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">双确认</td><td style="padding:5px">89.3%（n=261）</td><td style="padding:5px">83.6%（n=73）</td><td style="padding:5px">+5.7pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">只顺势</td><td style="padding:5px">88.4%（n=422）</td><td style="padding:5px">84.4%（n=141）</td><td style="padding:5px">+4.0pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">无确认</td><td style="padding:5px">77.9%（n=737）</td><td style="padding:5px">74.8%（n=461）</td><td style="padding:5px">+3.1pp</td></tr>
+</table>
+<p>三档内部量能都还在加分（3.1~5.7pp），说明它<b>和确认档正交</b>，是真正独立的一条。
+    （对比 662 的五个价格字段：那五个控住 r2 后基本归零，是 r2 的影子——同样的检验方法，结论相反。）</p>
+<p>还要排掉「大盘环境的代理」：放量点在「点后大盘 &lt;−3% / −3~3% / &gt;3%」这三段的占比是 68.7% / 68.1% / 65.5%，几乎持平，
+    说明放量不是「大盘正在跌」的同义词。</p>
+
+<div id="g53s4" class="flow-h">第 4 步 稳健性：哪年失效、哪个板块同向</div>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">年份</td><td style="padding:5px">放量</td><td style="padding:5px">缩量</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">2022</td><td style="padding:5px">83.3%（n=60）</td><td style="padding:5px">85.3%（n=34）</td><td style="padding:5px"><b>−2.0pp（失效）</b></td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">2023</td><td style="padding:5px">83.7%（n=233）</td><td style="padding:5px">78.7%（n=89）</td><td style="padding:5px">+5.0pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">2024</td><td style="padding:5px">81.2%（n=208）</td><td style="padding:5px">74.4%（n=164）</td><td style="padding:5px">+6.8pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">2025</td><td style="padding:5px">77.2%（n=355）</td><td style="padding:5px">76.8%（n=138）</td><td style="padding:5px"><b>+0.4pp（失效）</b></td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">2026</td><td style="padding:5px">87.1%（n=560）</td><td style="padding:5px">79.0%（n=248）</td><td style="padding:5px">+8.1pp</td></tr>
+</table>
+<p>板块：<b>沪主板 +5.0pp、深主板 +5.0pp</b>（两个大样本板块完全同向）；创业板 +22.2pp（只有 27 点）、科创板 −26.7pp（只有 15 点）样本太薄，不算证据。
+    口径上还必须先剔脏点：前复权偶发负价（如 sh600066 2022-04-27 算出 @−0.1）和跳变（|20 根收益| &gt;60%）——卖侧剔了 5 个（0.2%），
+    剔前剔后 83.2/77.8 与 83.1/77.8，结论不变；买侧剔了 12 个（含 1 个负价）。</p>
+<p><b>结论口径</b>：5 年里 3 年正向 2 年失效 ⇒ 只能当「大概率倾向」，<b>不能当硬门槛</b>；也<b>不做过滤</b>——只留放量要丢 33.2% 的点，
+    整体只从 81.4% 抬到 83.1%（+1.7pp），密度损失不值得。</p>
+
+<div id="g53s5" class="flow-h">第 5 步 买侧「跌得狠」为什么判否证</div>
+<p>买侧的新候选因子是「<b>点前 20 日跌幅 ≤ −15%</b>」——原文讲一买是趋势末端，直觉上跌得越狠越该买。数字看着很好：</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">窗口</td><td style="padding:5px">跌狠（≤−15%）</td><td style="padding:5px">平</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">5 根</td><td style="padding:5px">96.9%</td><td style="padding:5px">92.9%</td><td style="padding:5px">+4.0pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">10 根</td><td style="padding:5px">84.2%</td><td style="padding:5px">83.9%</td><td style="padding:5px">+0.3pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>20 根</b></td><td style="padding:5px"><b>82.6%</b></td><td style="padding:5px"><b>76.1%</b></td><td style="padding:5px"><b>+6.5pp</b></td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">60 根</td><td style="padding:5px">72.8%</td><td style="padding:5px">63.0%</td><td style="padding:5px">+9.8pp</td></tr>
+</table>
+<p>但一拆就散：<b>2023 −1.0pp、2025 −3.0pp</b>，2024 +10.1pp 一年独撑；板块上<b>沪主板只有 +0.6pp</b>（n=118 对 727，是最大样本），
+    深主板 +10.2、创业板 +20.3 才有效。更要紧的是它在确认档里<b>方向相反</b>：</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">买侧确认档</td><td style="padding:5px">跌狠</td><td style="padding:5px">平</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">两根确认</td><td style="padding:5px">90.5%（n=252）</td><td style="padding:5px">87.8%（n=640）</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">两根没跟上</td><td style="padding:5px"><b>64.5%（n=110）</b></td><td style="padding:5px"><b>69.1%（n=1047）</b></td></tr>
+</table>
+<p>「两根没跟上」这一档里，跌得狠反而更差 4.6pp。也就是说：跌狠只在「已经确认反攻」时加分，在「还没确认」时是减分项。
+    一条判据在子群里反向、在最大板块为零、在两年里失效 —— <b>判否证，只进指南、不上卡面、不改 667 的成色口径</b>。</p>
+
+<div id="g53s6" class="flow-h">第 6 步 四个例子与三个坑</div>
+<p>① <b>放量 + 无确认 + 卖对（最强组合的实际样子）</b>：<b>sz002158，2026-07-01 @40.79</b>——当日量能 2.19 倍（巨量），
+    确认档是<b>无确认</b>（点后 2 根没跌出 3%），按旧口径这是「只减一半」的情形；但 5 根就跌 9.1%、<b>20 根跌 41.2%</b>、60 根跌 28.8%。放量这条把它从「将信将疑」变成「可以当真」。</p>
+<p>② <b>放量也可能卖错（不是保证）</b>：<b>sz002082，2026-03-10 @19.79</b>——量能 2.38 倍（巨量）、只顺势档，一切看着都对，
+    结果 20 根后<b>涨 43.8%</b>。83.1% 的意思是每 6 次错 1 次，不是不会错。</p>
+<p>③ <b>缩量也能卖对（所以不能过滤）</b>：<b>sz000938，2026-09-22 @34.47</b>——量能 0.78 倍（缩量）、无确认档，按量能这条应该打问号，
+    但 20 根后跌了 <b>34.1%</b>、60 根跌 45.4%。这就是「只留放量会丢 33.2% 的点」的真实代价：丢的不全是错的。</p>
+<p>④ <b>买侧跌狠的失效实例</b>：<b>sz000004，2026-03-09 @5.07</b>——点前 20 日跌超 20%（跌狠）、两根确认、成色干净，条件全齐，
+    20 根后却<b>再跌 26.8%</b>。买侧这条在近期段就是这样一点点散掉的（近期段整体只 +1.7pp）。</p>
+<p>⑤ <b>坑 (a)：脏点会把结论吹大</b>。挑例子时撞到 sh600066 2022-04-27 价格为 <b>−0.1</b>（前复权把老价格压成负数）、20 根收益 <b>+455%</b>；
+     sz000004 2026-04-13 一根 <b>−86.9%</b>。这类点必须剔：本节的 83.1% / 82.6% 全是剔完 5 个（卖侧）与 12 个（买侧）之后的数字。
+     <b>先清洗、再算命中率</b>，否则一个 455% 的点能顶掉好几个反例。</p>
+<p>⑥ <b>坑 (b)：负结果也要留档</b>。买侧「跌得狠」这轮没站住，但它的 60 根 9.8pp 很漂亮，很容易被拿去做宣传。
+    把它写进指南而不是直接扔掉，是为了下次有人再提这条时，能立刻看到它在哪些子群里反向。</p>
+<p>⑦ <b>坑 (c)：判据要问「它是不是已有判据的影子」</b>。量能在三档确认档内部都还加分（3.1~5.7pp）才算独立；
+    买侧跌狠在「两根没跟上」里反向，说明它和确认档交互不干净。这一步不做，就会把影子当新发现。</p>
+
+<div class="toc-return">
+  <a href="#g53toc">↑ 本节目录</a>
+  <a href="#g52">52 一卖确认档</a>
+  <button data-back="more">← 返回更多</button>
+</div>
+
 `;
 (function () {
   var host = document.getElementById("viewGuide");
