@@ -12566,6 +12566,9 @@ function execBacktestOf(klines, pens, divPenCands, rawPts) {
           /* 反例必须说出来：真实 24 票里就有 1 票（海康威视 14 条）拖三天进反而多 0.41pt。
              规律是全局的，单票不必服从，藏着反例比说错更坏。 */
           if (entryDecay.net < -0.3) return "反例：本票拖三天进反而多 " + Math.abs(entryDecay.net).toFixed(2) + " 个点（命中多 " + Math.abs(entryDecay.hit).toFixed(1) + " 个点）——这条信号不是「急着进场」型，按原节奏执行";
+          /* v1.60.662 回归修红：原来 -0.3~0 一律说「差别不大」，但「拖三天略好」本身站在主口径的对立面，
+             只在 0.05pt 以下才真叫「没差别」。net 为负就把方向说出来（含「反而」，不许只给一个负号）。 */
+          if (entryDecay.net < -0.05) return "本票拖三天进反而略好 " + Math.abs(entryDecay.net).toFixed(2) + " 个点（差别不大）——但主口径仍是当天进，别为这 0.0x 个点改节奏";
           if (entryDecay.net <= 0.3) return "本票当天进与拖三天进差别不大（" + entryDecay.net.toFixed(2) + "pt），按纪律执行即可";
           return "拖 3 天进少赚 " + entryDecay.net.toFixed(2) + " 个点、" +
             (entryDecay.hit > 0.05 ? "命中少 " + entryDecay.hit.toFixed(1) + " 个点" : "命中持平") +
