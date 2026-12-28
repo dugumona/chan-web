@@ -14395,6 +14395,72 @@ try {
   const _oscC = pivotLeaveDivCands(pens, sysPivots, divCands, cands);
   _oscC.forEach(function (c) { cands.push(c); });
 } catch (e) { /* 震荡背驰候选失败不阻断主链路 */ }
+ /* v1.60.673 候选补扫（结构缺陷修复，不是放宽门槛）：
+    主链路的 div 是 findDivergence 返回的**第一个命中**（结构上最近的一个背驰配对，
+    见 v1.60.38 注释），buySellCandidates 只吃这一个 div —— 于是整段历史里其余背驰配对派生出的
+    一类/二类点，永远进不了工程候选集。60 票真行情实测（2024-07~2026-12，800 根/票）：
+    工程候选里出现一卖的只有 4 票（6.7%），当前还活着的一卖候选只有 1 票（1.7%）；
+    而原文口径同期有 217 个一卖点 —— 卡面 93% 的看盘日根本看不到卖侧候选，
+    668/669/672 挂在卖侧候选上的确认档、量能档、破位强度等于白挂。
+    这里对「最近 24 笔内、力度已衰减且同侧」的其余配对，逐个跑**完全相同**的工程门槛
+    （buySellCandidates 原样调用，不改任何判据），命中的只记进 caliber.hist_scan 审计，
+    **不进候选卡**——质量关（200 票真行情 / 20 个一卖候选）显示补扫派生的候选更弱：
+    20 根 77.8%（n=9 / 均值 +4.4%）对主链路 85.7%（n=7 / +6.0%），60 根 77.8%（n=9 / +3.3%）对 100%（n=5 / +11.6%）。
+    样本小、不能定强弱，但足以判定「不能把它当同级候选塞进卡面」，故只留审计。
+    与 v1.60.334 的「结构演练只取近 25 笔」同一时间窗，避免把两年前的背驰当当下。 */
+ (function () {
+  const _src = (divSegCandsRecent && divSegCandsRecent.length) ? divSegCandsRecent : (divPenCands || []);
+  if (!_src || !_src.length) return;
+  const _MAXPAIR = 3, _MAXAGE = 24;
+  const _seen = {};
+  if (div && div.c_pen !== undefined && div.c_pen !== null) _seen[String(div.c_pen) + ':' + String(div.dir)] = 1;
+  const _key = function (x) { return String(x && x.type) + '|' + String(x && x.price) + '|' + String((x && x.date) || '').slice(0, 10); };
+  const _have = {};
+  for (const x of cands) _have[_key(x)] = 1;
+  let _tried = 0, _added = 0;
+  const _hits = [];
+  for (let i = 0; i < _src.length && _tried < _MAXPAIR; i++) {
+    const c = _src[i];
+    if (!c || c.c_pen === undefined || c.c_pen === null) continue;
+    if (!((c.weakened && c.same_side) || c.provisional)) continue;
+    if ((pens.length - 1 - c.c_pen) > _MAXAGE) continue;
+    const _sk = String(c.c_pen) + ':' + String(c.dir);
+    if (_seen[_sk]) continue;
+    const _pen = pens[c.c_pen];
+    if (!_pen) continue;
+    _seen[_sk] = 1;
+    /* 把配对补成 findDivergence 的返回形状（只补派生真要用的字段，force 不重算，避免二次口径漂移） */
+    const _dObj = Object.assign({}, c, {
+      type: c.dir === 'up' ? 'top' : 'bottom',
+      price: round4(c.dir === 'up' ? _pen.high : _pen.low),
+      date: _pen.end_date, pen_idx: c.c_pen,
+      pen_confirmed: _pen.confirmed !== false,
+      ratio: c.area_b > 0 ? round4(c.area_c / c.area_b) : null
+    });
+    _tried++;
+    let _extra = [];
+    try {
+      _extra = buySellCandidates(pens, sysPivots, _dObj, lastClose, macd.dif[macd.dif.length - 1], lower,
+        macd.hist, macdRatio, segments, closes, macd.dif, [], m29Original, macd.dea[macd.dea.length - 1]) || [];
+    } catch (e) { _extra = []; }
+    for (const x of _extra) {
+      const _k2 = _key(x);
+      if (_have[_k2]) continue;
+      _have[_k2] = 1;
+      _hits.push({ type: x.type, dir: x.dir, price: x.price, date: String(x.date || '').slice(0, 10),
+        pen: c.c_pen, blocked: false });
+      _added++;
+    }
+  }
+  if (caliber) {
+    caliber.hist_scan = { on: true, max_pair: _MAXPAIR, max_age_pen: _MAXAGE, pairs_tried: _tried,
+      hits_n: _added, hits: _hits.slice(0, 8),
+      note: '主链路只取 findDivergence 返回的第一个（结构上最近）配对，本项补扫最近 ' + _MAXAGE
+        + ' 笔内其余 ' + _MAXPAIR + ' 个配对并跑同一套工程门槛；命中只记审计、不进候选卡'
+        + '（质量关：20 根 77.8%（n=9）对主链路 85.7%（n=7），更弱，样本小不下强弱结论）' };
+    if (_added) caliber.gaps.push('候选补扫：补扫 ' + _tried + ' 个历史配对，命中 ' + _added + ' 条（门槛未改，只记审计不进卡面）');
+  }
+ })();
  /* v1.60.60：pivot_idx 指的是「主口径中枢数组」的下标，而主口径随 pivot_mode 在段中枢/笔中枢之间切换。
     只留一个下标，外部无法判断它指 pivots 还是 pivots_seg——601398 日线 pivot_idx=0 指段中枢 [6.86,7.68]，
     而 pivots[0] 是笔中枢 [6.94,7.44]，取错数组就会把候选锚到另一座中枢上。故把口径一并落盘。 */
@@ -14574,6 +14640,26 @@ try {
     ? [String(pens[div.pen_idx].start_date || "").slice(0, 10), String(pens[div.pen_idx].end_date || "").slice(0, 10)] : null;
   const divRaw = divergenceOriginalCtx(pens, sysPivots, pivots, macd.hist, macd.dif, macd.dea, closes);
   const rawPts = rawBuySellPoints(pens, sysPivots, divRaw, cands);
+  /* v1.60.673 新鲜度（事实字段，不是判据）：点距最新一根 K 线多少根、多少个自然日。
+     披露块此前把最近一卖点无条件写成「最近一卖」，用户看不出它是前两天的还是两年前的。
+     200 票 / 815 个一卖点实测：距最新 ≤20 根的点共 45 个，其中 ≤3 根 6 个、4~10 根 22 个、11~20 根 17 个 ——
+     这些点的 20 根兑现窗口本来就没走完（r20 全为 null），所以「新鲜度→命中率」在这套数据上不可测，
+     只作事实披露与窗口进度提示，不宣称预测力。 */
+  (function () {
+    const _ps = (rawPts && rawPts.points) || [];
+    if (!_ps.length || !klines || !klines.length) return;
+    const _ix = {};
+    for (let i = 0; i < klines.length; i++) _ix[String(klines[i].date || '').slice(0, 10)] = i;
+    const _lastI = klines.length - 1;
+    const _lastD = String(klines[_lastI].date || '').slice(0, 10);
+    for (const p of _ps) {
+      const _d0 = String(p.date || '').slice(0, 10);
+      if (_ix[_d0] === undefined) continue;
+      p.age_bars = _lastI - _ix[_d0];
+      const _t0 = Date.parse(_d0), _t1 = Date.parse(_lastD);
+      p.age_days = (isFinite(_t0) && isFinite(_t1)) ? Math.round((_t1 - _t0) / 86400000) : null;
+    }
+  })();
   /* v1.60.653 第一类买卖点量能档：只加字段、不改任何既有数值。
      依据：60 段 / 4.8 万根真实日线（2021-06~2024-09 熊市 30 段 + 2024-07~2026-12 30 段，30 票），
      一买 125 例、一卖 130 例；两段市场状态结论一致（熊市 67%→79%，近期 77%→83%）。 */

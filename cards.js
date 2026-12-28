@@ -1479,7 +1479,16 @@ function candsBlock(d, lvName){
     h += '<div style="font-size:10px;color:#6b7078;margin:2px 0 4px;border-left:3px solid #d0d4d9;padding-left:6px">'
       + '原文口径最近一买 <b>' + esc(String(_p.date || '').slice(0, 10)) + '</b>'
       + ((_p.price !== null && _p.price !== undefined) ? (' @' + esc(_p.price)) : '')
-      + _tail + '。本次工程门槛没产出一买候选（不是没信号，是门槛更严），这一条只作对照、不算候选。</div>'
+      + _tail + '。本次工程门槛没产出一买候选（不是没信号，是门槛更严），这一条只作对照、不算候选。'
+      /* v1.60.673 买侧同样标新鲜度（引擎 14576 后统一挂 age_bars / age_days） */
+      + (_p.age_bars !== undefined && _p.age_bars !== null
+        ? ('<br>距今 <b>' + esc(String(_p.age_bars)) + ' 根</b>'
+          + (_p.age_days !== undefined && _p.age_days !== null ? '（' + esc(String(_p.age_days)) + ' 个自然日）' : '')
+          + '——' + (_p.age_bars <= 3 ? '仍在 20 根兑现窗口开头，可当现在的观察点'
+            : (_p.age_bars <= 20 ? '20 根兑现窗口已走过 ' + esc(String(_p.age_bars)) + ' 根、只剩 ' + esc(String(20 - _p.age_bars)) + ' 根'
+              : '窗口早已走完，只作结构复盘，不能当现在的买点')))
+        : '')
+      + '</div>'
       + _ql
       /* v1.60.670：买侧第二层 —— 成本区（点价相对前 60 日 VWAP）。放在成色之后，
          因为它必须先读 buy_confirm.level 才能给出正确的命中率（确认内 +6.1pp / 没跟上 −0.5pp）。 */
@@ -1540,6 +1549,14 @@ function candsBlock(d, lvName){
       + '原文口径最近一卖 <b>' + esc(String(_sp.date || '').slice(0, 10)) + '</b>'
       + ((_sp.price !== null && _sp.price !== undefined) ? (' @' + esc(_sp.price)) : '')
       + ' ' + _st + '。本次工程门槛没产出一卖候选，这一条只作对照、不算候选。'
+      /* v1.60.673 新鲜度：把「最近一卖」到底是前几天还是两年前说清楚，并给出 20 根兑现窗口还剩多少。 */
+      + (_sp.age_bars !== undefined && _sp.age_bars !== null
+        ? ('<br>距今 <b>' + esc(String(_sp.age_bars)) + ' 根</b>'
+          + (_sp.age_days !== undefined && _sp.age_days !== null ? '（' + esc(String(_sp.age_days)) + ' 个自然日）' : '')
+          + '——' + (_sp.age_bars <= 3 ? '仍在 20 根兑现窗口开头，可当现在的观察点'
+            : (_sp.age_bars <= 20 ? '20 根兑现窗口已走过 ' + esc(String(_sp.age_bars)) + ' 根、只剩 ' + esc(String(20 - _sp.age_bars)) + ' 根'
+              : '窗口早已走完，只作结构复盘，不能当现在的卖点')))
+        : '')
       + '<br>一卖确认档：有确认 <b>87.7%</b>（n=901）对无确认 <b>76.7%</b>（n=1199），差 11.0pp；'
       + '5 根 98.3 / 88.8、60 根 82.0 / 70.3——越拖越开。结构成色在卖侧只差 3.4pp，判为不成立，未上卡面。'
       + (_sv
