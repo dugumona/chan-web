@@ -1428,6 +1428,30 @@ function candsBlock(d, lvName){
     }
     h += '<div style="font-size:10px;color:' + color + ';margin:2px 0 4px">' + msg + '</div>';
   })();
+  /* v1.60.666：一买侧可见性。实测（40 只票 × 熊市窗口 / 1945 次真实分析）：
+     工程门槛集 buy_sell_candidates 只在这 1945 次里的 58 次产出一买候选（3.0%），
+     同一批数据原文口径有 2374 个一买点 —— 卡面 97% 的时间根本看不到一买这一侧，
+     661~665 挂的「两根确认 / 两根没跟上」等于白挂。
+     这里不放开工程门槛（放开 = 把噪声塞进候选），只在卡顶披露「原文口径最近一买点 + 它的确认档」，
+     并明说它不是候选。 */
+  (function () {
+    var _all = (d && d.buy_sell_candidates) || [];
+    var _hasB = false;
+    for (var _i = 0; _i < _all.length; _i++) { if (/一买/.test(String((_all[_i] || {}).type || ''))) { _hasB = true; break; } }
+    if (_hasB) return;
+    var _raw = ((d && d.buy_sell_raw && d.buy_sell_raw.points) || []).filter(function (q) { return q && /一买/.test(String(q.type || '')); });
+    if (!_raw.length) return;
+    _raw.sort(function (a, b) { return String(a.date || '') < String(b.date || '') ? 1 : -1; });
+    var _p = _raw[0], _bc = _p.buy_confirm || null;
+    var _tail;
+    if (!_bc) _tail = '· 点后不足 2 根，还没到验证窗口';
+    else if (_bc.level === '两根确认') _tail = '· <b>两根确认</b> → 20 根 88.3%（n=957），可以加分，但仍须次级别确认';
+    else _tail = '· <b>两根没跟上</b> → 20 根 68.4%（n=1163），别急着加仓';
+    h += '<div style="font-size:10px;color:#6b7078;margin:2px 0 4px;border-left:3px solid #d0d4d9;padding-left:6px">'
+      + '原文口径最近一买 <b>' + esc(String(_p.date || '').slice(0, 10)) + '</b>'
+      + ((_p.price !== null && _p.price !== undefined) ? (' @' + esc(_p.price)) : '')
+      + _tail + '。本次工程门槛没产出一买候选（不是没信号，是门槛更严），这一条只作对照、不算候选。</div>';
+  })();
   var blk = (d && d.blocked_candidates) || [];
   if (blk.length) {
     h += '<div style="font-size:10px;color:#8a6d00">门内拦下 ' + blk.length + ' 条候选：'
