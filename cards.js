@@ -1532,6 +1532,7 @@ function candsBlock(d, lvName){
     _selRaw.sort(function (a, b) { return String(a.date || '') < String(b.date || '') ? 1 : -1; });
     var _sp = _selRaw[0], _sc = _sp.sell_confirm || null, _st;
     var _sv = _sp.sell_vol || null;
+    var _sg = _sp.sell_grade || null;
     if (!_sc) _st = '· 点后不足 2 根，还没到验证窗口';
     else if (_sc.level === '无确认') _st = '· <b>无确认</b> → 20 根 76.7%（n=1199 / 329 票），只减一半、留观察仓，别当已卖对';
     else _st = '· <b>' + esc(_sc.level) + '</b> → 20 根 ' + esc(String(_sc.p || '')) + '%（n=' + esc(String(_sc.n || '')) + '），有确认档整体 87.7%';
@@ -1546,6 +1547,16 @@ function candsBlock(d, lvName){
           + ' → 20 根 <b>' + esc(String(_sv.p)) + '%</b>（n=' + esc(String(_sv.n)) + '）'
           + '；放量 83.1%（n=1420）对缩量 77.8%（n=675），差 5.3pp，票级 94.8% 对 86.3%，'
           + '5 根 93.1/92.2、60 根 77.7/69.7——5 根几乎没差、越拖越开，属中期信号。分年 2022/2025 这条会失效，别当硬门槛。')
+        : '')
+      + (_sg
+        ? ('<br>一卖破位强度（新判据）：<b>' + esc(_sg.lv) + '</b>（2 根跌 ' + esc(String(_sg.d2)) + '%）'
+          + ' → 20 根 <b>' + (+_sg.p20).toFixed(1) + '%</b>（n=' + esc(String(_sg.n20)) + '）'
+          + '、60 根 ' + (+_sg.p60).toFixed(1) + '%（n=' + esc(String(_sg.n60)) + '）'
+          + '，均值 +' + esc(String(_sg.m20)) + '% / +' + esc(String(_sg.m60)) + '%。'
+          + '三档 84.4 / 91.2 / 95.0（20 根）单调、60 根 76.9 / 87.3 / 94.3（跨度 15.8pp），票级 +8.76pp P=99.8%。'
+          + '★ 强破位档 48.1% 是单日近跌停、实际卖不掉，剔掉后可成交部分 20 根 94.1%（n=51）、60 根 97.7%（n=44）——'
+          + '这一档读成「事后确认崩了」，不是「这里还能卖」。'
+          + (_sg.limitRisk ? '本点第 1 根跌幅已 ≥9.8%，正属这一类。' : ''))
         : '')
       + '</div>';
   })();
@@ -1856,6 +1867,22 @@ function candsBlock(d, lvName){
               + (c.sell_vol.level === '放量'
                 ? '；放量档整体 83.1%（n=1420/365 票）对缩量 77.8%，5 根只差 0.9pp、60 根差 8.0pp——中期信号'
                 : '；缩量档整体 77.8%（n=675/262 票）对放量 83.1%，分年 2022/2025 会失效，不是硬门槛')
+              + '</span>') : '')
+          /* v1.60.672：卖侧破位强度三档（与 671 买侧三档对称，同一套 6% / 10% 切点）。
+             实测：确认 84.4 / 强确认 91.2 / 强破位 95.0（20 根），60 根 76.9 / 87.3 / 94.3，
+             均值 +9.2 / +15.1 / +22.9。★ 强破位档 48.1% 是单日近跌停（实际卖不掉），
+             剔掉这 51 个可成交部分 20 根 94.1%（n=51）、60 根 97.7%（n=44）——
+             所以这一档读成「事后确认崩了」而不是「这里还能卖」。 */
+          + (c.sell_grade && /一卖/.test(String(c.type || ''))
+            ? ('<br><span style="color:' + (c.sell_grade.lv === '强破位' ? '#8c2b2b' : (c.sell_grade.lv === '强确认' ? '#a35a00' : '#6b7078')) + '">'
+              + '一卖破位强度 <b>' + esc(c.sell_grade.lv) + '</b>（2 根跌 ' + esc(String(c.sell_grade.d2)) + '%）'
+              + ' → 20 根 <b>' + (+c.sell_grade.p20).toFixed(1) + '%</b>（n=' + esc(String(c.sell_grade.n20)) + '）'
+              + ' · 60 根 ' + (+c.sell_grade.p60).toFixed(1) + '%（n=' + esc(String(c.sell_grade.n60)) + '）'
+              + ' · 均值 ' + (c.sell_grade.m20 > 0 ? '+' : '') + esc(String(c.sell_grade.m20)) + '% / '
+              + (c.sell_grade.m60 > 0 ? '+' : '') + esc(String(c.sell_grade.m60)) + '%'
+              + (c.sell_grade.limitRisk
+                ? '；<b>第 1 根已近跌停，实际卖不出</b>（该档 48.1% 如此，剔掉后 20 根 94.1% / 60 根 97.7%）'
+                : '')
               + '</span>') : '')
           + (c.buy_confirm && c.buy_confirm.txt
             ? '<br><span style="color:' + (c.buy_confirm.ok ? '#0b6b38' : '#8a6d00') + '"><b>'
