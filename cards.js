@@ -1716,6 +1716,9 @@ function candsBlock(d, lvName){
                 : (c.sell_confirm.grind ? '#8c2b2b' : '#6b7078'))) + '"><b>'
             + esc(c.sell_confirm.level === '无确认' && c.sell_confirm.grind ? '卖错嫌疑' : c.sell_confirm.level)
             + '</b> · ' + esc(c.sell_confirm.txt) + '</span>' : '')
+          + (c.buy_confirm && c.buy_confirm.txt
+            ? '<br><span style="color:' + (c.buy_confirm.ok ? '#0b6b38' : '#8a6d00') + '"><b>'
+            + esc(c.buy_confirm.level) + '</b> · ' + esc(c.buy_confirm.txt) + '</span>' : '')
           + (c.energy_nodata ? '<br><span style="color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</span>' : '')
           + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
       }

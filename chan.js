@@ -10062,6 +10062,7 @@ function pointStandardView(rawPts, cands, chosen) {
       energy_src: x.energy_src || null, energy_scale: x.energy_scale || null,
       energy_conf: x.energy_conf || null, energy_wait: x.energy_wait || null,
     sell_confirm: x.sell_confirm || null,
+    buy_confirm: x.buy_confirm || null,
       energy_nodata: (x.energy_nodata ? true : false) };
   });
   return {
@@ -11389,7 +11390,28 @@ const _EN_SELL = {
      分型更硬：65 个里 35 个三窗全对（53.8%）、13 个「前 10 根照跌、20 根翻涨」（时间成本典型，占 24 个错的 54%）、
      只有 4 个「5 根和 10 根同时错」（6.2%）——也就是真正的「立刻反」很少，错大多发生在 10 根之后。
      所以磨点的问题是时间成本，不是立刻卖错。 */
-  pG5: 87.7, pOut5: 91.4, pG10: 80.0, pOut10: 84.2
+  pG5: 87.7, pOut5: 91.4, pG10: 80.0, pOut10: 84.2,
+  /* v1.60.665 扩样复检（637 票 → 1274 段 → 一卖 2222 点 / 381 票，口径与 662/663 完全同源）：
+     663 那套 87.7 / 80.0 / 63.1 是 65 个点的产物。扩样后「磨 ∩ 无确认」294 点 / 169 票的真值是
+     5 根 84.3% / 10 根 79.2% / 20 根 73.8%（40 根 66.8%）——20 根不是 63.1% 那种断崖，那个数字被小样本放大过。
+     更要紧的是：控住 r2 之后，磨与「远离」的差只剩 −3.5pp（r2<3% 层 73.8% 对 77.3%），一票一点只剩 −1.3pp；
+     全样本那个 −8.3pp 大部分是 r2 的影子（ρ(hold2,r2)=0.716，卖侧；买侧 ρ(hi2,r2)=0.859）。
+     ⇒ 卡面照挂（5 根 −6.8pp、5000 次按票抽 100% 为负，短窗这点信息是真的），但数字换成扩样真值，
+       并把「时间成本」收窄成「5~10 根还有区分力，20 根基本靠 r2」。 */
+  pG5x: 84.3, pG10x: 79.2, pG20x: 73.8, pG40x: 66.8, nGx: 294, nGxSyms: 169,
+  pGxOut20: 77.2, nGxOut: 634, difGrindR2lt: -3.5, difGrindOnePer: -1.3
+};
+/* v1.60.665 一买侧唯一站得住的判据：点后 2 根收盘涨够 3%（r2），不挂任何跨根价格结构。
+   扩样 2231 点 / 332 票（637 票 × 2 段）：
+     到位 88.3%（n=957 / 295 票）对没到位 68.4%（n=1163 / 309 票），+19.9pp；
+     四窗 +8.8 / +15.2 / +19.9 / +11.9pp；一票一点剩 +16.0pp；5000 次按票重抽 100% 同向、区间 −22.9~−17.1；
+     分头看：熊市 +22.9、近期 +11.3、沪主板 +17.1、深主板 +21.4、创业板 +43.9（n=28 偏小）；
+     阈值扫描 1%~6% 稳定 +18~+21pp，不是踩点踩出来的。
+   「破买点高点」（−7.1pp）与「贴高点磨」（−5.2pp）控 r2 后全部归零（88.9 对 88.5、64.6 对 69.8）——影子，别挂。 */
+const _EN_BUY = {
+  r2Cut: 0.03, pYes: 88.3, nYes: 957, pNo: 68.4, nNo: 1163, nYesSyms: 295, nNoSyms: 309,
+  p5: 98.5, p10: 92.5, p20: 88.3, p40: 75.4, q5: 89.7, q10: 77.3, q20: 68.4, q40: 63.5,
+  rhoHiR2: 0.859
 };
 /* v1.60.664 一买侧对称检验：结论是「不挂卡面」，这段注释是防止以后有人照抄卖侧往买侧套。
    买点后 2 根最高价三段（297 个可用一买点，日线）：
@@ -11605,19 +11627,31 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
         txt: _EN_WAIT.txt
       };
     }
+    /* v1.60.665 修正：点后 N 根必须以「极值那根 K 线」为起点。
+       pt.date 是笔内极值出现的 K 线，p.raw_end_idx（= i）是笔结束那根，两者常差 1~3 根；
+       拿笔尾算 r2 / hold2 / clv2 会让卡面数字与统计口径（一律按 date 对齐）错位。
+       实测：sz000001 2022-08-02 那点按笔尾算出 +0.41%，按 date 算是 −1.02%，足够把一档判反。 */
+    const _pIdx = (function () {
+      const _ds = String(pt.date || "").slice(0, 10);
+      if (!_ds) return i;
+      for (let _z = klines.length - 1; _z >= 0; _z--) {
+        if (String(klines[_z].date || "").slice(0, 10) === _ds) return _z;
+      }
+      return i;
+    })();
     /* v1.60.661：一卖侧不看量比，看「点后 2 根有没有顺势跌 + 第 2 根收得够低」。
        —— 只挂日线 + 一卖；一买侧同字段反向，绝不能互相套用。 */
-    if (!_isMin && isSell1 && (i + 2) < klines.length) {
-      const _r2d = (+klines[i + 2].close / +klines[i].close) - 1;
-      const _b2 = klines[i + 2];
+    if (!_isMin && isSell1 && (_pIdx + 2) < klines.length) {
+      const _r2d = (+klines[_pIdx + 2].close / +klines[_pIdx].close) - 1;
+      const _b2 = klines[_pIdx + 2];
       const _rng = Math.max(1e-9, (+_b2.high || 0) - (+_b2.low || 0));
       const _clv = ((+_b2.close || 0) - (+_b2.low || 0)) / _rng;
       const _okR = _r2d <= _EN_SELL.r2Cut;
       const _okC = _clv <= _EN_SELL.clvCut;
       /* 662：点后 2 根的最低点有没有回踩到卖点当根最低价上方 1% 以内（正数=没跌破）
          —— 这是唯一有区分力的价格承接字段，但它只在一卖侧成立，且是「负面」信号 */
-      const _loI = +klines[i].low || 0;
-      const _lo2 = Math.min(+klines[i + 1].low || 0, +klines[i + 2].low || 0);
+      const _loI = +klines[_pIdx].low || 0;
+      const _lo2 = Math.min(+klines[_pIdx + 1].low || 0, +klines[_pIdx + 2].low || 0);
       const _hold2 = (1 - _lo2 / Math.max(1e-9, _loI)) * 100;
       const _okG = (_hold2 >= 0 && _hold2 < _EN_SELL.grindCut);
       const _none = !_okR;
@@ -11632,10 +11666,25 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
           : _okR
             ? "只顺势、没确认承接：点后 2 根跌了 3% 以上，但收盘没塌到地板 → 91.1%（n=123）"
             : (_none && _okG)
-              ? "没确认、而且回踩贴着卖点低点磨（2 根最低价在点低点上方 1% 内）→ 20 根只剩 63.1%（n=65），"
-                + "同为无确认的另 152 个是 79.6%。空头推不动就是卖错，别拿它当已卖对；越拖越明显：5 根 87.7% / 10 根 80.0% / 20 根 63.1%"
-                + "——10 根内大多照跌，这是时间成本，不是方向立刻反"
+              ? "没确认、而且回踩贴着卖点低点磨（2 根最低价在点低点上方 1% 内）→ 20 根 73.8%（n=294，v1.60.665 扩样修正；"
+                + "663 那版 63.1% 是 65 个点的小样本，低估了），同为无确认的另 634 个是 77.2%。空头推不动就是卖错，别拿它当已卖对；"
+                + "越拖越明显：5 根 84.3% / 10 根 79.2% / 20 根 73.8%——10 根内大多照跌，这是时间成本，不是方向立刻反"
               : "没确认：点后 2 根没跌出 3%（或还在反弹）→ 只有 74.7%（n=217），别当已经卖对"
+      };
+    }
+    /* v1.60.665：一买侧唯一站得住的判据是「点后 2 根收盘涨够 3%」（r2），跨根价格结构一个都不挂。
+       破买点高点 / 贴高点磨控 r2 后归零（88.9 对 88.5、64.6 对 69.8），都是 r2 的影子（ρ=0.859）。 */
+    if (!_isMin && isBuy1 && (_pIdx + 2) < klines.length) {
+      const _br2 = (+klines[_pIdx + 2].close / +klines[_pIdx].close) - 1;
+      const _okB = _br2 >= _EN_BUY.r2Cut;
+      pt.buy_confirm = {
+        r2: round4(_br2), ok: _okB ? true : false,
+        level: _okB ? "两根确认" : "两根没跟上",
+        p: _okB ? _EN_BUY.pYes : _EN_BUY.pNo,
+        n: _okB ? _EN_BUY.nYes : _EN_BUY.nNo,
+        txt: _okB
+          ? "一买后 2 根收盘涨够 3%：多头真的反攻了 → 20 根兑现 88.3%（n=957），四窗 98.5 / 92.5 / 88.3 / 75.4"
+          : "一买后 2 根没涨够 3%：买点还没被验证 → 20 根只有 68.4%（n=1163）；这不是卖错，是别急着加仓"
       };
     }
     pt.energy_hold = isBuy1 ? st.holdB : st.holdS;
@@ -14153,6 +14202,31 @@ try {
   const ptStd = pointStandardView(rawPts, cands, ptChosen);
   /* v1.60.182 讲义七项：笔三项 + 买点四项（只打标，不改主链路） */
   const penModes = coursePenModes(fractals, pro, pens, minGap);
+  /* v1.60.665 卡面断层修正：卡面（cards.js）渲染的是 cands（工程候选），而 sell_confirm /
+     buy_confirm 是挂在 rawPts.points（原文口径点集）上的 —— 两批不同对象，字段从来没到过卡面。
+     661~665 的「双确认 / 卖错嫌疑 / 两根确认 / 两根没跟上」一直只存在于数据里，页面上看不到。
+     这里按「一买/一卖 + 日期」把确认字段并进候选，元素就地改、不重建数组（cands 上还挂着 __suppressed / __chain）。 */
+  (function () {
+    const _k = function (x) {
+      const t = String((x && x.type) || '');
+      const g = /一买/.test(t) ? '一买' : (/一卖/.test(t) ? '一卖' : '');
+      return g ? (g + '|' + String((x && x.date) || '').slice(0, 10)) : '';
+    };
+    const _src = (rawPts && rawPts.points) || [];
+    const _m = {};
+    for (const _q of _src) {
+      const _kk = _k(_q);
+      if (!_kk) continue;
+      if (_q.sell_confirm || _q.buy_confirm) _m[_kk] = _q;
+    }
+    let _n = 0;
+    for (const _c of (Array.isArray(cands) ? cands : [])) {
+      const _qq = _m[_k(_c)];
+      if (!_qq) continue;
+      if (!_c.sell_confirm && _qq.sell_confirm) { _c.sell_confirm = _qq.sell_confirm; _n++; }
+      if (!_c.buy_confirm && _qq.buy_confirm) { _c.buy_confirm = _qq.buy_confirm; _n++; }
+    }
+  })();
   const buyModes = buyPointModes(pens, sysPivots, rawPts, cands, klines, macd, pivots);
   /* v1.60.177 区间套按主口径信号全集逐个跑：一买/二买/三买都给自跨度，
      此前只跑工程门槛集的 16 个点，原文口径 151 个点根本没进区间套检验。 */
