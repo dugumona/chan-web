@@ -11374,7 +11374,15 @@ const _EN_WAIT = {
    ★ 只挂「日线 + 一卖」：同两个字段在一买侧是反向的（wick2 −4.5pp / clv2 −22.1pp），反着套就是造假。 */
 const _EN_SELL = {
   base: 80.6, r2Cut: -0.03, clvCut: 0.15,
-  nBoth: 48, pBoth: 97.9, nR2: 123, pR2: 91.1, nNone: 217, pNone: 74.7
+  nBoth: 48, pBoth: 97.9, nR2: 123, pR2: 91.1, nNone: 217, pNone: 74.7,
+  /* v1.60.662：把「价格层面有没有承接」的 5 个跨根字段全测了一遍（hold2 没跌破点低点 / hi2 冲过点高点 /
+     cBelow2 第 2 根收盘仍在点下方 / mid2 收盘落在点区间的位置 / body2 第 2 根实体方向），
+     结果没有一个能替代 clv2——最好的 r2+body2 只有 93.8%(n=48) +15.3pp，低于 r2+clv2 的 97.9% +20.2pp。
+     唯一能用的是 hold2 的反直觉一段：一卖点后 2 根「回踩到卖点最低价上方 1% 以内」（贴着低点磨），
+     340 个点里 75 个，只有 68.0% 兑现，而其余 265 个 84.2%（−16.2pp；5000 次抽 60% 票池 99.4% 为负）。
+     放进「无确认」档更锋利：这一档 217 个里贴低点磨的 65 个只剩 63.1%，另 152 个 79.6%（−16.5pp，98.4% 为负）。
+     注意这是一条负面提示（更像卖错），不是「必赚」；cBelow2 恒真 91.6% 完全没区分力，别拿它当依据。 */
+  grindCut: 1.0, nGrind: 65, pGrind: 63.1, nGrindOut: 152, pGrindOut: 79.6, nGrindAll: 75, pGrindAll: 68.0
 };
 
 /* v1.60.655 分钟级（30 分钟）实测：100 票 × 800 根 / 313 个第一类买卖点。
@@ -11586,16 +11594,27 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
       const _clv = ((+_b2.close || 0) - (+_b2.low || 0)) / _rng;
       const _okR = _r2d <= _EN_SELL.r2Cut;
       const _okC = _clv <= _EN_SELL.clvCut;
+      /* 662：点后 2 根的最低点有没有回踩到卖点当根最低价上方 1% 以内（正数=没跌破）
+         —— 这是唯一有区分力的价格承接字段，但它只在一卖侧成立，且是「负面」信号 */
+      const _loI = +klines[i].low || 0;
+      const _lo2 = Math.min(+klines[i + 1].low || 0, +klines[i + 2].low || 0);
+      const _hold2 = (1 - _lo2 / Math.max(1e-9, _loI)) * 100;
+      const _okG = (_hold2 >= 0 && _hold2 < _EN_SELL.grindCut);
+      const _none = !_okR;
       pt.sell_confirm = {
-        r2: round4(_r2d), clv2: round4(_clv),
+        r2: round4(_r2d), clv2: round4(_clv), hold2: round4(_hold2),
         level: (_okR && _okC) ? "双确认" : (_okR ? "只顺势" : "无确认"),
+        grind: (_none && _okG) ? true : false,
         p: _okR ? (_okC ? _EN_SELL.pBoth : _EN_SELL.pR2) : _EN_SELL.pNone,
         n: _okR ? (_okC ? _EN_SELL.nBoth : _EN_SELL.nR2) : _EN_SELL.nNone,
         txt: (_okR && _okC)
           ? "一卖确认到位：点后 2 根又跌 3% 且第 2 根收在当日下 15% 位（没承接）→ 20 根兑现 97.9%（n=48）"
           : _okR
             ? "只顺势、没确认承接：点后 2 根跌了 3% 以上，但收盘没塌到地板 → 91.1%（n=123）"
-            : "没确认：点后 2 根没跌出 3%（或还在反弹）→ 只有 74.7%（n=217），别当已经卖对"
+            : (_none && _okG)
+              ? "没确认、而且回踩贴着卖点低点磨（2 根最低价在点低点上方 1% 内）→ 这一档只剩 63.1%（n=65），"
+                + "同为无确认的另 152 个是 79.6%。空头推不动就是卖错，别拿它当已卖对"
+              : "没确认：点后 2 根没跌出 3%（或还在反弹）→ 只有 74.7%（n=217），别当已经卖对"
       };
     }
     pt.energy_hold = isBuy1 ? st.holdB : st.holdS;
