@@ -1,4 +1,4 @@
-/* v1.60.666 脑体 · 端内知识库与账本（含到期回访闭环 + 欠账四类拆分 + 启动静默回访）
+/* v1.60.667 脑体 · 端内知识库与账本（含到期回访闭环 + 欠账四类拆分 + 启动静默回访）
    设计边界（与桌面 future-brain 同一套铁律，端内只做确定性的事，不做判断）：
    1. 内置只读镜像 window.__BRAIN_KB = verified 知识 + open 错误模式（pending 不当结论用）
    2. 端内账本 localStorage：ct_brain_v1 = {k:[],e:[],l:[],g:[],meta:{}}
@@ -360,7 +360,7 @@ var BRAIN = (function () {
   var GFIELDS = ["task", "conclusion", "evidence", "n", "accepted"];
   function exportJsonl() {
     var s = store(), lines = [];
-    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.666", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
+    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.667", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
     function dump(t, arr, fields) {
       for (var i = 0; i < arr.length; i++) {
         var o = { t: t }, src = arr[i];
@@ -662,7 +662,7 @@ var BRAIN = (function () {
   function init() {
     try {
       var hv = document.getElementById("brainKbVer");
-      if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v666 · " + (tt.k_verified || 0) + " 条 · 只读"; }
+      if (hv) { var tt = (kb() || {}).trunc || {}; hv.textContent = "镜像 v667 · " + (tt.k_verified || 0) + " 条 · 只读"; }
     } catch (e) { }
     try { render(); } catch (e) { }
     /* v651：启动静默回访（到期 + 有快照才跑；离线、无到期、取数失败都静默跳过） */

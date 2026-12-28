@@ -1447,10 +1447,40 @@ function candsBlock(d, lvName){
     if (!_bc) _tail = '· 点后不足 2 根，还没到验证窗口';
     else if (_bc.level === '两根确认') _tail = '· <b>两根确认</b> → 20 根 88.3%（n=957），可以加分，但仍须次级别确认';
     else _tail = '· <b>两根没跟上</b> → 20 根 68.4%（n=1163），别急着加仓';
+    /* v1.60.667：一买「成色」两因子（结构维度，与上面确认档正交）。
+       955 个原文一买点 / 138 只票实测（字段直接读引擎 buy_quality，与卡面同源）：
+       干净 82.4%（n=546）vs 有瑕 72.8%（n=345），差 9.6pp；
+       与确认档交叉四角：确认+干净 91.6% / 确认+有瑕 84.2% / 没跟上+干净 75.9% / 没跟上+有瑕 64.3%。 */
+    var _q = _p.buy_quality || null;
+    var _ql = '';
+    if (_q && _q.area !== null && _q.area !== undefined) {
+      var _dim = '面积比 ' + _q.area + ' / 下跌笔 ' + (_q.barr === null || _q.barr === undefined ? '—' : _q.barr) + ' 根 / 相对中枢下沿 '
+        + (_q.zdGap === null || _q.zdGap === undefined ? '—' : ((_q.zdGap > 0 ? '+' : '') + _q.zdGap + '%'));
+      var _corner = '';
+      if (_bc && _bc.level === '两根确认') {
+        _corner = (_q.lv === 'clean')
+          ? '；两根确认 + 成色干净 = 20 根 <b>91.6%</b>（n=227 / 102 票）——本软件目前最强的一买档'
+          : '；两根确认 + 成色有瑕 = 20 根 84.2%（n=146 / 85 票），比干净档低 7.4pp';
+      } else if (_bc) {
+        _corner = (_q.lv === 'clean')
+          ? '；两根没跟上 + 成色干净 = 20 根 75.9%（n=319 / 115 票），可等次级别确认后小仓试'
+          : '；两根没跟上 + 成色有瑕 = 20 根 64.3%（n=199 / 95 票），两条都差，别当一买用';
+      }
+      _ql = '<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid '
+        + (_q.lv === 'clean' ? '#0b6b38' : '#8a6d00') + ';padding-left:6px;color:'
+        + (_q.lv === 'clean' ? '#0b6b38' : '#8a6d00') + '">'
+        + '一买成色 <b>' + (_q.lv === 'clean' ? '干净' : '有瑕') + '</b>'
+        + (_q.lv === 'clean' ? '（两因子全过）' : '（' + esc((_q.bad || []).join('、')) + '）')
+        + '：' + esc(_dim)
+        + ' → 20 根 ' + (_q.lv === 'clean' ? '<b>82.4%</b>（n=546 / 130 票）' : '<b>72.8%</b>（n=345 / 121 票）')
+        + '，干净比有瑕高 9.6pp' + _corner
+        + '。判据只看点之前的结构，不用未来数据。</div>';
+    }
     h += '<div style="font-size:10px;color:#6b7078;margin:2px 0 4px;border-left:3px solid #d0d4d9;padding-left:6px">'
       + '原文口径最近一买 <b>' + esc(String(_p.date || '').slice(0, 10)) + '</b>'
       + ((_p.price !== null && _p.price !== undefined) ? (' @' + esc(_p.price)) : '')
-      + _tail + '。本次工程门槛没产出一买候选（不是没信号，是门槛更严），这一条只作对照、不算候选。</div>';
+      + _tail + '。本次工程门槛没产出一买候选（不是没信号，是门槛更严），这一条只作对照、不算候选。</div>'
+      + _ql;
   })();
   var blk = (d && d.blocked_candidates) || [];
   if (blk.length) {
@@ -1743,6 +1773,22 @@ function candsBlock(d, lvName){
           + (c.buy_confirm && c.buy_confirm.txt
             ? '<br><span style="color:' + (c.buy_confirm.ok ? '#0b6b38' : '#8a6d00') + '"><b>'
             + esc(c.buy_confirm.level) + '</b> · ' + esc(c.buy_confirm.txt) + '</span>' : '')
+          /* v1.60.667：候选卡上的「一买成色」（结构两因子，点前就能算）。四角实测：
+             确认+干净 91.6%（n=227/102 票）/ 确认+有瑕 84.2% / 没跟上+干净 75.9% / 没跟上+有瑕 64.3% */
+          + (c.buy_quality && /一买/.test(String(c.type || ''))
+            ? ('<br><span style="color:' + (c.buy_quality.lv === 'clean' ? '#0b6b38' : '#8a6d00') + '">'
+              + '一买成色（候选）<b>' + (c.buy_quality.lv === 'clean' ? '干净' : '有瑕') + '</b>'
+              + (c.buy_quality.lv === 'clean' ? '（两因子全过）' : '（' + esc((c.buy_quality.bad || []).join('、')) + '）')
+              + '：' + esc(c.buy_quality.basis || '')
+              + ' → 20 根 ' + (c.buy_quality.lv === 'clean' ? '82.4%' : '72.8%')
+              + (function () {
+                  var ok = !!(c.buy_confirm && c.buy_confirm.ok);
+                  var cl = c.buy_quality.lv === 'clean';
+                  if (ok && cl) return '；两根确认 + 干净 = <b>91.6%</b>（n=227/102 票，本软件最强一买档）';
+                  if (ok && !cl) return '；两根确认 + 有瑕 = 84.2%（n=146/85 票），比干净档低 7.4pp';
+                  if (!ok && cl) return '；两根没跟上 + 干净 = 75.9%（n=319/115 票），等次级别确认再动手';
+                  return '；两根没跟上 + 有瑕 = 64.3%（n=199/95 票），两条都差，只当反弹看';
+                })() + '</span>') : '')
           + (c.energy_nodata ? '<br><span style="color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</span>' : '')
           + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
       }

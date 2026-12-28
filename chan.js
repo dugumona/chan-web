@@ -10063,6 +10063,7 @@ function pointStandardView(rawPts, cands, chosen) {
       energy_conf: x.energy_conf || null, energy_wait: x.energy_wait || null,
     sell_confirm: x.sell_confirm || null,
     buy_confirm: x.buy_confirm || null,
+      buy_quality: x.buy_quality || null,
       energy_nodata: (x.energy_nodata ? true : false) };
   });
   return {
@@ -11696,6 +11697,80 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
   return ptsIn;
 }
 
+/* v1.60.667 一买成色（结构两因子）：只用「点之前已成立的信息」+ 背驰面积比，不引入未来数据。
+   实测样本：tools\_v667_px2.json（240 票 × 两段日线窗口，955 个原文一买点 / 138 只票；字段直接读本函数产出，
+   与卡面 100% 同源，不再自算口径）
+     背驰过猛  area<0.3（c 段 MACD 面积不到 b 段三成）→ 20 根 73.4%（n=335 / 120 票）
+     跌得太急  barr<5（下跌笔不足 5 根、趋势没走出来）→ 20 根 65.1%（n=43 / 40 票）
+   两条都不触 = 干净：20 根 82.4%（n=546 / 130 票，票级 84.0%）；
+   触任一 = 有瑕：72.8%（n=345 / 121 票，票级 75.5%），差 9.6pp（熊市 8.3pp / 近期 12.8pp 同向）。
+   与「两根确认 / 两根没跟上」正交，四角梯度 91.6 / 84.2 / 75.9 / 64.3（跨度 27.3pp）。
+   ★ 原拟的第三因子「没破中枢」被删：段中枢（sysPivots）口径下 zdGap 中位 −31.5%，只触发 24 点 / 7 只票，
+   不可验证，留着会让卡面出现一条自己都不知道准不准的判据。
+   ★ 不做过滤：过滤掉有瑕要丢 39.2% 的点，只换 +3.7pp，代价不划算；成色只作分档披露。 */
+var _EN_QUAL = { areaMax: 0.3, barMin: 5 };
+
+function buyQualityOf(pens, pivots, pair, cPen) {
+  const p = (pens && pens[cPen]) || {};
+  const area = (pair && typeof pair.area_ratio === "number" && isFinite(pair.area_ratio)) ? pair.area_ratio : null;
+  const barr = (p.start_idx !== undefined && p.start_idx !== null && p.end_idx !== undefined && p.end_idx !== null)
+    ? (p.end_idx - p.start_idx) : null;
+  const pv = pivots || [];
+  let z = null, nPiv = 0;
+  for (let i = 0; i < pv.length; i++) {
+    const t = pv[i];
+    if (t && t.pen_end !== undefined && t.pen_end !== null && t.pen_end < cPen) { z = t; nPiv++; }
+  }
+  const lo = (p.low !== undefined && p.low !== null) ? p.low : null;
+  const zdGap = (z && z.ZD && lo) ? Math.round((lo / z.ZD - 1) * 10000) / 100 : null;
+  const bad = [];
+  if (area !== null && area < _EN_QUAL.areaMax) bad.push("背驰过猛");
+  if (barr !== null && barr < _EN_QUAL.barMin) bad.push("跌得太急");
+  return {
+    lv: bad.length ? "bad" : "clean", bad: bad,
+    area: (area === null ? null : Math.round(area * 1000) / 1000),
+    barr: barr, zdGap: zdGap, nPiv: nPiv,
+    basis: "成色两因子（面积比 " + (area === null ? "—" : Math.round(area * 100) / 100)
+      + " / 下跌笔 " + (barr === null ? "—" : barr) + " 根 / 相对中枢下沿 "
+      + (zdGap === null ? "—" : (zdGap > 0 ? "+" : "") + zdGap + "%") + "）"
+  };
+}
+
+/* v1.60.667：成色里的「下跌笔根数」必须用原始 K 线根数（用户数图得到的就是这个），
+   笔的 start_idx/end_idx 是包含处理后索引，实测同一点会小 5~9 根（sh600588 2024-07-16：31 vs 40），
+   会把「跌够 5 根」错判成「跌得太急」。这里用 K 线日期重新映射，再按同一阈值重判档位。 */
+function refineBuyQuality(rawPts, pens, klines) {
+  const pts = (rawPts && rawPts.points) || (Array.isArray(rawPts) ? rawPts : []);
+  if (!pts.length || !Array.isArray(klines) || !klines.length) return 0;
+  const idxOf = {};
+  for (let i = 0; i < klines.length; i++) {
+    const k = String(klines[i] && klines[i].date || "").slice(0, 10);
+    if (k) idxOf[k] = i;
+  }
+  let n = 0;
+  for (let j = 0; j < pts.length; j++) {
+    const p = pts[j], q = p && p.buy_quality;
+    if (!q || p.type !== "一买候选") continue;
+    const pen = pens && pens[p.pen];
+    if (!pen) continue;
+    const a = idxOf[String(pen.start_date || "").slice(0, 10)];
+    const b = idxOf[String(pen.end_date || "").slice(0, 10)];
+    if (a === undefined || b === undefined || b <= a) continue;
+    q.barr = b - a;
+    q.barr_src = "原始K线根数";
+    const bad = [];
+    if (q.area !== null && q.area !== undefined && q.area < _EN_QUAL.areaMax) bad.push("背驰过猛");
+    if (q.barr < _EN_QUAL.barMin) bad.push("跌得太急");
+    q.bad = bad;
+    q.lv = bad.length ? "bad" : "clean";
+    q.basis = "成色两因子（面积比 " + (q.area === null ? "—" : q.area)
+      + " / 下跌笔 " + q.barr + " 根 / 相对中枢下沿 "
+      + (q.zdGap === null ? "—" : ((q.zdGap > 0 ? "+" : "") + q.zdGap + "%")) + "）";
+    n++;
+  }
+  return n;
+}
+
 function rawBuySellPoints(pens, pivots, divRaw, cands) {
   const pts = [];
   const pairs = (divRaw && divRaw.pairs) || [];
@@ -11708,13 +11783,16 @@ function rawBuySellPoints(pens, pivots, divRaw, cands) {
     seen[key] = true;
     const p = pens[d.c_pen];
     if (!p) continue;
-    pts.push({
+    const _pt = {
       type: (d.dir === "down") ? "一买候选" : "一卖候选",
       dir: (d.dir === "down") ? "多" : "空",
       pen: d.c_pen, price: round4(d.dir === "down" ? p.low : p.high), date: p.end_date,
       basis: "原文 L2320：第一类买点由趋势背驰构成（" + d.scope + "，grade=" + d.grade + "）",
       caliber: "原文口径"
-    });
+    };
+    /* v1.60.667：一买带出「成色」三因子，卡面按档位披露；一卖侧无对称判据，不臆造 */
+    if (d.dir === "down") _pt.buy_quality = buyQualityOf(pens, pivots, d, d.c_pen);
+    pts.push(_pt);
   }
   for (let k = 0; k < pts.length; k++) {
     const b1 = pts[k];
@@ -14195,6 +14273,28 @@ try {
      依据：60 段 / 4.8 万根真实日线（2021-06~2024-09 熊市 30 段 + 2024-07~2026-12 30 段，30 票），
      一买 125 例、一卖 130 例；两段市场状态结论一致（熊市 67%→79%，近期 77%→83%）。 */
   annotateEnergyTier(rawPts, pens, klines, opts && opts.level);
+  /* v1.60.667：成色里的笔根数改用原始 K 线根数（见 refineBuyQuality 注释） */
+  refineBuyQuality(rawPts, pens, klines);
+  /* v1.60.667：成色挂到候选卡的一买候选上（按日期同族匹配）。
+     披露行只在「本次没有一买候选」时出现，若不桥接，绝大多数看盘日（有一买候选的那些）
+     根本看不到成色——那等于把这一轮做的东西又藏起来了。 */
+  (function () {
+    const ps = (rawPts && rawPts.points) || [];
+    const cs = cands || [];
+    if (!ps.length || !cs.length) return;
+    const byDate = {};
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (p && p.buy_quality) byDate[String(p.date || "").slice(0, 10)] = p.buy_quality;
+    }
+    for (let i = 0; i < cs.length; i++) {
+      const c = cs[i];
+      if (!c || c.dir !== "多" || !/一买/.test(String(c.type || ""))) continue;
+      if (c.buy_quality) continue;
+      const q = byDate[String(c.date || "").slice(0, 10)];
+      if (q) c.buy_quality = q;
+    }
+  })();
   /* 同一档位也要挂到用户能看见的候选集（buy_sell_candidates 来自 cands，raw 点只作审计对照） */
   annotateEnergyTier(cands, pens, klines, opts && opts.level);
   /* v1.60.177 买卖点主口径：默认原文口径（位置判），工程门槛集降为对照 */

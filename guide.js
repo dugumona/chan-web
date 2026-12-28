@@ -3451,6 +3451,86 @@ hi2&lt;0 根本不是「磨」——那是买点已经被打破。三段定义�
   <a href="#g49">㊾ 一买侧贴高点磨</a>
   <button data-back="more">← 返回更多</button>
 </div>
+<h2 id="g51">51 一买成色：「背驰太猛」「跌得太急」这两条把一买分成两档</h2>
+<div class="flow-toc" id="g51toc" aria-label="一买成色固定目录">
+<a href="#g51s0">第 0 步 一句话：不是所有一买都一样好，差在「跌得够不够久」和「背驰是不是猛过头」</a>
+<a href="#g51s1">第 1 步 为什么要在「两根确认」之外再加一条</a>
+<a href="#g51s2">第 2 步 955 个真实一买点量出来的两条</a>
+<a href="#g51s3">第 3 步 四角梯度：91.6 / 84.2 / 75.9 / 64.3，跨度 27.3pp</a>
+<a href="#g51s4">第 4 步 三个具体例子（含一个反例）</a>
+<a href="#g51s5">第 5 步 怎么用，以及这一轮踩到的三个坑</a>
+</div>
+
+<div id="g51s0" class="flow-h">第 0 步 一句话：不是所有一买都一样好</div>
+<p>以前一买只有一道判据：出来以后 2 根有没有涨够 3%（「两根确认 / 两根没跟上」）。这一轮补了<b>第二道、方向完全不同的判据</b>——
+看这个一买<b>是怎么跌下来的</b>：跌的时间够不够长、背驰是不是猛到不合理。两件事都只看<b>点之前</b>已经发生的东西，不用未来数据。</p>
+<p><b>实测结论</b>：955 个真实一买点、138 只票（两段日线窗口 2021-06~2024-09 与 2024-07~2026-12）。
+两条都不触叫<b>干净</b>，20 根后正收益 <b>82.4%</b>；触任意一条叫<b>有瑕</b>，只有 <b>72.8%</b>，差 <b>9.6pp</b>。
+和「两根确认」叠起来看，四个角从 <b>91.6%</b> 一路排到 <b>64.3%</b>。</p>
+
+<div id="g51s1" class="flow-h">第 1 步 为什么要在「两根确认」之外再加一条</div>
+<p>「两根确认」有个天生的毛病：<b>它是点之后才成立的</b>。一买当天你并不知道后面两根会不会涨，等到知道时，最好的位置已经过去了。
+所以真正能<b>当场判断</b>的只有两类信息：<b>价格位置</b>、<b>结构形状</b>。价格位置这一类（贴高点、破高点、影线、收盘位置）在 662~665 已经被逐条否证干净了，
+只剩 r2 —— 而 r2 又必须等两天。<b>结构形状这一类，此前一直没测过。</b></p>
+<p>结构这一类的三个候选，都是缠论原文里有话的：<b>①</b> 背驰的强度（c 段 MACD 面积相对 b 段还剩多少）；
+<b>②</b> 下跌笔够不够长（原文第一类买点由<b>趋势</b>背驰构成，趋势得有足够的时间）；<b>③</b> 一买价有没有真跌到中枢下方。</p>
+
+<div id="g51s2" class="flow-h">第 2 步 955 个真实一买点量出来的两条（第三条被删了）</div>
+<p><b>保留的两条</b>（都是「越界越差」的单向判据）：</p>
+<table style="width:100%;border-collapse:collapse;font-size:11px;margin:4px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px;width:20%">判据</td><td style="padding:5px;width:26%">怎么算</td><td style="padding:5px;width:18%">样本</td><td style="padding:5px">20 根后正收益</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>背驰过猛</b></td><td style="padding:5px">c 段 MACD 面积 &lt; b 段的 <b>30%</b></td><td style="padding:5px">335 点 / 120 票</td><td style="padding:5px"><b>73.4%</b>（单独出现时 73.8%，n=302）</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>跌得太急</b></td><td style="padding:5px">下跌笔不足 <b>5 根</b> K 线</td><td style="padding:5px">43 点 / 40 票</td><td style="padding:5px"><b>65.1%</b></td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>两条都不触</b></td><td style="padding:5px">= 干净</td><td style="padding:5px">546 点 / 130 票</td><td style="padding:5px"><b>82.4%</b>（票级 84.0%）</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>触任意一条</b></td><td style="padding:5px">= 有瑕</td><td style="padding:5px">345 点 / 121 票</td><td style="padding:5px">72.8%（票级 75.5%）</td></tr>
+</table>
+<p><b>「背驰过猛」为什么反而差</b>：直觉上背驰越猛越像底，实测相反。c 段面积不到 b 段三成，多数不是「跌到位了」，
+而是 <b>b 段本身就没跌多少、比较基太虚</b>，或者是恐慌一刀切下去的急跌——这种结构 20 根后仍有 27% 的概率收在下面。
+反过来 c 段还剩 50%~100% 的时候最好（82~85%），这一档才是「跌得久、力气用尽」的形态。</p>
+<p><b>「跌得太急」为什么差</b>：原文第一类买点要<b>趋势</b>背驰，趋势是时间堆出来的。下跌笔只有 4 根 K 线就构成背驰，
+这已经是「一段」而不是「一个趋势」，反弹常常只是插针。<b>顺手挖出的一个坑</b>：引擎里笔的 <b>start_idx/end_idx</b> 是<b>包含处理后</b>的索引，
+同一点会比你数图上的 K 线少 5~9 根（sh600588 2024-07-16：31 vs 40），所以卡面这一栏改成用<b>原始 K 线根数</b>重算，否则会把「跌够 5 根」误判成「跌得太急」。</p>
+<p><b>被删掉的第三条「没破中枢」</b>：原本想把「一买价还在最近中枢下沿之上」也当瑕疵。实测只触发 24 点、集中在 7 只票，
+而且引擎里一买的比较对象是<b>段中枢</b>，段中枢的 ZD 常常在价格上方很远（zdGap 中位数 −31.5%），这一条几乎永远为负。
+样本撑不住，就不上卡面——<b>宁可少一条，也不上一条自己都不知道准不准的判据。</b></p>
+
+<div id="g51s3" class="flow-h">第 3 步 四角梯度：91.6 / 84.2 / 75.9 / 64.3，跨度 27.3pp</div>
+<p>把「两根确认 / 两根没跟上」和「干净 / 有瑕」交叉，四个角每一个都有几百个点撑着：</p>
+<table style="width:100%;border-collapse:collapse;font-size:11px;margin:4px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">组合</td><td style="padding:5px;width:20%">样本</td><td style="padding:5px;width:16%">20 根后</td><td style="padding:5px">怎么用</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#0b6b38">两根确认 + 成色干净</b></td><td style="padding:5px">227 点 / 102 票</td><td style="padding:5px"><b>91.6%</b></td><td style="padding:5px">本软件目前最强的一买档，可以按仓位做，仍须次级别确认</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">两根确认 + 成色有瑕</td><td style="padding:5px">146 点 / 85 票</td><td style="padding:5px">84.2%</td><td style="padding:5px">还是强，但比干净档低 7.4pp；别追高，等回踩</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">两根没跟上 + 成色干净</td><td style="padding:5px">319 点 / 115 票</td><td style="padding:5px">75.9%</td><td style="padding:5px">结构没坏，只是买点还没被验证；小仓试、不加仓</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b style="color:#8a6d00">两根没跟上 + 成色有瑕</b></td><td style="padding:5px">199 点 / 95 票</td><td style="padding:5px"><b>64.3%</b></td><td style="padding:5px">两条都差，这里只剩 6 成概率，别当一买用，当反弹看</td></tr>
+</table>
+<p><b>分段也一致</b>：熊市窗口干净 81.6% 对有瑕 73.3%（差 8.3pp），近期窗口 84.7% 对 71.9%（差 12.8pp）。两个市场状态同向，不是某一段的运气。</p>
+
+<div id="g51s4" class="flow-h">第 4 步 三个具体例子（含一个反例）</div>
+<p>① <b>最强档</b>：<b>招商银行 sh600036，2022-10-31 @18.57</b>——面积比 0.92（c 段还剩九成）、下跌笔 27 根、相对中枢下沿 −52%。
+点后 2 根涨 8.4%（两根确认），20 根后 <b>+26.9%</b>。这就是「跌得久 + 背驰刚好到位」的标准形态。</p>
+<p>② <b>干净但没被验证</b>：<b>兴业银行 sh601166，2024-04-08 @12.14</b>——面积比 0.75、下跌笔 6 根。点后 2 根只涨 1.95%（两根没跟上），
+20 根后仍有 <b>+11.2%</b>。这一档的意思是「买点没被否定，只是还没被确认」，可以小仓试，但别当确认信号。</p>
+<p>③ <b>反例（背驰过猛）</b>：<b>药明康德 sh603259，2024-05-27 @36.76</b>——c 段面积只有 b 段的 <b>3.3%</b>，跌得又急又深。
+点后 2 根没跟上，20 根后 <b>−5.1%</b>。这就是「背驰猛到不合理」的典型：不是底，是还在跌。
+同一类里也有涨的（sh600809 2023-08-14 面积比 8.1%、20 根 +15.8%），所以它是<b>概率下调</b>，不是「一定跌」。</p>
+
+<div id="g51s5" class="flow-h">第 5 步 怎么用，以及这一轮踩到的三个坑</div>
+<p>① <b>看的顺序</b>：先看「两根确认 / 没跟上」（点后两天，最硬），再看「成色干净 / 有瑕」（点前就能算，用来决定<b>仓位大小</b>）。
+两个都好的按正常仓位，一个差的减半，两个都差的只当反弹看。<b>不要反过来</b>：成色再好，两根没跟上也不该满仓。</p>
+<p>② <b>不做过滤</b>：既然有瑕只 72.8%，那干脆不显示行不行？不行——过滤掉有瑕要丢掉 <b>39.2%</b> 的一买点，全样本命中率只从 78.7% 抬到 82.4%（+3.7pp）。
+用四成信号换三个点，等于让软件在四成时间里「看不见一买」。<b>披露比过滤有用</b>：知道这一条是「有瑕」，你自己会少上仓位。</p>
+<p>③ <b>三个坑</b>：<b>(a)</b> 口径必须和引擎同一份——上一版采集脚本自己算面积比（取同笔最大对）和中枢（取笔中枢），
+和引擎实际用的（pairs 第一对 + 段中枢）不是一回事，同一点 area 0.479 对 0.147、zdGap −33.4% 对 −46.3%，档位会翻。
+<b>凡是要写进卡面的数字，必须直接从引擎字段读出来重算统计。</b>
+<b>(b)</b> 笔的索引是包含处理后的，跨度和图上 K 线根数不是一回事，涉及「够不够 N 根」的判据一律换成原始 K 线根数。
+<b>(c)</b> 阈值要扫一遍再定：本轮 area 卡 0.2/0.3/0.4、barr 卡 4/5/6、zd 卡 0/2/5 全扫，0.3 与 5 是差最大的组合，不是拍出来的。</p>
+
+<div class="toc-return">
+  <a href="#g51toc">↑ 本节目录</a>
+  <a href="#g50">㊿ 扩样复核</a>
+  <button data-back="more">← 返回更多</button>
+</div>
+
 `;
 (function () {
   var host = document.getElementById("viewGuide");
