@@ -1480,7 +1480,25 @@ function candsBlock(d, lvName){
       + '原文口径最近一买 <b>' + esc(String(_p.date || '').slice(0, 10)) + '</b>'
       + ((_p.price !== null && _p.price !== undefined) ? (' @' + esc(_p.price)) : '')
       + _tail + '。本次工程门槛没产出一买候选（不是没信号，是门槛更严），这一条只作对照、不算候选。</div>'
-      + _ql;
+      + _ql
+      /* v1.60.670：买侧第二层 —— 成本区（点价相对前 60 日 VWAP）。放在成色之后，
+         因为它必须先读 buy_confirm.level 才能给出正确的命中率（确认内 +6.1pp / 没跟上 −0.5pp）。 */
+      + (function () {
+        var _c = _p.buy_cost || null;
+        if (!_c) return '';
+        var _deep = _c.level === '深套区';
+        var _ct = _deep
+          ? ('；深套档整体 20 根 84.3%（n=464 / 229 票）对未深套 74.9%，五窗 3.9/3.7/9.4/8.3/13.6 —— 中期信号，'
+            + '60 根票级 84.9% 对 68.2%；但只在「两根确认」内加分（92.3% 对 86.2%，+6.1pp），'
+            + '「两根没跟上」里 −0.5pp 无差别，所以它是第二层、不是门槛')
+          : ('；未深套档整体 20 根 74.9%（n=1542 / 316 票）对深套 84.3%，'
+            + '但只留深套要丢 76.9% 的点（只保留 23.1%）只换 +7.2pp，深套只作加强、不作否决');
+        return '<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid '
+          + (_deep ? '#8a2b7a' : '#7a8088') + ';padding-left:6px;color:' + (_deep ? '#8a2b7a' : '#5b6169') + '">'
+          + '一买成本区 <b>' + esc(_c.level) + '</b>'
+          + '（点价比前 60 日成交均价' + (_c.gap < 0 ? '低 ' : '高 ') + esc(Math.abs(_c.gap).toFixed(2)) + '%，阈值 −15%）'
+          + ' → 本档 20 根 <b>' + esc(String(_c.p)) + '%</b>（n=' + esc(String(_c.n)) + '）' + _ct + '</div>';
+      })();
   })();
   /* v1.60.668 一卖侧对称披露（诊断发现卖侧确认档此前完全看不见）：
      工程门槛集 buy_sell_candidates 在真实看盘日几乎不产出一卖候选 —— sh600588 近期窗口
@@ -1842,6 +1860,18 @@ function candsBlock(d, lvName){
                   return '；两根没跟上 + 有瑕 = 64.3%（n=199/95 票），两条都差，只当反弹看';
                 })() + '</span>') : '')
           + (c.energy_nodata ? '<br><span style="color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</span>' : '')
+          /* v1.60.670：候选卡上的「一买成本区」（点价相对前 60 日 VWAP 的位置）。
+             深套 ≤−15% 只在「两根确认」内加分（92.3% 对 86.2%，+6.1pp）；没跟上时无差别（68.0 对 68.5）。 */
+          + (c.buy_cost && /一买/.test(String(c.type || ''))
+            ? ('<br><span style="color:' + (c.buy_cost.level === '深套区' ? '#8a2b7a' : '#6b7078') + '">'
+              + '一买成本区（候选）<b>' + esc(c.buy_cost.level) + '</b>：点价相对前 60 日成交均价（VWAP） '
+              + (c.buy_cost.gap >= 0 ? '+' : '') + esc(String(c.buy_cost.gap)) + '%（阈值 −15%）'
+              + ' → 20 根 <b>' + esc(String(c.buy_cost.p)) + '%</b>（n=' + esc(String(c.buy_cost.n)) + '）'
+              + (c.buy_cost.level === '深套区'
+                ? '；深套档整体 84.3%（n=464/229 票）对未深套 74.9%（差 9.4pp），五窗 3.9/3.7/9.4/8.3/13.6——中期信号；'
+                  + '只在两根确认内加分（92.3% 对 86.2%），没跟上时没差别，是第二层不是门槛'
+                : '；未深套档整体 74.9%（n=1542/316 票）对深套 84.3%（差 9.4pp），但只留深套要丢 76.9% 的点，深套只作加强、不作否决')
+              + '</span>') : '')
           + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
       }
       if (String(c.type).indexOf('观察') >= 0 && (c.pen_idx !== undefined || c.from_pen !== undefined)) {

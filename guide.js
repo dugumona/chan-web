@@ -3713,6 +3713,107 @@ hi2&lt;0 根本不是「磨」——那是买点已经被打破。三段定义�
   <button data-back="more">← 返回更多</button>
 </div>
 
+<h2 id="g54">54 买侧的第二个判据终于找到了：不是「跌了多少」，是「比这 60 天的平均成本便宜多少」</h2>
+<div class="flow-toc" id="g54toc" aria-label="买侧成本区固定目录">
+  <a href="#g54s1">第 1 步 一句话</a>
+  <a href="#g54s2">第 2 步 换个问法：从「跌幅」到「相对成本」</a>
+  <a href="#g54s3">第 3 步 分档、五窗、票级</a>
+  <a href="#g54s4">第 4 步 它只是「第二层」：确认档内才加分</a>
+  <a href="#g54s5">第 5 步 稳健性与过滤代价</a>
+  <a href="#g54s6">第 6 步 六个例子与两个坑</a>
+</div>
+
+<div id="g54s1" class="flow-h">第 1 步 一句话</div>
+<p>669 试了四个「点当时可见」的买侧因子（跌狠 / 量能 / 周线方向 / 点前动能），<b>全否证</b>。670 换了一个问法：
+    不问「最近 20 天跌了多少」，问「<b>相对于这 60 天里买进的人的平均成本，现在便宜到什么程度</b>」。
+    这条站住了：<b>点价比前 60 日成交均价（VWAP）低 15% 以上 = 深套区，20 根后涨的概率 84.3%，其余位置只有 74.9%，差 9.4pp</b>。
+    但它有个硬限定：<b>只在「两根确认」里加分（92.3% 对 86.2%），在「两根没跟上」里一分不加</b> —— 所以它是买侧的<b>第二层</b>，不是新门槛。</p>
+
+<div id="g54s2" class="flow-h">第 2 步 换个问法：从「跌幅」到「相对成本」</div>
+<p>为什么「跌了多少」不行、「便宜多少」行？因为 20 日跌幅会被一次反弹抹平：一只票急跌 20% 再反弹 8%，跌狠这个标签还在，
+    但已经没有「深度套牢」的结构了。而 VWAP 是 60 天里所有买家的<span style="font-style:italic">平均持仓成本</span>，
+    点价在它下方 15%，意味着<b>这 60 天进场的人整体在亏损</b>——这才是原文讲的「趋势末端、割肉盘出清」的位置。</p>
+<p>算法很直白（只用点当日之前的数据）：</p>
+<pre style="background:#f7f7f7;padding:8px;font-size:12px;overflow:auto">VWAP60 = Σ(收盘 × 成交量) / Σ(成交量)   取点前 60 个交易日
+gap    = 点收盘 / VWAP60 − 1           （负 = 买在成本下方）
+门槛   gap ≤ −15%  → 深套区</pre>
+<p>它和 669 的「跌狠」(n20) 相关性很高（ρ = 0.859），所以做了四格检验：<b>深套 × 不跌狠 82.4%（n=188）对 不深套 × 不跌狠 75.1%（n=1471）</b>
+    —— 控住跌幅后仍有 +7.3pp，说明它测的是另一件事。</p>
+
+<div id="g54s3" class="flow-h">第 3 步 分档、五窗、票级</div>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">点价 / VWAP60 − 1</td><td style="padding:5px">样本</td><td style="padding:5px">20 根后涨</td><td style="padding:5px">票级</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>≤ −20%（深套）</b></td><td style="padding:5px">205 点</td><td style="padding:5px"><b>86.3%</b></td><td style="padding:5px">94.3%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">−20~−10%</td><td style="padding:5px">794 点</td><td style="padding:5px">80.5%</td><td style="padding:5px">93.6%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">−10~0%</td><td style="padding:5px">933 点</td><td style="padding:5px">73.0%</td><td style="padding:5px">87.4%</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">0~10%（已在成本上）</td><td style="padding:5px">102 点</td><td style="padding:5px">71.6%</td><td style="padding:5px">72.4%</td></tr>
+</table>
+<p>单调、跨度 14.7pp（基线 77.1%）。切一刀 −15%：</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">窗口</td><td style="padding:5px">深套 ≤−15%</td><td style="padding:5px">其余</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">5 根</td><td style="padding:5px">96.6%</td><td style="padding:5px">92.7%</td><td style="padding:5px">+3.9pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">10 根</td><td style="padding:5px">86.7%</td><td style="padding:5px">83.0%</td><td style="padding:5px">+3.7pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>20 根</b></td><td style="padding:5px"><b>84.3%（n=464 / 229 票）</b></td><td style="padding:5px"><b>74.9%（n=1542 / 316 票）</b></td><td style="padding:5px"><b>+9.4pp</b></td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">40 根</td><td style="padding:5px">74.8%</td><td style="padding:5px">66.5%</td><td style="padding:5px">+8.3pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">60 根</td><td style="padding:5px">75.1%</td><td style="padding:5px">61.5%</td><td style="padding:5px">+13.6pp</td></tr>
+</table>
+<p>又是<b>中期信号</b>：5 根只差 3.9pp，20 根起跳。票级更能说明性质：<b>20 根 95.1% 对 92.6%（只 +2.5pp，按票重抽 5000 次 95% 区间 −1.6~+6.4，跨 0）；
+    60 根 84.9% 对 68.2%（+16.7pp，P(&gt;0)=100%）</b>。也就是说——<b>深套真正兑现的是「三个月」，不是「一个月」</b>。</p>
+
+<div id="g54s4" class="flow-h">第 4 步 它只是「第二层」：确认档内才加分</div>
+<p>这是本节最重要的一张表。把确认档当成第一层，深套当成第二层，看它在两层里各值多少：</p>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">第一层（确认档）</td><td style="padding:5px">深套</td><td style="padding:5px">未深套</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px"><b>两根确认</b></td><td style="padding:5px"><b>92.3%（n=311）</b></td><td style="padding:5px">86.2%（n=557）</td><td style="padding:5px"><b>+6.1pp</b></td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">两根没跟上</td><td style="padding:5px">68.0%（n=153）</td><td style="padding:5px">68.5%（n=985）</td><td style="padding:5px"><b>−0.5pp（无增量）</b></td></tr>
+</table>
+<p>两档 Wilson 95% 区间：深套 [89.1, 94.9] 对 未深套 [83.1, 88.9]，<b>不重叠</b>，所以 +6.1pp 是真的；
+    但「没跟上」里一分不加，所以<b>不能把深套当成独立的门槛</b>。</p>
+<p>为什么必须这么写？因为有一个<b>内生性</b>：深套点里 <b>65.0%</b> 本来就是「两根确认」（494 个深套点里 321 个），
+    而未深套点只有 <b>35.5%</b>（1678 个里 595 个）。原因不难理解——跌得深的票弹性大，2 根涨 3% 更容易满足。
+    如果只报「深套 84.3% 对 74.9%」，就把确认档的功劳算到深套头上去了。</p>
+<p>组合起来看，买侧现在的最强一格是：<b>两根确认 × 深套 = 92.3%（n=311 / 193 票）</b>；
+    最弱一格是 <b>两根没跟上 × 深套 = 68.0%（n=153 / 123 票）</b>——同样是深套，差了 24.3pp。这就是「第一层决定方向、第二层决定力度」。</p>
+
+<div id="g54s5" class="flow-h">第 5 步 稳健性与过滤代价</div>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0">
+<tr style="background:#fafafa;color:#666"><td style="padding:5px">分组</td><td style="padding:5px">深套</td><td style="padding:5px">其余</td><td style="padding:5px">差</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">深主板（最大样本）</td><td style="padding:5px">85.1%（n=281）</td><td style="padding:5px">72.9%（n=811）</td><td style="padding:5px">+12.2pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">沪主板</td><td style="padding:5px">84.1%（n=151）</td><td style="padding:5px">77.7%（n=678）</td><td style="padding:5px">+6.4pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">创业板</td><td style="padding:5px">79.2%（n=24）</td><td style="padding:5px">69.8%（n=43）</td><td style="padding:5px">+9.4pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">科创板</td><td style="padding:5px">75.0%（n=8）</td><td style="padding:5px">70.0%（n=10）</td><td style="padding:5px">+5.0pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">熊市段</td><td style="padding:5px">85.5%（n=372）</td><td style="padding:5px">75.3%（n=1124）</td><td style="padding:5px">+10.2pp</td></tr>
+<tr style="border-top:1px solid #eee"><td style="padding:5px">近期段</td><td style="padding:5px">79.3%（n=92）</td><td style="padding:5px">73.9%（n=418）</td><td style="padding:5px">+5.4pp</td></tr>
+</table>
+<p><b>四个板块全为正</b>（含沪主板 +6.4，这点比 669 的「跌狠」好——那条在沪主板只有 +0.6）；
+    两个时段也都为正（近期 +5.4，而跌狠在近期只 +1.7）。分年：2022 +10.1 / 2023 +10.7 / 2024 +9.0 / 2026 +8.9（2025 只有 9 个深套点，不算证据）。</p>
+<p>阈值敏感度（20 根差）：−10 → +8.5、−12 → +8.3、−15 → +9.4、−18 → +10.0、−20 → +9.8。<b>稳定在 8~10pp</b>，
+    取 −15 是为了样本量（464 点）与强度的平衡；取 −25 能到 +14.6，但只剩 79 点。</p>
+<p><b>过滤代价</b>：只留深套只保留 23.1% 的点（丢 76.9%），命中率 77.1 → 84.3（+7.2pp）。丢这么多只换 7 个点，
+    <b>不划算，所以不过滤</b>，只在卡面显示「深套 / 未深套 + 本档命中率」。</p>
+
+<div id="g54s6" class="flow-h">第 6 步 六个例子与两个坑</div>
+<p>① <b>深套买对（最强一格的实际样子）</b>：<b>sz002075，2024-02-06 @2.67</b>——点价比 60 日 VWAP 低 <b>19.6%</b>（深套）、
+    两根确认、成色干净，5 根 +8.1%、<b>20 根 +54.4%</b>、60 根 +38.9%。这就是「92.3% 那一格」里的一票。</p>
+<p>② <b>深套也可能买错</b>：<b>sz000656，2026-11-18 @0.81</b>——深套 20.0%、两根确认、成色也干净，
+    结果 20 根后<b>再跌 32.3%</b>。92.3% 意味着大约每 13 次错 1 次。</p>
+<p>③ <b>深套 + 没确认 = 白搭</b>：<b>sz002118，2023-04-21 @1.45</b>——深套 27.0%、但<b>两根没跟上</b>，
+    20 根后<b>跌 49.7%</b>。这正是第 4 步那张表里「没跟上 × 深套 68.0%」的活样本。</p>
+<p>④ <b>不深套也能买对（所以它不加分 ≠ 不能买）</b>：<b>sh600383，2024-08-28 @3.11</b>——只在 VWAP 下方 10.0%（未深套）、
+    两根确认、成色有瑕，20 根却涨了 <b>57.8%</b>。深套只是「概率更高」，不是「不是深套就别买」。</p>
+<p>⑤ <b>四个板块都验过</b>：深主板 +12.2、沪主板 +6.4、创业板 +9.4、科创板 +5.0（后两个只有 24 / 8 个深套点，只作旁证）。</p>
+<p>⑥ <b>坑 (a)：重复点会把频次吹大</b>。挑例子时发现 <b>sz002118 2023-04-21</b> 出现两次——采集里同一票同日有重复行。
+    处理：按「票 + 日期」去重（2207 → <b>2172</b> 点），重算后主结论不变（+9.4pp 与 +9.7pp 只差 0.3pp），但样本数必须用去重后的。</p>
+<p>⑦ <b>坑 (b)：不要把「第二层」当「第一层」</b>。如果只报「深套 84.3% 对 74.9%」，会让人以为找到一个和确认档同级的新门槛；
+    实际它在没确认时<b>一点不加</b>，而且深套点 65% 本来就是确认点。<b>先问「这条在已有判据内部还活着吗」，再问「它值多少」</b>——
+    这是 669 学到、670 用上的一条规矩。</p>
+
+<div class="toc-return">
+  <a href="#g54toc">↑ 本节目录</a>
+  <a href="#g53">53 一卖量能</a>
+  <button data-back="more">← 返回更多</button>
+</div>
+
 `;
 (function () {
   var host = document.getElementById("viewGuide");

@@ -10064,6 +10064,7 @@ function pointStandardView(rawPts, cands, chosen) {
     sell_confirm: x.sell_confirm || null,
     buy_confirm: x.buy_confirm || null,
       buy_quality: x.buy_quality || null,
+    buy_cost: x.buy_cost || null,
     /* v1.60.668：一卖成色的原始数值（先只采集验证，卡面在数据成立后才渲染） */
     sell_quality: x.sell_quality || null,
     /* v1.60.669：一卖量能档（放量/缩量），卖侧第三个独立判据 */
@@ -11455,6 +11456,34 @@ const _EN_BUY = {
   p5: 98.5, p10: 92.5, p20: 88.3, p40: 75.4, q5: 89.7, q10: 77.3, q20: 68.4, q40: 63.5,
   rhoHiR2: 0.859
 };
+/* v1.60.670 买侧「第二层」：点价相对前 60 日成交均价（VWAP）的位置 —— 买在套牢区下方
+   背景：669 把买侧四个「点当时可见」的因子全否证（跌狠、量能、周线方向、点前动能）。
+   670 换一个角度：不是问「最近跌了多少」，而是问「相对这 60 天持股者的平均成本，便宜到什么程度」。
+     定义：gap = 点收盘 / 前 60 日 VWAP − 1（VWAP 用 close×volume 加权，严格不含点当日）
+     样本：tools/_v670_px.json，332 票 / 2219 点，去重（同票同日只算一次）后 2172 点 / 332 票
+     分档单调：≤−20% 86.3 → −20~−10 80.5 → −10~0 73.0 → 0~10 71.6（基线 77.1）
+     切一刀 −15%：20 根 深套 84.3%（n=464 / 229 票）对 其余 74.9%（n=1542 / 316 票），差 9.4pp
+     五窗：+3.9 / +3.7 / +9.4 / +8.3 / +13.6 —— 中期判据（与卖侧量能、确认档同一个规律）
+     票级：20 根 95.1% 对 92.6%（+2.5pp，bootstrap 5000 次 95% 区间 −1.6~+6.4，跨 0）；
+           60 根 84.9% 对 68.2%（+16.7pp，P(>0)=100%）→ 时间越长越站得住
+     稳健：板块深主板 +12.2 / 沪主板 +6.4 / 创业板 +9.4 / 科创板 +5.0（四个全正）；
+           分段熊市 +10.2 / 近期 +5.4（都有效，这点比 669 的「跌狠」好）；分年 2022 +10.1 / 2023 +10.7 / 2024 +9.0 / 2026 +8.9
+     阈值：−10/−12/−15/−18/−20 的 20 根差 8.5/8.3/9.4/10.0/9.8pp，稳定在 8~10pp；取 −15 是样本量与强度的平衡
+   ★★ 但它只是「确认档之后的第二层」，不能单独当门槛：
+     · 两根确认内：92.3%（n=311）对 86.2%（n=557），+6.1pp（Wilson 不重叠）
+     · 两根没跟上内：68.0%（n=153）对 68.5%（n=985），−0.5pp（无增量）
+     · 内生性强：深套点里 65.0% 本来就是「两根确认」，不深套点只有 35.5%
+       （深套的票弹性大，2 根涨 3% 更容易满足）——所以必须和确认档一起显示，别把 +9.4pp 当成两张票。
+   ★ 与「跌狠」(n20) 的关系：ρ=0.859 很高，所以做了四格：深套×不跌狠 82.4%(n=188) 对 不深套×不跌狠 75.1%(n=1471)，
+     控住 n20 后仍有 +7.3pp，说明它测的是「相对成本的位置」，比「近 20 日跌幅」更慢、更难被反弹抹平。
+   ★ 不做过滤：只留深套要丢 76.9% 的点（只保留 23.1%），命中率 77.1→84.3（+7.2pp），密度损失太大。 */
+const _EN_COST = {
+  cut: -15,
+  pDeep: 84.3, nDeep: 464, nDeepSyms: 229, pShallow: 74.9, nShallow: 1542, nShallowSyms: 316,
+  pDeepC: 92.3, nDeepC: 311, pShallowC: 86.2, nShallowC: 557,
+  pDeepN: 68.0, nDeepN: 153, pShallowN: 68.5, nShallowN: 985,
+  wins: [[5, 96.6, 92.7], [10, 86.7, 83.0], [20, 84.3, 74.9], [40, 74.8, 66.5], [60, 75.1, 61.5]]
+};
 /* v1.60.664 一买侧对称检验：结论是「不挂卡面」，这段注释是防止以后有人照抄卖侧往买侧套。
    买点后 2 根最高价三段（297 个可用一买点，日线）：
      破高点 hi2<0        25 点 / 17 票  r5 80.0 / r10 88.0 / r20 56.0 / r40 54.2
@@ -11758,6 +11787,42 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
           ? "一买后 2 根收盘涨够 3%：多头真的反攻了 → 20 根兑现 88.3%（n=957），四窗 98.5 / 92.5 / 88.3 / 75.4"
           : "一买后 2 根没涨够 3%：买点还没被验证 → 20 根只有 68.4%（n=1163）；这不是卖错，是别急着加仓"
       };
+    }
+    /* v1.60.670：买侧第二层 —— 买在套牢区下方（点价相对前 60 日 VWAP 的偏离）。
+       只能在 buy_confirm 之后算：命中率要按确认档取（深套只在「两根确认」内加分 +6.1pp，
+       「两根没跟上」内 −0.5pp 无增量；深套点 65% 本来就是确认点，不做这一步会重复计数）。 */
+    if (!_isMin && isBuy1 && _pIdx >= 61) {
+      let _pvS = 0, _vvS = 0, _cN = 0;
+      for (let _j = _pIdx - 60; _j < _pIdx; _j++) {
+        const _c = (+klines[_j].close || 0), _v = (+klines[_j].volume || 0);
+        const _amt = _c * _v;
+        if (_amt > 0) { _pvS += _amt; _vvS += _v; _cN++; }
+      }
+      if (_cN >= 45 && _vvS > 0 && _pvS > 0) {
+        const _vw = _pvS / _vvS;
+        const _px = (+klines[_pIdx].close || 0);
+        if (_vw > 0 && _px > 0) {
+          const _gap = ((_px / _vw) - 1) * 100;
+          const _deep = _gap <= _EN_COST.cut;
+          const _bcLv = (pt.buy_confirm && pt.buy_confirm.level) || null;
+          let _pD = _EN_COST.pDeep, _nD = _EN_COST.nDeep, _pS = _EN_COST.pShallow, _nS = _EN_COST.nShallow;
+          if (_bcLv === "两根确认") { _pD = _EN_COST.pDeepC; _nD = _EN_COST.nDeepC; _pS = _EN_COST.pShallowC; _nS = _EN_COST.nShallowC; }
+          else if (_bcLv === "两根没跟上") { _pD = _EN_COST.pDeepN; _nD = _EN_COST.nDeepN; _pS = _EN_COST.pShallowN; _nS = _EN_COST.nShallowN; }
+          pt.buy_cost = {
+            gap: round4(_gap), vwap: round4(_vw), cut: _EN_COST.cut,
+            level: _deep ? "深套区" : "未深套",
+            p: _deep ? _pD : _pS, n: _deep ? _nD : _nS,
+            pAll: _deep ? _EN_COST.pDeep : _EN_COST.pShallow,
+            nAll: _deep ? _EN_COST.nDeep : _EN_COST.nShallow,
+            txt: _deep
+              ? ("点价比前 60 日成交均价低 " + Math.abs(round4(_gap)).toFixed(2) + "%（≤ −15% 深套区）→ 20 根 84.3%（n=464 / 229 票），"
+                + "比其他位置高 9.4pp；60 根票级 84.9% 对 68.2%。但它只在「两根确认」内加分（92.3% 对 86.2%），"
+                + "没跟上时没差别——是第二层，不是门槛")
+              : ("点价比前 60 日成交均价高 " + Math.abs(round4(_gap)).toFixed(2) + "%（未深套）→ 20 根 74.9%（n=1542 / 316 票），"
+                + "低于深套区的 84.3%；不过深套要丢 76.9% 的点，深套只作加强、不作否决")
+          };
+        }
+      }
     }
     pt.energy_hold = isBuy1 ? st.holdB : st.holdS;
     pt.caliber = (pt.caliber || "") + (_isH60 ? "＋量能档（v1.60.657 60分钟实测）"
@@ -14455,7 +14520,7 @@ try {
     for (const _q of _src) {
       const _kk = _k(_q);
       if (!_kk) continue;
-      if (_q.sell_confirm || _q.buy_confirm || _q.sell_quality || _q.sell_vol) _m[_kk] = _q;
+      if (_q.sell_confirm || _q.buy_confirm || _q.sell_quality || _q.sell_vol || _q.buy_cost) _m[_kk] = _q;
     }
     let _n = 0;
     for (const _c of (Array.isArray(cands) ? cands : [])) {
@@ -14467,6 +14532,7 @@ try {
       if (!_c.sell_quality && _qq.sell_quality) _c.sell_quality = _qq.sell_quality;
       /* v1.60.669：一卖量能档同步到候选卡 */
       if (!_c.sell_vol && _qq.sell_vol) _c.sell_vol = _qq.sell_vol;
+      if (!_c.buy_cost && _qq.buy_cost) _c.buy_cost = _qq.buy_cost;
     }
   })();
   const buyModes = buyPointModes(pens, sysPivots, rawPts, cands, klines, macd, pivots);
