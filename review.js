@@ -6847,8 +6847,10 @@ function rvMkTone(st){
                       rvMkVolY(st.vol.ma5) + " 亿、量比 " + rvMkPct(st.vol.ratio, 2));
   if (st.flow) ev.push("主力（离线口径）：今日 " + rvMkYi(st.flow.main) + " 亿（近 " + st.flow.n + " 日分位 " + st.flow.rank +
                        "%），5 日累计 " + rvMkYi(st.flow.sum5) + " 亿");
-  if (rvMkHas(st.qavg)) ev.push("基差：季月四品种等权 " + rvMkPct(st.qavg) + "%（近 " + (st.qseq ? st.qseq.length : 0) +
-                                 " 日里有 " + (rvMkHas(st.qdepth) ? st.qdepth + "%" : "—") + " 的交易日比今天更深）");
+  if (rvMkHas(st.qavg)) ev.push("基差：季月四品种等权 " + rvMkPct(st.qavg) + "%" + (st.qseqShort
+                                 ? "（现货历史被新浪限流，只到快照这一根，分位不出）"
+                                 : "（近 " + (st.qseq ? st.qseq.length : 0) + " 日里有 " +
+                                   (rvMkHas(st.qdepth) ? st.qdepth + "%" : "—") + " 的交易日比今天更深）"));
   return { head: head, not: neg.join("；"), ev: ev };
 }
 
@@ -6884,7 +6886,7 @@ function rvMkItems(st){
 
 /* ---------- 次日结算 ---------- */
 function rvMkSettle(pack){
-  var led = rvMkLoad(), stat = rvMkStatLoad(), changed = 0, i, j;
+  var led = rvMkLoad(), stat = rvMkStatLoad(), changed = 0, dirty = 0, i, j;
   var fl = pack.flow || [], zc = pack.ztCache || {}, irows = (pack.idx && pack.idx.rows) || [];
   var qs = (pack.fut && pack.idx4) ? rvMkQAvg(pack.fut, pack.idx4) : [];
   var qmap = {};
@@ -6933,7 +6935,13 @@ function rvMkSettle(pack){
           act = rvMkPct(qmap[after]) + "%";
         }
       }
-      if (ok === null) { if (sd) { it.hit = null; it.skip = "次日数据口径不一致，不判"; } continue; }
+      if (ok === null) {
+        /* 老台账里那条「主力净额」：本环境取不到 fflow，永远结不了账，标成未判并放过，
+           否则它会一直挂在「待明日判定」上，把 settled 卡死。 */
+        if (it.op === "flow_gt" && !fl.length) { it.skip = "主力净额本环境取不到（CORS），这条不判"; dirty++; }
+        else if (sd) { it.skip = "次日数据口径不一致，不判"; dirty++; }
+        continue;
+      }
       it.hit = ok; it.actual = act; it.settle_date = sd;
       stat[it.k] = stat[it.k] || { n: 0, hit: 0 };
       stat[it.k].n++; if (ok) stat[it.k].hit++;
@@ -6945,9 +6953,10 @@ function rvMkSettle(pack){
         if (!b.items[z2].skip) allDone = false;
       }
     }
-    if (allDone) b.settled = true;
+    if (allDone) { if (!b.settled) { b.settled = true; dirty++; } }
   }
-  if (changed){ rvMkSave(led); rvMkStatSave(stat); }
+  if (changed || dirty){ rvMkSave(led); }
+  if (changed) rvMkStatSave(stat);
   return { changed: changed, stat: stat };
 }
 
