@@ -213,6 +213,9 @@ function rvRender(){
   avoid.forEach(function(r){
     h += '<div class="cand watch"><span class="tag">' + esc(r.dir) + '</span><div style="margin-top:2px">' + esc(r.why.join("；")) + '</div></div>';
   });
+  /* v1.60.678：明日观察清单——每条都是可判定命题，次日用真实日线结算 */
+  h += '<h2 style="margin-top:14px">④ 明日观察清单（可判定）</h2>' +
+       '<div id="rvFcBox" style="font-size:11.5px;color:#6b7078;line-height:1.7">正在取指数日线与历史同类样本…</div>';
   h += '<h2 style="margin-top:12px">开盘30分钟检查表</h2><div class="d" style="font-size:12px;line-height:1.9;color:#555">';
   h += '① 上证 ' + inp.low.toFixed(2) + ' 是否失守<br>';
   h += '② 半导体低开幅度：≤5%且有承接→错杀修复；>7%且无量→趋势下跌<br>';
@@ -236,6 +239,7 @@ function rvRender(){
   RV_LAST_SC = { inp: inp, sc: sc, best: best, pos: pos, rows: rows, watch: watch, avoid: avoid };
   $("rvSummary").innerHTML = rvReviewSummaryHtml(inp, sc, best, pos, rows, watch, avoid);
   $("rvOut").innerHTML = h;
+  try { rvFcPaint(); } catch (e) { console.error("fc paint", e); }
   try { if (typeof COACH !== "undefined") COACH.onReviewRendered(); } catch (e) { console.error("coach review", e); }
 }
 
@@ -5984,3 +5988,437 @@ function rvRenderUni(){
   }
   rvRefreshReviewSummary();
 }
+
+/* ===== v1.60.678 复盘「明日观察清单」：把判断写成可判定的命题，次日用真实日线结算 =====
+   来源：一份质量较高的大盘复盘范式（结论先行 + 先交代口径 + 主动点破易误读 + 分清「一致项/唯一例外」+
+   末尾给带数值阈值的明日观察清单）。这里不抄它的文字与数字，只把它最硬的那件事做成能力：
+   观察清单里的每条都是「指标 + 阈值 + 判据」的命题，附带同类历史命中率与样本量，次日收盘后用真实
+   日线自动判命中/未中，累计命中率写回本机台账。
+
+   历史概率表来自真实统计（tools/_v678_stat2.py）：
+   上证 sh000001 + 深证 sz399001 日线（腾讯新复权接口，成交额取第 8 列放大换算为万元），
+   2018-05-30 ~ 2026-12-25，2083 个交易日；n < 30 一律不给概率（表里没有的键就是样本不足）。
+     E1 明日成交额 < 今日成交额        E2 明日收盘 > 今日收盘
+     E3 明日最低 < 今日最低            E4 明日收盘 < 明日 5 日线
+   量能口径：两市合计（上证+深证）优先；深市取不到时降级「上证单市」并把口径写进卡面，
+   结算时口径与建单时不一致的那一条不判（宁可空着，也不拿两个口径硬比）。 */
+var RV_FC_KEY = "chan_rv_fc_v1";
+var RV_FC_STAT = "chan_rv_fc_stat_v1";
+var RV_FC_TABLE = {
+  src: "上证+深证日线 2018-05-30~2026-12-25，2083 个交易日",
+  all:  { n: 2083, E1: 52.6, E2: 51.5, E3: 50.2, E4: 48.1 },
+  vol:  { v10:  { n: 270,  E1: 41.9, E2: 46.7, E3: 66.7, E4: 66.7 },
+          v20:  { n: 414,  E1: 45.7, E2: 47.1, E3: 60.6, E4: 64.5 },
+          vmid: { n: 1128, E1: 53.4, E2: 52.8, E3: 48.8, E4: 46.9 },
+          v80:  { n: 541,  E1: 56.2, E2: 52.1, E3: 45.1, E4: 38.1 } },
+  ma:   { above:  { n: 1081, E1: 50.0, E2: 50.6, E3: 39.5, E4: 24.8 },
+          below1: { n: 268,  E1: 64.9, E2: 48.9, E3: 73.1, E4: 75.0 },
+          below2: { n: 734,  E1: 51.9, E2: 53.8, E3: 57.6, E4: 72.6 } },
+  brk:  { yes: { n: 514,  E1: 65.2, E2: 55.3, E3: 71.0, E4: 82.3 },
+          no:  { n: 1569, E1: 48.4, E2: 50.3, E3: 43.4, E4: 36.9 } }
+};
+
+function rvFcParseTx(t){
+  var j = null;
+  try { j = JSON.parse(String(t || "")); } catch (e) { return null; }
+  var keys = j && j.data ? Object.keys(j.data) : [];
+  if (!keys.length) return null;
+  var d = j.data[keys[0]] || null;
+  if (!d) return null;
+  var arr = d.day || d.qfqday || d.hfqday || [];
+  if (!arr.length) return null;
+  var rows = [];
+  for (var i = 0; i < arr.length; i++){
+    var x = arr[i];
+    /* 腾讯日线：[日期,开,收,高,低,成交量(手),{},涨跌幅,成交额(万元),...] */
+    var a = (x.length > 8 && x[8] !== null && x[8] !== undefined && isFinite(+x[8])) ? +x[8] : null;
+    rows.push({ d: String(x[0]), o: +x[1], c: +x[2], h: +x[3], l: +x[4], v: +x[5], a: a });
+  }
+  rows.sort(function(p, q){ return p.d < q.d ? -1 : 1; });
+  return rows;
+}
+
+function rvFcParseSina(t){
+  var s = String(t || "");
+  var i = s.indexOf("("), k = s.lastIndexOf(")");
+  if (i < 0 || k <= i) return null;
+  var j = null;
+  try { j = JSON.parse(s.slice(i + 1, k)); } catch (e) { return null; }
+  if (!j || !j.length) return null;
+  var rows = j.map(function(x){
+    return { d: String(x.day || "").slice(0, 10), o: +x.open, c: +x.close, h: +x.high, l: +x.low, v: +x.volume, a: null };
+  });
+  rows.sort(function(p, q){ return p.d < q.d ? -1 : 1; });
+  return rows;
+}
+
+function rvFcParseEast(t){
+  var j = null;
+  try { j = JSON.parse(String(t || "")); } catch (e) { return null; }
+  var kl = (j && j.data && j.data.klines) || null;
+  if (!kl || !kl.length) return null;
+  var rows = kl.map(function(s2){
+    var p = String(s2).split(",");
+    return { d: p[0], o: +p[1], c: +p[2], h: +p[3], l: +p[4], v: +p[5], a: isFinite(+p[6]) ? +p[6] : null };
+  });
+  rows.sort(function(p, q){ return p.d < q.d ? -1 : 1; });
+  return rows;
+}
+
+function rvFcTxUrl(sym, start, end){
+  return "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=" + sym
+    + ",day," + start + "," + end + ",640,";
+}
+
+/* 指数日线：上证主取（腾讯带成交额 → 新浪 → 东财），深证只用于「两市成交额」，取不到就降级单市 */
+function rvFcIdxDaily(){
+  var t0 = new Date();
+  var end = t0.getFullYear() + "-" + (t0.getMonth() + 1 < 10 ? "0" : "") + (t0.getMonth() + 1) + "-" +
+            (t0.getDate() < 10 ? "0" : "") + t0.getDate();
+  var start = (t0.getFullYear() - 3) + "-01-01";
+
+  function fetchSh(){
+    return rvGet(rvFcTxUrl("sh000001", start, end), "腾讯上证日线").then(function(t){
+      var r = rvFcParseTx(t);
+      if (r && r.length >= 60) return { rows: r, src: "腾讯上证日线", hasAmt: !!r[r.length - 1].a };
+      throw new Error("腾讯上证日线解析为空");
+    }).catch(function(){
+      var SN = "https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20_=/CN_MarketDataService.getKLineData?symbol=sh000001&scale=240&ma=no&datalen=330";
+      return rvGet(SN, "新浪上证日线").then(function(t){
+        var r = rvFcParseSina(t);
+        if (r && r.length >= 60) return { rows: r, src: "新浪上证日线（无成交额）", hasAmt: false };
+        throw new Error("新浪上证日线解析为空");
+      });
+    }).catch(function(){
+      var EM = "https://push2his.eastmoney.com/api/qt/stock/kline/get?fields1=f1,f2"
+        + "&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1&end=20500101&lmt=330&secid=1.000001";
+      return rvGet(EM, "东财上证日线").then(function(t){
+        var r = rvFcParseEast(t);
+        if (r && r.length >= 60) return { rows: r, src: "东财上证日线", hasAmt: !!r[r.length - 1].a };
+        throw new Error("东财上证日线解析为空");
+      });
+    });
+  }
+
+  function fetchSz(){
+    return rvGet(rvFcTxUrl("sz399001", start, end), "腾讯深证日线").then(function(t){
+      var r = rvFcParseTx(t);
+      return (r && r.length >= 60) ? r : null;
+    }).catch(function(){ return null; });
+  }
+
+  return fetchSh().then(function(sh){
+    return fetchSz().then(function(szRows){
+      var hasSz = !!(szRows && szRows.length && sh.hasAmt && szRows[szRows.length - 1].a);
+      return { rows: sh.rows, sz: hasSz ? szRows : null, src: sh.src,
+               hasAmt: sh.hasAmt, amtMode: hasSz ? "both" : (sh.hasAmt ? "sh" : "none") };
+    });
+  });
+}
+
+function rvFcAvg(rows, idx, key, n){
+  var s = 0, c = 0;
+  for (var k = 0; k < n; k++){
+    var x = rows[idx - k];
+    if (!x) return null;
+    var v = (+x[key] || 0);
+    if (v <= 0) return null;
+    s += v; c++;
+  }
+  return c ? s / c : null;
+}
+
+/* 同一日期的两市成交额（万元）；深市缺当日值就返回 null，不拿半截数凑 */
+function rvFcAmtAt(shRows, szRows, date){
+  if (!shRows || !shRows.length) return null;
+  var i;
+  if (date){
+    for (i = 0; i < shRows.length; i++) if (shRows[i].d === date) break;
+    if (i >= shRows.length) return null;
+  } else i = shRows.length - 1;
+  var a = shRows[i].a;
+  if (a === null || a === undefined || !(a > 0)) return null;
+  if (szRows && szRows.length){
+    for (var j = 0; j < szRows.length; j++) if (szRows[j].d === shRows[i].d) break;
+    if (j >= szRows.length) return null;
+    var b = szRows[j].a;
+    if (b === null || b === undefined || !(b > 0)) return null;
+    return a + b;
+  }
+  return a;
+}
+
+/* 今日状态：量能分位档 / 5 日线状态 / 是否破前一日最低 —— 全部取自真实日线 */
+function rvFcState(pack){
+  var rows = pack.rows, n = rows.length, last = rows[n - 1];
+  var st = { asof: last.d, close: last.c, low: last.l, high: last.h,
+             amt: rvFcAmtAt(rows, pack.sz, null), amtMode: pack.amtMode || "none",
+             src: pack.src, samples: n,
+             ma5: null, below: null, below2: null, broke: null, vr: null, ok: false };
+  if (n < 6) return st;
+  st.ma5 = rvFcAvg(rows, n - 1, "c", 5);
+  var ma5p = rvFcAvg(rows, n - 2, "c", 5);
+  st.below = (st.ma5 && last.c) ? last.c < st.ma5 : null;
+  st.below2 = (ma5p && rows[n - 2] && rows[n - 2].c) ? (rows[n - 2].c < ma5p) : null;
+  st.broke = rows[n - 2] ? last.c < rows[n - 2].l : null;
+  if (st.amt && n >= 250){
+    var win = [], bad = false;
+    for (var k = 0; k < 250; k++){
+      var a = rvFcAmtAt(rows, pack.sz, rows[n - 1 - k].d);
+      if (a === null) { bad = true; break; }
+      win.push(a);
+    }
+    if (!bad && win.length === 250){
+      var le = 0;
+      for (var z = 0; z < win.length; z++) if (win[z] <= st.amt) le++;
+      st.vr = le / win.length;
+    }
+  }
+  st.ok = (st.ma5 !== null && st.below !== null && st.broke !== null);
+  return st;
+}
+
+function rvFcKeys(st){
+  var volKey = null;
+  if (st.vr !== null && st.vr !== undefined){
+    volKey = st.vr <= 0.10 ? "v10" : (st.vr <= 0.20 ? "v20" : (st.vr >= 0.80 ? "v80" : "vmid"));
+  }
+  var maKey = st.below ? (st.below2 ? "below2" : "below1") : "above";
+  var brkKey = st.broke ? "yes" : "no";
+  return { vol: volKey, ma: maKey, brk: brkKey };
+}
+
+function rvFcVolName(k){
+  return k === "v10" ? "量能处近 250 日最低 10% 分位（地量）"
+       : k === "v20" ? "量能处近 250 日最低 20% 分位"
+       : k === "v80" ? "量能处近 250 日最高 20% 分位（放量）"
+       : k === "vmid" ? "量能处近 250 日 20%~80% 区间" : "全样本";
+}
+
+function rvFcName(k){
+  return k === "above" ? "收在 5 日线上方"
+       : k === "below1" ? "今日刚跌破 5 日线（第 1 日）"
+       : k === "below2" ? "连续 2 日收在 5 日线下方"
+       : k === "yes" ? "今日跌破前一日最低"
+       : k === "no" ? "今日未破前一日最低" : String(k || "");
+}
+
+function rvFcAmtModeName(m){
+  return m === "both" ? "两市合计" : (m === "sh" ? "上证单市（深市未取到）" : "成交额未取到");
+}
+
+/* 定调：一句话是什么 + 若干句「不是什么」，每一句都必须挂真实概率与样本量 */
+function rvFcTone(st){
+  var K = rvFcKeys(st), T = RV_FC_TABLE;
+  var volRow = K.vol ? T.vol[K.vol] : T.all;
+  var maRow = T.ma[K.ma], brkRow = T.brk[K.brk];
+  var head, neg = [], ev = [];
+
+  if (K.ma === "below1"){
+    head = "刚跌破 5 日线的第 1 天，是最危险的位置";
+  } else if (K.ma === "below2"){
+    head = "弱势整理，跌势在钝化但还没修复";
+  } else if (K.vol === "v10" || K.vol === "v20"){
+    head = "缩量磨底，量能已到低位区";
+  } else if (K.vol === "v80"){
+    head = "放量上行，量能支持还在";
+  } else {
+    head = "量能与位置都在中性区，方向未定";
+  }
+
+  if (K.vol === "v10" || K.vol === "v20"){
+    neg.push("不是「地量见地价」——同类地量 " + volRow.n + " 次，次日收阳只有 " + volRow.E2 +
+             "%（全样本 51.5%），破今日低反而有 " + volRow.E3 + "%；这批地量样本之后 5 日累计均值 " +
+             (K.vol === "v10" ? "-0.158%" : "-0.179%") + "，全样本 +0.060%");
+  }
+  if (K.ma === "below1"){
+    neg.push("不是「跌到位了」——破位首日同类 " + maRow.n + " 次，次日有 " + maRow.E3 + "% 再破今日低");
+  }
+  if (K.ma === "below2"){
+    neg.push("不是「马上就反弹」——次日仍有 " + maRow.E4 + "% 收在 5 日线下方");
+  }
+  if (K.brk === "yes"){
+    neg.push("也不是「破位就一定继续跌」——破前一日最低的 " + brkRow.n + " 次里，次日收阳 " + brkRow.E2 +
+             "%，比没破位的 " + T.brk.no.E2 + "% 还高");
+  }
+  if (!neg.length){
+    neg.push("不是「没有风险」——中性区不代表安全，样本内次日破今日低的概率也有 " + T.all.E3 + "%");
+  }
+
+  ev.push("同类 " + maRow.n + " 次（" + rvFcName(K.ma) + "）：次日收阳 " + maRow.E2 + "%、破今日低 " +
+          maRow.E3 + "%、仍压 5 日线下 " + maRow.E4 + "%");
+  if (K.vol){
+    ev.push("量能档 " + rvFcVolName(K.vol) + "（n=" + volRow.n + "）：次日缩量 " + volRow.E1 +
+            "%、收阳 " + volRow.E2 + "%、破低 " + volRow.E3 + "%");
+  }
+  if (K.brk === "yes"){
+    ev.push("已破前一日最低（n=" + brkRow.n + "）：次日仍压 5 日线下 " + brkRow.E4 + "%，这是今天最硬的一条");
+  }
+  return { head: head, not: neg.join("；"), ev: ev, keys: K };
+}
+
+/* 四条可判定命题：指标 + 阈值 + 判据 + 同类历史命中率 */
+function rvFcItems(st){
+  var K = rvFcKeys(st), T = RV_FC_TABLE;
+  var maRow = T.ma[K.ma], brkRow = T.brk[K.brk];
+  var volRow = K.vol ? T.vol[K.vol] : T.all;
+  var c = st.close, lo = st.low, ma = st.ma5;
+  var f2 = function(x){ return isFinite(x) ? x.toFixed(2) : "—"; };
+  var amtTxt = st.amt ? (st.amt / 1e4).toFixed(0) + " 亿" : "—";
+  var modeName = rvFcAmtModeName(st.amtMode);
+  var items = [];
+  items.push({ k: "E1", name: "量能",
+    claim: "明日" + (st.amtMode === "both" ? "两市" : "上证") + "成交额会不会比今日更小（今日 " + amtTxt + "·" + modeName + "）",
+    op: "amt_lt", ref: st.amt, hit: null, actual: null,
+    p: volRow.E1, n: volRow.n, basis: rvFcVolName(K.vol) });
+  items.push({ k: "E2", name: "方向",
+    claim: "明日收盘能不能站上今日收盘 " + f2(c),
+    op: "close_gt", ref: c, hit: null, actual: null,
+    p: brkRow.E2, n: brkRow.n, basis: rvFcName(K.brk) });
+  items.push({ k: "E3", name: "低点",
+    claim: "明日最低会不会跌破今日最低 " + f2(lo),
+    op: "low_lt", ref: lo, hit: null, actual: null,
+    p: maRow.E3, n: maRow.n, basis: rvFcName(K.ma) });
+  items.push({ k: "E4", name: "均线",
+    claim: "明日收盘会不会仍在 5 日线（今 " + f2(ma) + "）下方",
+    op: "close_lt_ma5", ref: ma, hit: null, actual: null,
+    p: brkRow.E4, n: brkRow.n, basis: rvFcName(K.brk) });
+  return items;
+}
+
+function rvFcLoad(){ try { return JSON.parse(nvGet(RV_FC_KEY) || "[]"); } catch (e) { return []; } }
+function rvFcSave(l){ try { nvSet(RV_FC_KEY, JSON.stringify((l || []).slice(-30))); } catch (e) {} }
+function rvFcStatLoad(){
+  try { return JSON.parse(nvGet(RV_FC_STAT) || "{}") || {}; } catch (e) { return {}; }
+}
+function rvFcStatSave(o){ try { nvSet(RV_FC_STAT, JSON.stringify(o || {})); } catch (e) {} }
+
+/* 次日结算：用真实日线把「未结算」的清单判掉；量能口径与建单时不一致的那条不判 */
+function rvFcSettle(rows, szRows, amtMode){
+  var led = rvFcLoad(), i, b, j, nx, idx = -1, changed = 0;
+  var stat = rvFcStatLoad();
+  for (i = 0; i < led.length; i++){
+    b = led[i];
+    if (!b || b.settled || !b.items || !b.items.length) continue;
+    idx = -1;
+    for (j = 0; j < rows.length; j++) if (rows[j].d === b.asof) { idx = j; break; }
+    if (idx < 0 || idx + 1 >= rows.length) continue;   /* 次日那根还没出来 */
+    nx = rows[idx + 1];
+    var ma5nx = rvFcAvg(rows, idx + 1, "c", 5);
+    for (j = 0; j < b.items.length; j++){
+      var it = b.items[j];
+      if (it.hit !== null && it.hit !== undefined) continue;
+      var ok = null, act = null;
+      if (it.op === "amt_lt"){
+        if (b.amtMode && amtMode && b.amtMode !== amtMode){ it.hit = null; it.skip = "口径变化（" +
+          rvFcAmtModeName(b.amtMode) + " → " + rvFcAmtModeName(amtMode) + "），不判"; continue; }
+        var aNx = rvFcAmtAt(rows, szRows, nx.d);
+        ok = (aNx !== null && it.ref) ? (aNx < it.ref) : null;
+        act = (aNx !== null) ? +(aNx / 1e4).toFixed(0) + " 亿" : null;
+      } else if (it.op === "close_gt"){
+        ok = (it.ref !== null && it.ref !== undefined) ? (nx.c > it.ref) : null;
+        act = +nx.c.toFixed(2);
+      } else if (it.op === "low_lt"){
+        ok = (it.ref !== null && it.ref !== undefined) ? (nx.l < it.ref) : null;
+        act = +nx.l.toFixed(2);
+      } else if (it.op === "close_lt_ma5"){
+        ok = (ma5nx !== null) ? (nx.c < ma5nx) : null;
+        act = +nx.c.toFixed(2);
+      }
+      it.hit = ok; it.actual = act; it.settle_date = nx.d;
+      if (ok !== null){
+        stat[it.k] = stat[it.k] || { n: 0, hit: 0 };
+        stat[it.k].n++; if (ok) stat[it.k].hit++;
+        changed++;
+      }
+    }
+    b.settled = true;
+    b.settle_asof = nx.d;
+  }
+  if (changed){ rvFcSave(led); rvFcStatSave(stat); }
+  return { changed: changed, stat: stat };
+}
+
+function rvFcStatLine(){
+  var st = rvFcStatLoad(), ks = ["E1", "E2", "E3", "E4"], nm = { E1: "量能", E2: "方向", E3: "低点", E4: "均线" };
+  var parts = [], tot = 0, hit = 0, i;
+  for (i = 0; i < ks.length; i++){
+    var s = st[ks[i]];
+    if (s && s.n > 0){
+      parts.push(nm[ks[i]] + " " + s.hit + "/" + s.n + "（" + Math.round(s.hit / s.n * 100) + "%）");
+      tot += s.n; hit += s.hit;
+    }
+  }
+  if (!parts.length) return "本机还没有已结算的清单——下一个交易日收盘后再打开这一页，这四条会被自动判掉并计进这里。";
+  return "本机累计：" + parts.join(" · ") + "；合计 " + hit + "/" + tot + "（" + Math.round(hit / tot * 100) + "%）";
+}
+
+function rvFcPct(v){ return (v === null || v === undefined) ? "样本不足" : (v.toFixed(1) + "%"); }
+
+function rvFcHtml(st, items){
+  var tone = rvFcTone(st);
+  var h = '<div class="card" style="margin:0 0 10px">';
+  h += '<div style="font-size:13px;font-weight:600;color:#22303c;line-height:1.6">定调：' + esc(tone.head) + '</div>';
+  h += '<div style="font-size:11.5px;color:#b3261e;line-height:1.75;margin-top:3px">' + esc(tone.not) + '</div>';
+  tone.ev.forEach(function(x){
+    h += '<div style="font-size:11px;color:#6b7078;line-height:1.75">· ' + esc(x) + '</div>';
+  });
+  h += '<div style="font-size:10px;color:#8a8a8a;line-height:1.7;margin-top:4px">口径：' + esc(st.src) +
+       ' · 今日 ' + esc(st.asof) + ' · 收盘 ' + (isFinite(st.close) ? st.close.toFixed(2) : "—") +
+       ' · 最低 ' + (isFinite(st.low) ? st.low.toFixed(2) : "—") +
+       (st.ma5 ? ' · 5 日线 ' + st.ma5.toFixed(2) : '') +
+       (st.vr !== null && st.vr !== undefined ? ' · 量能分位 ' + (st.vr * 100).toFixed(1) + '%' : ' · 量能分位未取到成交额') +
+       ' · 量能口径 ' + esc(rvFcAmtModeName(st.amtMode)) + '</div>';
+  h += '</div>';
+
+  h += '<div style="font-size:11px;color:#4a5560;line-height:1.75;margin:6px 0 4px">下面四条是<b>可判定</b>的：下一个交易日收盘后打开这一页，会自动判命中/未中，累计写进本机台账（不上传）。</div>';
+  items.forEach(function(it, i){
+    var tag = (it.hit === true) ? "命中" : (it.hit === false ? "未中" : (it.skip ? "未判" : "待明日判定"));
+    var col = (it.hit === true) ? "#137333" : (it.hit === false ? "#b3261e" : "#6b7078");
+    h += '<div class="cand ' + (i < 2 ? "buy" : "watch") + '">';
+    h += '<span class="tag">' + esc(it.name) + ' · ' + esc(tag) + '</span>';
+    h += '<div style="margin-top:2px">' + esc(it.claim) + '</div>';
+    h += '<div style="font-size:10.5px;color:#6b7078;line-height:1.65;margin-top:2px">同类历史命中率 <b style="color:' + col + '">' +
+         rvFcPct(it.p) + '</b>（' + esc(it.basis || "") + '，n=' + it.n + '）' +
+         (it.actual !== null && it.actual !== undefined ? ' · 实际 ' + esc(String(it.actual)) : '') +
+         (it.skip ? ' · ' + esc(it.skip) : '') + '</div>';
+    h += '</div>';
+  });
+  h += '<div style="font-size:10.5px;color:#6b7078;line-height:1.75;margin-top:6px">' + esc(rvFcStatLine()) + '</div>';
+  h += '<div style="font-size:10px;color:#8a8a8a;line-height:1.65;margin-top:4px">历史概率样本：' + esc(RV_FC_TABLE.src) +
+       '。命中率只说明「同类状态下这件事过去发生的频率」，不是对明天的预测；n&lt;30 的档不给概率。</div>';
+  return h;
+}
+
+/* 复盘页渲染后异步填充；同一交易日只保留一条清单 */
+function rvFcPaint(){
+  var box = $("rvFcBox");
+  if (!box) return;
+  rvFcIdxDaily().then(function(pack){
+    var st = rvFcState(pack);
+    if (!st.ok){
+      box.innerHTML = '<div style="font-size:11px;color:#8a5200;line-height:1.7">指数日线不足（拿到 ' + st.samples +
+        ' 根，需要至少 6 根算 5 日线）或接口没返回，这次清单生成不了。点「联网刷新盘面数据」后再点一次「生成复盘」。</div>';
+      return;
+    }
+    rvFcSettle(pack.rows, pack.sz, pack.amtMode);
+    var led = rvFcLoad(), cur = null, i;
+    for (i = 0; i < led.length; i++) if (led[i] && led[i].asof === st.asof) cur = led[i];
+    if (!cur){
+      cur = { asof: st.asof, created: agLocalStamp(), settled: false, items: rvFcItems(st),
+              src: st.src, amtMode: st.amtMode, close: st.close, low: st.low, ma5: st.ma5 };
+      led.push(cur); rvFcSave(led);
+    }
+    box.innerHTML = rvFcHtml(st, cur.items);
+  }).catch(function(e){
+    box.innerHTML = '<div style="font-size:11px;color:#8a5200;line-height:1.7">指数日线没取到（' + esc(String((e && e.message) || e)) +
+      '）。清单要真实的指数日线才能算状态、才能结算，不拿假数据凑。</div>';
+  });
+}
+window.rvFcPaint = rvFcPaint;
+window.rvFcSettle = rvFcSettle;
+window.rvFcItems = rvFcItems;
+window.rvFcState = rvFcState;
+window.rvFcTone = rvFcTone;
+window.rvFcKeys = rvFcKeys;
+window._RV_FC_TABLE = RV_FC_TABLE;

@@ -12,7 +12,7 @@
 (function (root) {
   "use strict";
 
-  var VER = "1.60.677";
+  var VER = "1.60.678";
   var KEY = "chan_core621";
   var MODES = ["brief", "full"];
 
