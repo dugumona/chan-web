@@ -6083,19 +6083,19 @@ function rvFcIdxDaily(){
       if (r && r.length >= 60) return { rows: r, src: "腾讯上证日线", hasAmt: !!r[r.length - 1].a };
       throw new Error("腾讯上证日线解析为空");
     }).catch(function(){
-      var SN = "https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20_=/CN_MarketDataService.getKLineData?symbol=sh000001&scale=240&ma=no&datalen=330";
-      return rvGet(SN, "新浪上证日线").then(function(t){
-        var r = rvFcParseSina(t);
-        if (r && r.length >= 60) return { rows: r, src: "新浪上证日线（无成交额）", hasAmt: false };
-        throw new Error("新浪上证日线解析为空");
-      });
-    }).catch(function(){
       var EM = "https://push2his.eastmoney.com/api/qt/stock/kline/get?fields1=f1,f2"
         + "&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1&end=20500101&lmt=330&secid=1.000001";
       return rvGet(EM, "东财上证日线").then(function(t){
         var r = rvFcParseEast(t);
         if (r && r.length >= 60) return { rows: r, src: "东财上证日线", hasAmt: !!r[r.length - 1].a };
         throw new Error("东财上证日线解析为空");
+      });
+    }).catch(function(){
+      var SN = "https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20_=/CN_MarketDataService.getKLineData?symbol=sh000001&scale=240&ma=no&datalen=330";
+      return rvGet(SN, "新浪上证日线").then(function(t){
+        var r = rvFcParseSina(t);
+        if (r && r.length >= 60) return { rows: r, src: "新浪上证日线（成交量）", hasAmt: false, hasVol: !!r[r.length - 1].v };
+        throw new Error("新浪上证日线解析为空");
       });
     });
   }
@@ -6110,8 +6110,9 @@ function rvFcIdxDaily(){
   return fetchSh().then(function(sh){
     return fetchSz().then(function(szRows){
       var hasSz = !!(szRows && szRows.length && sh.hasAmt && szRows[szRows.length - 1].a);
+      var md = hasSz ? "both" : (sh.hasAmt ? "sh" : (sh.hasVol ? "vol" : "none"));
       return { rows: sh.rows, sz: hasSz ? szRows : null, src: sh.src,
-               hasAmt: sh.hasAmt, amtMode: hasSz ? "both" : (sh.hasAmt ? "sh" : "none") };
+               hasAmt: sh.hasAmt, amtMode: md };
     });
   });
 }
@@ -6128,16 +6129,17 @@ function rvFcAvg(rows, idx, key, n){
   return c ? s / c : null;
 }
 
-/* 同一日期的两市成交额（万元）；深市缺当日值就返回 null，不拿半截数凑 */
-function rvFcAmtAt(shRows, szRows, date){
+/* 同一日期的量能：成交额（万元）/成交量（股，新浪兜底）；深市缺当日值就返回 null，不拿半截数凑 */
+function rvFcAmtAt(shRows, szRows, date, mode){
   if (!shRows || !shRows.length) return null;
   var i;
   if (date){
     for (i = 0; i < shRows.length; i++) if (shRows[i].d === date) break;
     if (i >= shRows.length) return null;
   } else i = shRows.length - 1;
-  var a = shRows[i].a;
+  var a = (mode === "vol") ? shRows[i].v : shRows[i].a;
   if (a === null || a === undefined || !(a > 0)) return null;
+  if (mode === "vol") return a;      /* 成交量只取上证单市，不跨市场相加 */
   if (szRows && szRows.length){
     for (var j = 0; j < szRows.length; j++) if (szRows[j].d === shRows[i].d) break;
     if (j >= szRows.length) return null;
@@ -6152,7 +6154,7 @@ function rvFcAmtAt(shRows, szRows, date){
 function rvFcState(pack){
   var rows = pack.rows, n = rows.length, last = rows[n - 1];
   var st = { asof: last.d, close: last.c, low: last.l, high: last.h,
-             amt: rvFcAmtAt(rows, pack.sz, null), amtMode: pack.amtMode || "none",
+             amt: rvFcAmtAt(rows, pack.sz, null, pack.amtMode || "none"), amtMode: pack.amtMode || "none",
              src: pack.src, samples: n,
              ma5: null, below: null, below2: null, broke: null, vr: null, ok: false };
   if (n < 6) return st;
@@ -6164,7 +6166,7 @@ function rvFcState(pack){
   if (st.amt && n >= 250){
     var win = [], bad = false;
     for (var k = 0; k < 250; k++){
-      var a = rvFcAmtAt(rows, pack.sz, rows[n - 1 - k].d);
+      var a = rvFcAmtAt(rows, pack.sz, rows[n - 1 - k].d, st.amtMode);
       if (a === null) { bad = true; break; }
       win.push(a);
     }
@@ -6204,7 +6206,10 @@ function rvFcName(k){
 }
 
 function rvFcAmtModeName(m){
-  return m === "both" ? "两市合计" : (m === "sh" ? "上证单市（深市未取到）" : "成交额未取到");
+  return m === "both" ? "两市合计"
+       : m === "sh" ? "上证单市（深市未取到）"
+       : m === "vol" ? "上证成交量（新浪无成交额）"
+       : "量能未取到";
 }
 
 /* 定调：一句话是什么 + 若干句「不是什么」，每一句都必须挂真实概率与样本量 */
@@ -6264,13 +6269,16 @@ function rvFcItems(st){
   var volRow = K.vol ? T.vol[K.vol] : T.all;
   var c = st.close, lo = st.low, ma = st.ma5;
   var f2 = function(x){ return isFinite(x) ? x.toFixed(2) : "—"; };
-  var amtTxt = st.amt ? (st.amt / 1e4).toFixed(0) + " 亿" : "—";
+  var amtTxt = st.amt ? (st.amtMode === "vol" ? (st.amt / 1e8).toFixed(2) + " 亿股" : (st.amt / 1e4).toFixed(0) + " 亿") : "—";
   var modeName = rvFcAmtModeName(st.amtMode);
+  var amtWord = (st.amtMode === "vol") ? "成交量" : "成交额";
+  var amtScope = (st.amtMode === "both") ? "两市" : "上证";
   var items = [];
   items.push({ k: "E1", name: "量能",
-    claim: "明日" + (st.amtMode === "both" ? "两市" : "上证") + "成交额会不会比今日更小（今日 " + amtTxt + "·" + modeName + "）",
+    claim: "明日" + amtScope + amtWord + "会不会比今日更小（今日 " + amtTxt + "·" + modeName + "）",
     op: "amt_lt", ref: st.amt, hit: null, actual: null,
-    p: volRow.E1, n: volRow.n, basis: rvFcVolName(K.vol) });
+    p: volRow.E1, n: volRow.n,
+    basis: rvFcVolName(K.vol) + (st.amtMode === "vol" ? "（量能档按成交量近似，概率表样本为成交额分位）" : "") });
   items.push({ k: "E2", name: "方向",
     claim: "明日收盘能不能站上今日收盘 " + f2(c),
     op: "close_gt", ref: c, hit: null, actual: null,
@@ -6312,9 +6320,10 @@ function rvFcSettle(rows, szRows, amtMode){
       if (it.op === "amt_lt"){
         if (b.amtMode && amtMode && b.amtMode !== amtMode){ it.hit = null; it.skip = "口径变化（" +
           rvFcAmtModeName(b.amtMode) + " → " + rvFcAmtModeName(amtMode) + "），不判"; continue; }
-        var aNx = rvFcAmtAt(rows, szRows, nx.d);
+        var aNx = rvFcAmtAt(rows, szRows, nx.d, amtMode);
         ok = (aNx !== null && it.ref) ? (aNx < it.ref) : null;
-        act = (aNx !== null) ? +(aNx / 1e4).toFixed(0) + " 亿" : null;
+        act = (aNx === null) ? null
+            : (amtMode === "vol" ? +(aNx / 1e8).toFixed(2) + " 亿股" : +(aNx / 1e4).toFixed(0) + " 亿");
       } else if (it.op === "close_gt"){
         ok = (it.ref !== null && it.ref !== undefined) ? (nx.c > it.ref) : null;
         act = +nx.c.toFixed(2);
@@ -6367,7 +6376,7 @@ function rvFcHtml(st, items){
        ' · 今日 ' + esc(st.asof) + ' · 收盘 ' + (isFinite(st.close) ? st.close.toFixed(2) : "—") +
        ' · 最低 ' + (isFinite(st.low) ? st.low.toFixed(2) : "—") +
        (st.ma5 ? ' · 5 日线 ' + st.ma5.toFixed(2) : '') +
-       (st.vr !== null && st.vr !== undefined ? ' · 量能分位 ' + (st.vr * 100).toFixed(1) + '%' : ' · 量能分位未取到成交额') +
+       (st.vr !== null && st.vr !== undefined ? ' · 量能分位 ' + (st.vr * 100).toFixed(1) + '%（' + (st.amtMode === 'vol' ? '成交量' : '成交额') + '口径）' : ' · 量能分位未取到') +
        ' · 量能口径 ' + esc(rvFcAmtModeName(st.amtMode)) + '</div>';
   h += '</div>';
 
