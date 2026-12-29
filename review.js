@@ -6761,13 +6761,20 @@ function rvMkState(pack){
   var brows = rvMkBasisRows(futs, idx4);
   if (brows.length){
     var qs = rvMkQAvg(futs, idx4);
-    var qd = qs.length ? qs[qs.length - 1] : null;
     st.bas = brows;
     st.qseq = qs;
-    st.qavg = qd ? qd.r : null;
-    st.qavgD = qd ? qd.d : null;
-    st.qdepth = qd ? rvMkDepthPct(qs, qd.r) : null;
-    st.srcs.push("新浪期指日线 + 指数日线");
+    if (qs.length >= 30){
+      var qd = qs[qs.length - 1];
+      st.qavg = qd.r;
+      st.qavgD = qd.d;
+      st.qdepth = rvMkDepthPct(qs, qd.r);
+      st.srcs.push("新浪期指日线 + 指数日线");
+    } else if (qs.length){
+      /* 现货历史只有快照那一根：今日基差照出、F7 照判，但分位不出（1 根不硬算） */
+      var q1 = qs[qs.length - 1];
+      st.qavg = q1.r; st.qavgD = q1.d; st.qseqShort = qs.length;
+      st.srcs.push("新浪期指日线 + 指数快照（历史被限流）");
+    }
   }
   st.ok = !!(st.zt || st.vol || st.bas || st.flow);
   return st;
@@ -7001,8 +7008,10 @@ function rvMkHtml(st, items){
     }
     h += '<div>基差：' + bl.join(' · ') + '</div>';
     if (rvMkHas(st.qavg))
-      h += '<div>季月等权 <b>' + rvMkPct(st.qavg) + '%</b> · 近 ' + (st.qseq ? st.qseq.length : 0) + ' 日里有 <b>' +
-           (rvMkHas(st.qdepth) ? st.qdepth + '%' : '—') + '</b> 的交易日比今天更深（越接近 100% = 今天越浅）</div>';
+      h += '<div>季月等权 <b>' + rvMkPct(st.qavg) + '%</b>' + (st.qseqShort
+             ? ' · 现货历史这次被新浪限流，只有今天这一根快照点：分位与「比今天更深的比例」不出（1 根不硬算），基差表照出'
+             : ' · 近 ' + (st.qseq ? st.qseq.length : 0) + ' 日里有 <b>' +
+               (rvMkHas(st.qdepth) ? st.qdepth + '%' : '—') + '</b> 的交易日比今天更深（越接近 100% = 今天越浅）') + '</div>';
   }
   h += '</div>';
   h += '<div style="font-size:10px;color:#8a8a8a;line-height:1.7;margin-top:4px">口径：' + esc(st.srcs.join(" · ")) +
@@ -7043,6 +7052,24 @@ function rvMkZtUrl(ymd){
   return "https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt"
        + "&Pageindex=0&pagesize=200&sort=fbt%3Aasc&date=" + ymd;
 }
+/* 现货指数快照（腾讯，ACAO=*，一条请求拿四个指数）：新浪历史被限流时用它兜住「今日基差」 */
+function rvMkSpotUrl(){
+  return "https://qt.gtimg.cn/q=sh000300,sh000905,sh000852,sh000016";
+}
+function rvMkParseSpot(t){
+  var s = String(t || ""), out = { d: null, m: {} };
+  var re = /v_(sh\d{6})="([^"]*)"/g, m;
+  while ((m = re.exec(s))){
+    var f = m[2].split("~");
+    if (f.length < 31) continue;
+    var px = +f[3], ts = String(f[30] || "");
+    if (!isFinite(px) || px <= 0) continue;
+    out.m[m[1]] = px;
+    if (ts.length >= 8 && (!out.d || ts.slice(0, 8) > out.d.replace(/-/g, "")))
+      out.d = ts.slice(0, 4) + "-" + ts.slice(4, 6) + "-" + ts.slice(6, 8);
+  }
+  return (out.d && Object.keys(out.m).length) ? out : null;
+}
 var RV_MK_FLOW_URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/kline/get?lmt=0&klt=101&secid=1.000001"
   + "&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65";
 
@@ -7053,34 +7080,38 @@ function rvMkIdxMap(rows){
   return m;
 }
 
-/* 串行池：一条一条发（limit=1）。这 9 条在新浪每个只要 60ms，串起来 1 秒内就全回来；
-   并发 3 条时实测会丢链（holes 和「情绪有、基差没有」都是这么来的），所以宁慢不乱。
-   收尾兜底：任何一条到最后还是空洞，一律记 ok:false，绝不让 undefined 悄悄变成「数据齐了」。 */
-function rvMkPool(items, limit, done){
-  var out = new Array(items.length), i = 0, running = 0, lim = limit || 1;
-  function next(){
+/* 串行池：一条一条发。9 条在新浪每个只要 60ms，但页面自己同时在 quotes.sina.cn 上拉几十根个股日线，
+   连着发会被限流（表现：脚本标签 200 但变元没赋值 → 「JSONP 无数据」），所以给一个 gap 让每条之间喘口气，
+   失败再等 1.4 秒重试一次。收尾兜底：到最后还是空洞一律记 ok:false，绝不让 undefined 悄悄变成「数据齐了」。 */
+function rvMkPool(items, limit, done, gap){
+  var out = new Array(items.length), i = 0, running = 0, lim = gap ? 1 : (limit || 1);
+  function pump(){
     if (i >= items.length && running === 0) { done(out); return; }
     while (running < lim && i < items.length){
       var idx = i++;
-      var it = items[idx];
       running++;
-      (function(n){
-        function go(){
-          n++;
-          rvMkFetch(it.url, it.tag, function(t, used){
-            var v = null;
-            try { v = t ? it.parser(t) : null; } catch (e) { v = null; }
-            if ((v === null || v === undefined) && n < 2) { setTimeout(go, 1000); return; }
-            out[idx] = { ok: v !== null && v !== undefined, val: v, tag: used };
-            running--;
-            next();
-          });
-        }
-        go();
-      })(0);
+      start(it(idx));
     }
   }
-  next();
+  function it(k){ return items[k]; }
+  function start(item){
+    (function(n){
+      function go(){
+        n++;
+        rvMkFetch(item.url, item.tag, function(t, used){
+          var v = null;
+          try { v = t ? item.parser(t) : null; } catch (e) { v = null; }
+          if ((v === null || v === undefined) && n < 2) { setTimeout(go, 1400); return; }
+          out[item.ix] = { ok: v !== null && v !== undefined, val: v, tag: used };
+          running--;
+          if (gap) setTimeout(pump, gap); else pump();
+        });
+      }
+      go();
+    })(0);
+  }
+  for (var q = 0; q < items.length; q++) items[q].ix = q;
+  pump();
 }
 
 function rvMkFetchAll(){
@@ -7111,23 +7142,47 @@ function rvMkFetchAll(){
     }
     return out;
   }
+  function has4(o){
+    var ks = ["IF", "IC", "IM", "IH"], i;
+    for (i = 0; i < ks.length; i++) if (!o.idx4[ks[i]] || !Object.keys(o.idx4[ks[i]]).length) return false;
+    return true;
+  }
   return new Promise(function(res){
     rvMkPool(items, 1, function(arr){
-      var bad = [], i;
+      var i, o = pack(arr), bad = [];
       for (i = 0; i < items.length; i++) if (!arr[i]) bad.push(i);
-      if (!bad.length) { res(pack(arr)); return; }
-      /* 空洞：整条从头到尾没回话，串行再补一次，补不到就写 ok:false（不许留 undefined） */
+      function tail(){
+        if (has4(o)) { res(o); return; }
+        /* 现货历史被限流：用腾讯快照兜住「今日基差」，只缺分位，绝不缺今日数字 */
+        rvMkFetch(rvMkSpotUrl(), "指数快照", function(t){
+          var sp = null;
+          try { sp = t ? rvMkParseSpot(t) : null; } catch (e) { sp = null; }
+          if (sp){
+            var map = { IF: "sh000300", IC: "sh000905", IM: "sh000852", IH: "sh000016" }, f = 0;
+            for (var k2 in map){
+              if (o.idx4[k2] && Object.keys(o.idx4[k2]).length) continue;
+              var px = sp.m[map[k2]];
+              if (!isFinite(px)) continue;
+              var one = {}; one[sp.d] = px; o.idx4[k2] = one; f++;
+            }
+            if (f) { o.tags.push("指数快照 腾讯"); o.spotOnly = sp.d; }
+          }
+          res(o);
+        });
+      }
+      if (!bad.length) { tail(); return; }
       var retry = bad.map(function(ix){ return items[ix]; });
       rvMkPool(retry, 1, function(arr2){
         for (i = 0; i < bad.length; i++){
-          var x = arr2[i] || { ok: false, val: null, tag: items[bad[i]].tag };
-          if (!x) x = { ok: false, val: null, tag: items[bad[i]].tag };
+          var x = arr2[i];
+          if (!x || !x.ok) x = { ok: false, val: null, tag: items[bad[i]].tag };
           arr[bad[i]] = x;
         }
         for (i = 0; i < arr.length; i++) if (!arr[i]) arr[i] = { ok: false, val: null, tag: items[i].tag };
-        res(pack(arr));
-      });
-    });
+        o = pack(arr);
+        tail();
+      }, 300);
+    }, 320);
   });
 }
 
@@ -7214,6 +7269,8 @@ window.rvMkVolY = rvMkVolY;
 window.rvMkSinaIdxUrl = rvMkSinaIdxUrl;
 window.rvMkFutUrl = rvMkFutUrl;
 window.rvMkZtUrl = rvMkZtUrl;
+window.rvMkSpotUrl = rvMkSpotUrl;
+window.rvMkParseSpot = rvMkParseSpot;
 window.rvMkJsonp = rvMkJsonp;
 window.rvMkFetch = rvMkFetch;
 window.rvMkFetchAll = rvMkFetchAll;
