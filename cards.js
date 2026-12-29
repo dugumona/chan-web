@@ -1595,6 +1595,27 @@ function candsBlock(d, lvName){
           + '；两池票不重叠、方向一致，不是单池噪声</div>';
       })();
   })();
+      /* v1.60.681b 可见性补救：深跌层只挂在「当前最新一笔」上，而最新一笔大多数不是一买（实测 20 只票里
+         最新点是一买确认的只有 0 只），于是这条卡面几乎看不见。这里补「历史最近一次一买深跌层」一行，
+         明确标注不是当前点、而是上一次一买，避免把历史加分误读成当下的入场信号。 */
+      + (function () {
+        if (_p.buy_deep) return '';
+        var _list = _raw || [];
+        var _last = null;
+        for (var _i = 0; _i < _list.length; _i++) {
+          var _x = _list[_i];
+          if (_x && _x.buy_deep && String(_x.type || '').indexOf('一买') >= 0) { _last = _x; break; }
+        }
+        if (!_last) return '';
+        var _d2 = _last.buy_deep, _hit2 = _d2.level === '深跌';
+        return '<div style="font-size:10px;margin:1px 0 4px;border-left:3px dashed '
+          + (_hit2 ? '#0b6b38' : '#9aa0a6') + ';padding-left:6px;color:#5b6169">'
+          + '历史最近一次一买深跌层 <b>' + esc(String(_last.date || '').slice(0, 10)) + '</b> '
+          + '<b>' + esc(_d2.level) + '</b>：点前 20 根 '
+          + (_d2.drop < 0 ? '跌 ' : '涨 ') + esc(Math.abs(_d2.drop).toFixed(1)) + '%（阈值 −20%）'
+          + ' → 本档 20 根 <b>' + esc(String(_d2.p)) + '%</b>（n=' + esc(String(_d2.n)) + '）'
+          + '；<b>不是当前点</b>，只说明「上一次一买处在哪一档」，别当今天的入场依据</div>';
+      })()
   /* v1.60.668 一卖侧对称披露（诊断发现卖侧确认档此前完全看不见）：
      工程门槛集 buy_sell_candidates 在真实看盘日几乎不产出一卖候选 —— sh600588 近期窗口
      3 个抽样日里 0 个一卖候选，而同批 raw 有一卖 6 个（全部带确认档）。661 建的卖侧
