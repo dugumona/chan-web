@@ -213,7 +213,7 @@
   function replayBlock() {
     return ''
       + '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;margin-top:8px;background:#fbfcfe">'
-      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">③ 用真实 K 线复算（算真实胜率与平均 R）</div>'
+      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">④ 用真实 K 线复算（算真实胜率与平均 R）</div>'
       + '<div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:6px">'
       + '对台账里最近 <b>40 条</b>记录（最多 <b>12 只</b>票），拉真实日线，按 sync.js 的 replay 口径逐条判'
       + '入场 / 止损 / 止盈 / 到期，再给战法建议。拉的是真行情，慢一点是正常的。</div>'
@@ -224,12 +224,13 @@
   }
 
 
-  /* v1.60.677：②b 外部战法体检。收到的东西先过闸，判「不可用」的只在笔记里留着。 */
+  /* v1.60.677：③ 外部战法体检。收到的东西先过闸，判「不可用」的只在笔记里留着。
+     编号接在 ② 命中分布之后、④ 复算之前，保证 ①②③④ 连续（_v640_ui 按序号校验）。 */
   function auditBlock() {
     var S = root.SYNC;
     var a = (S && typeof S.customList === "function") ? (S.customList() || []) : [];
     var h = '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;margin-top:8px;background:#fbfcfe">'
-      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">②b 外部战法体检（收到的先过闸）</div>'
+      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">③ 外部战法体检（收到的先过闸）</div>'
       + '<div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:5px">'
       + '只查三件事：<b>有没有未来函数</b>（ZIG / PEAK / BACKSET / REFX 这类，新 K 线一到历史信号就重绘）、'
       + '<b>买卖点是不是数拐点</b>、<b>有没有中枢与背驰判据</b>。'
