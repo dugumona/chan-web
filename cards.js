@@ -1576,6 +1576,23 @@ function candsBlock(d, lvName){
           + ' → ' + _row
           + '；四档 20 根 68.5 / 85.1 / 90.5 / 95.4、60 根 58.1 / 65.2 / 77.9 / 88.0 —— 单调三档，'
           + '不是「换个阈值」，是把反攻力度当信息用</div>';
+      })()
+      /* v1.60.681：一买深跌层（点前 20 根跌幅 ≤ −20%）。双样本：在样本 93.9%（n=231） / 样本外 96.4%（n=111）→ 合并 94.7%。 */
+      + (function () {
+        var _d = _p.buy_deep || null;
+        if (!_d) return '';
+        var _hit = _d.level === '深跌';
+        var _col = _hit ? '#0b6b38' : '#7a8088';
+        var _more = (_hit && _d.pCombo)
+          ? ('；再叠成本区深套 ' + esc(String(_d.pCombo)) + '%（n=' + esc(String(_d.nCombo)) + '）')
+          : '';
+        return '<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid ' + _col
+          + ';padding-left:6px;color:' + _col + '">'
+          + '一买深跌层 <b>' + esc(_d.level) + '</b>（点前 20 根 '
+          + (_d.drop < 0 ? '跌 ' : '涨 ') + esc(Math.abs(_d.drop).toFixed(1)) + '%，阈值 −20%）'
+          + ' → 本档 20 根 <b>' + esc(String(_d.p)) + '%</b>（n=' + esc(String(_d.n)) + '）'
+          + '；深跌 94.7%（n=342 / 219 票）对非深跌 88.6%（n=1303），差 6.1pp' + _more
+          + '；两池票不重叠、方向一致，不是单池噪声</div>';
       })();
   })();
   /* v1.60.668 一卖侧对称披露（诊断发现卖侧确认档此前完全看不见）：
@@ -2041,6 +2058,16 @@ function candsBlock(d, lvName){
                 : '；未深套档整体 74.9%（n=1542/316 票）对深套 84.3%（差 9.4pp），但只留深套要丢 76.9% 的点，深套只作加强、不作否决')
               + '</span>') : '')
           + '<br><span style="color:#8c8c8c">' + esc(c.energy_note || '') + '</span></div>';
+        + (function () {
+          var _d = c.buy_deep || null;
+          if (!_d) return '';
+          var _hit = _d.level === '深跌';
+          return '<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid '
+            + (_hit ? '#0b6b38' : '#7a8088') + ';padding-left:6px;color:' + (_hit ? '#0b6b38' : '#5b6169') + '">'
+            + '一买深跌层（候选）<b>' + esc(_d.level) + '</b>：点前 20 根 '
+            + (_d.drop < 0 ? '跌 ' : '涨 ') + esc(Math.abs(_d.drop).toFixed(1)) + '%（阈值 −20%）'
+            + ' → 本档 20 根 <b>' + esc(String(_d.p)) + '%</b>（n=' + esc(String(_d.n)) + '）</div>';
+        })()
       }
       if (String(c.type).indexOf('观察') >= 0 && (c.pen_idx !== undefined || c.from_pen !== undefined)) {
         var _wp = (d.pens || [])[(c.pen_idx !== undefined ? c.pen_idx : c.from_pen)];

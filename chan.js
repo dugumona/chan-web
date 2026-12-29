@@ -10066,6 +10066,8 @@ function pointStandardView(rawPts, cands, chosen) {
       buy_quality: x.buy_quality || null,
     buy_grade: x.buy_grade || null,
     buy_cost: x.buy_cost || null,
+    /* v1.60.681：一买深跌层（点前 20 日跌幅） */
+    buy_deep: x.buy_deep || null,
     /* v1.60.668：一卖成色的原始数值（先只采集验证，卡面在数据成立后才渲染） */
     sell_quality: x.sell_quality || null,
     /* v1.60.669：一卖量能档（放量/缩量），卖侧第三个独立判据 */
@@ -11487,6 +11489,23 @@ const _EN_COST = {
   pDeepN: 68.0, nDeepN: 153, pShallowN: 68.5, nShallowN: 985,
   wins: [[5, 96.6, 92.7], [10, 86.7, 83.0], [20, 84.3, 74.9], [40, 74.8, 66.5], [60, 75.1, 61.5]]
 };
+
+/* v1.60.681 买侧第三层：一买「深跌层」——点前 20 根收盘跌幅 ≤ −20%。
+   双样本复核（在样本 851 票 2018-05~2026-12 / 样本外 387 票，两池票不重叠）：
+     深跌（确认档内）在样本 93.9%（n=231 / 150 票）、样本外 96.4%（n=111 / 69 票）→ 合并 94.7%（n=342 / 219 票）；
+     非深跌 88.6%（n=1303 / 402 票）；确认档基线 89.9%。差值 +6.1pp，两个池方向一致，不是单池噪声。
+     与成本区深套叠加（样本外）97.1%（n=103 / 67 票）。
+   为什么单开一层而不并进成本区：成本区要前 60 根 VWAP（_pIdx>=61），深跌层只要 20 根，
+   近 20 根内新上市的票、以及平时只拉 120 根的短历史，成本区整块不出，深跌层仍可用。 */
+var _EN_DEEP = {
+  cut: -20,
+  pDeep: 94.7, nDeep: 342, sDeep: 219,
+  pIn: 93.9, nIn: 231, sIn: 150,
+  pOos: 96.4, nOos: 111, sOos: 69,
+  pShal: 88.6, nShal: 1303, sShal: 402,
+  pBase: 89.9, nBase: 1645, sBase: 438,
+  pDC: 97.1, nDC: 103, sDC: 67
+};
 /* v1.60.671 买侧「反攻强度」三档 —— 买侧目前最强的一条新结论（把二值确认变成连续强度）。
    670 证明了成本区只在「两根确认」内加分，于是 671 换个方向：不问「又有什么新因子」，
    而是问「已经确认了之后，这次反攻有多猛」——用的仍然是同一条 r2，只是不再一刀切 3%。
@@ -11925,6 +11944,33 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
               : ("点价比前 60 日成交均价高 " + Math.abs(round4(_gap)).toFixed(2) + "%（未深套）→ 20 根 74.9%（n=1542 / 316 票），"
                 + "低于深套区的 84.3%；不过深套要丢 76.9% 的点，深套只作加强、不作否决")
           };
+        }
+      }
+    }
+    /* v1.60.681：一买「深跌层」——只挂在「两根确认」之后（未确认的点结论本来就是「别急着加仓」，
+       再多给一层会把 73% 的东西说得像 95%）。门槛 20 根，比成本区（61 根）更早可用。 */
+    if (!_isMin && isBuy1 && pt.buy_confirm && pt.buy_confirm.ok === true && _pIdx >= 20) {
+      const _dp = ((+klines[_pIdx].close / +klines[_pIdx - 20].close) - 1) * 100;
+      if (isFinite(_dp)) {
+        const _dHit = _dp <= _EN_DEEP.cut;
+        const _dP = _dHit ? _EN_DEEP.pDeep : _EN_DEEP.pShal;
+        const _dN = _dHit ? _EN_DEEP.nDeep : _EN_DEEP.nShal;
+        pt.buy_deep = {
+          drop: round4(_dp), cut: _EN_DEEP.cut,
+          level: _dHit ? "深跌" : "非深跌",
+          p: _dP, n: _dN,
+          pAll: _EN_DEEP.pDeep, nAll: _EN_DEEP.nDeep,
+          txt: _dHit
+            ? ("点前 20 根已经跌了 " + Math.abs(round4(_dp)).toFixed(1) + "%（≤ −20% 深跌）→ 20 根兑现 94.7%（n=342 / 219 票；"
+              + "在样本 93.9%、样本外 96.4%，两个池票不重叠、方向一致）；再叠成本区深套是 97.1%（n=103）。"
+              + "意思不是「跌多了必反弹」，是「跌透 + 两根确认」两件事同时成立才值 94.7%")
+            : ("点前 20 根只跌/涨了 " + round4(_dp).toFixed(1) + "%（不够 −20%）→ 20 根兑现 88.6%（n=1303 / 402 票），"
+              + "比深跌的 94.7% 低 6.1pp；这一档靠确认档本身（89.9%），别指望深跌那 6pp 的加分")
+        };
+        /* 与成本区叠加时把已算好的深套数并进来（只在两者都成立时改写） */
+        if (_dHit && pt.buy_cost && pt.buy_cost.level === "深套区") {
+          pt.buy_deep.pCombo = _EN_DEEP.pDC;
+          pt.buy_deep.nCombo = _EN_DEEP.nDC;
         }
       }
     }
@@ -14914,7 +14960,7 @@ try {
     for (const _q of _src) {
       const _kk = _k(_q);
       if (!_kk) continue;
-      if (_q.sell_confirm || _q.buy_confirm || _q.sell_quality || _q.sell_vol || _q.buy_cost || _q.buy_grade || _q.sell_grade) _m[_kk] = _q;
+      if (_q.sell_confirm || _q.buy_confirm || _q.sell_quality || _q.sell_vol || _q.buy_cost || _q.buy_grade || _q.sell_grade || _q.buy_deep) _m[_kk] = _q;
     }
     let _n = 0;
     for (const _c of (Array.isArray(cands) ? cands : [])) {
@@ -14927,6 +14973,7 @@ try {
       /* v1.60.669：一卖量能档同步到候选卡 */
       if (!_c.sell_vol && _qq.sell_vol) _c.sell_vol = _qq.sell_vol;
       if (!_c.buy_cost && _qq.buy_cost) _c.buy_cost = _qq.buy_cost;
+      if (!_c.buy_deep && _qq.buy_deep) _c.buy_deep = _qq.buy_deep;  /* v1.60.681 深跌层桥接 */
       if (!_c.buy_grade && _qq.buy_grade) _c.buy_grade = _qq.buy_grade;
         if (!_c.sell_grade && _qq.sell_grade) _c.sell_grade = _qq.sell_grade;
     }
