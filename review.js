@@ -6533,12 +6533,21 @@ function rvMkJsonp(url, timeoutMs, cb){
   (document.head || document.documentElement).appendChild(sc);
 }
 
-/* 取数：先走普通 fetch（原生桥 / file:// / node 测试都是这条路），失败再 JSONP（浏览器 CORS 拦死时） */
+/* 取数：URL 本身就是 JSONP 形态（新浪「var 变元名=」、东财 cb=）就直接走脚本标签——
+   浏览器里对这类地址先发一次普通 fetch 只会被 CORS 打死、还要白耗两次重试，
+   9 条请求挤在一起时后面几条会在 15 秒超时前到不了，卡面上就会缺基差。 */
 function rvMkFetch(url, tag, cb){
+  if (typeof document === "undefined") {                 /* node 测试环境没有 DOM，走普通取数 */
+    rvGet(url, tag).then(function(t){ cb(t, tag); }, function(){ cb(null, tag); });
+    return;
+  }
+  if (/jsonp/i.test(url)) {
+    rvMkJsonp(url, 15000, function(t){ cb(t, tag + "（JSONP）"); });
+    return;
+  }
   rvGet(url, tag).then(function(t){
     cb(t, tag);
   }).catch(function(){
-    if (typeof document === "undefined") { cb(null, tag); return; }
     rvMkJsonp(url, 15000, function(t){ cb(t, tag + "（JSONP）"); });
   });
 }
