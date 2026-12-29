@@ -6469,7 +6469,9 @@ window._RV_FC_TABLE = RV_FC_TABLE;
    并把可证伪的部分写成「指标 + 阈值 + 判据」的命题，下一个交易日打开页面自动结算进本机台账。
    数据源（全 https；浏览器走 JSONP，原生桥/file:// 走普通 fetch，两条路解析同一个文本形状）：
      涨停池    push2ex.eastmoney.com/getTopicZTPool?date=YYYYMMDD  → tc 涨停家数 / lbc 连板 / zbc 炸板 / hybk 行业
-     主力资金  push2his.eastmoney.com/api/qt/stock/fflow/kline/get?secid=1.000001 → 121 个交易日 主力/超大/大/中/小
+     量能      新浪上证日线 volume（rvFcIdxDaily 同一份）→ 240 日分位 + 「次日更放量」频率，全部自算
+     主力净额  push2his.eastmoney.com/api/qt/stock/fflow/kline/get —— python 侧可用（离线对账口径），
+               浏览器里被 CORS/连接重置挡住，取不到就让 F5 走量能，绝不拿构造数顶位
      期指日线  stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_=/InnerFuturesNewService.getDailyKLine?symbol=IF2703
      指数日线  复用 rvFcIdxDaily 的新浪→腾讯→东财三路（上证），另取 300/500/1000/50 算基差
    已核口径（2026-12-28 与人工复盘逐项对账）：IF2703 基差 -63.8、IM2703 -127.1、IF2701 -16.6、IH2703 -45.1 全对上；
@@ -6484,7 +6486,7 @@ var _rvMkSeq = 0, _rvMkRun = null, _rvMkCache = null;
 /* 命中率表：由 tools/_v680_stat.py、tools/_v680_flow.py 在真实数据上算出（见同目录 _v680_stat.json）。
    n < 30 的档 Card 面不给概率，只写「样本不足」。 */
 var RV_MK_TABLE = {
-  src: "东财上证资金流 2026-07-06~2026-12-29（121 日）+ 期指季月日线 2026-07-20~2026-12-29（111 日）+ 东财涨停池可回溯 15 个交易日",
+  src: "东财上证资金流 2026-07-06~2026-12-29（121 日，仅作离线口径对账）+ 期指季月日线 2026-07-20~2026-12-29（111 日）+ 东财涨停池可回溯 15 个交易日 + 新浪上证日线 260 根（量能，自算）",
   flow: {
     amt_gt:      { n: 120, p: 45.0, note: "明日主力净额比今日更流入" },
     out_then_up: { n: 85,  p: 52.9, note: "今日主力净流出后次日上证收阳" },
@@ -6534,8 +6536,7 @@ function rvMkJsonp(url, timeoutMs, cb){
 }
 
 /* 取数：URL 本身就是 JSONP 形态（新浪「var 变元名=」、东财 cb=）就直接走脚本标签——
-   浏览器里对这类地址先发一次普通 fetch 只会被 CORS 打死、还要白耗两次重试，
-   9 条请求挤在一起时后面几条会在 15 秒超时前到不了，卡面上就会缺基差。 */
+   浏览器里对这类地址先发一次普通 fetch 只会被 CORS 打死、还要白耗两次重试。 */
 function rvMkFetch(url, tag, cb){
   if (typeof document === "undefined") {                 /* node 测试环境没有 DOM，走普通取数 */
     rvGet(url, tag).then(function(t){ cb(t, tag); }, function(){ cb(null, tag); });
@@ -6573,6 +6574,8 @@ function rvMkParseZt(t){
            top: top.slice(0, 3) };
 }
 
+/* 资金流解析（push2his fflow）保留：浏览器里这条被 CORS/连接重置挡住，取不到就返回 null，
+   卡面自动降级到「量能」，绝不拿旧数字或构造数字顶上空位。 */
 function rvMkParseFlow(t){
   var j = null;
   try { j = JSON.parse(String(t || "")); } catch (e) { return null; }
@@ -6667,6 +6670,30 @@ function rvMkDepthPct(seq, cur){
   return +(n / seq.length * 100).toFixed(0);
 }
 
+/* ---------- 量能：主力净额（push2his）在浏览器里被 CORS/连接重置挡住，
+   所以「资金」这一块改用同源可取的**上证日线成交量**（真值，新浪 volume 字段），
+   分位与「次日量能更高」的频率都在这条序列上自己算，不用任何预置数字。 ---------- */
+function rvMkVolState(rows){
+  if (!rows || rows.length < 30) return null;
+  var vs = [], ds = [], i;
+  var st = Math.max(0, rows.length - 240);
+  for (i = st; i < rows.length; i++){
+    if (rows[i] && isFinite(rows[i].v) && rows[i].v > 0) { vs.push(+rows[i].v); ds.push(rows[i].d); }
+  }
+  var n = vs.length;
+  if (n < 30) return null;
+  var cur = vs[n - 1], le = 0;
+  for (i = 0; i < n; i++) if (vs[i] <= cur) le++;
+  var ma5 = 0, ma20 = 0, c5 = Math.min(5, n), c20 = Math.min(20, n);
+  for (i = n - c5; i < n; i++) ma5 += vs[i]; ma5 /= c5;
+  for (i = n - c20; i < n; i++) ma20 += vs[i]; ma20 /= c20;
+  var hit = 0, cnt = 0;
+  for (i = 0; i < n - 1; i++){ cnt++; if (vs[i + 1] > vs[i]) hit++; }
+  return { d: ds[n - 1], v: cur, rank: Math.round(le / n * 100), ma5: ma5, ma20: ma20,
+           ratio: ma5 ? +(cur / ma5).toFixed(3) : null, n: n,
+           p: cnt ? +(hit / cnt * 100).toFixed(1) : null, pn: cnt };
+}
+
 /* ---------- 涨停池逐日缓存：池只可回溯 15 个交易日，取到就永久存本地，样本随使用变长 ---------- */
 function rvMkZtCache(){ try { return JSON.parse(nvGet(RV_MK_ZTKEY) || "{}") || {}; } catch (e) { return {}; } }
 function rvMkZtSave(o){
@@ -6686,7 +6713,7 @@ function rvMkStatSave(o){ try { nvSet(RV_MK_STAT, JSON.stringify(o || {})); } ca
 
 /* ---------- 状态汇总 ---------- */
 function rvMkState(pack){
-  var st = { ok: false, asof: null, zt: null, flow: null, bas: null, qseq: null, qavg: null, qdepth: null, srcs: [] };
+  var st = { ok: false, asof: null, zt: null, flow: null, vol: null, bas: null, qseq: null, qavg: null, qdepth: null, srcs: [] };
   var rows = (pack && pack.idx && pack.idx.rows) || [];
   if (!rows.length) return st;
   st.asof = rows[rows.length - 1].d;
@@ -6702,10 +6729,14 @@ function rvMkState(pack){
     for (var i = 0; i < tcs.length; i++) if (tcs[i] <= zc.tc) le++;
     st.zt = { tc: zc.tc, maxLb: zc.maxLb, zbRatio: zc.zbRatio, top: zc.top || [], n: tcs.length,
               pctRank: tcs.length >= 5 ? Math.round(le / tcs.length * 100) : null };
-    st.srcs.push("涨停池 " + (pack.ztSrc || "东财"));
+    st.srcs.push("涨停池 东财");
   }
 
-  /* 资金 */
+  /* 量能（F5 的主口径） */
+  var vs = rvMkVolState(rows);
+  if (vs && vs.d === st.asof){ st.vol = vs; st.srcs.push("新浪上证日线（量能）"); }
+
+  /* 主力净额（能给就给，给不到不算缺失：CORS 挡住的不是我们的口径问题） */
   var fl = pack.flow || [];
   if (fl.length){
     var cur = fl[fl.length - 1];
@@ -6720,7 +6751,7 @@ function rvMkState(pack){
       st.flow = { d: cur.d, main: cur.main, sup: cur.sup, big: cur.big, mid: cur.mid, small: cur.small,
                   sum5: s5, rank: Math.round(le2 / mains.length * 100), n: mains.length };
       st.srcs.push("东财上证资金流");
-    } else if (fl.length) {
+    } else if (cur.d) {
       st.flowStale = cur.d;
     }
   }
@@ -6738,7 +6769,7 @@ function rvMkState(pack){
     st.qdepth = qd ? rvMkDepthPct(qs, qd.r) : null;
     st.srcs.push("新浪期指日线 + 指数日线");
   }
-  st.ok = !!(st.zt || st.flow || st.bas);
+  st.ok = !!(st.zt || st.vol || st.bas || st.flow);
   return st;
 }
 
@@ -6747,6 +6778,7 @@ function rvMkHas(v){ return v !== null && v !== undefined && isFinite(v); }   /*
 function rvMkYi(v){ return (rvMkHas(v) ? (v / 1e8).toFixed(1) : "—"); }
 function rvMkPct(v, d){ return rvMkHas(v) ? v.toFixed(d === undefined ? 2 : d) : "—"; }
 function rvMkDash(s){ s = String(s || ""); return s.length === 8 ? s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8) : s; }
+function rvMkVolY(v){ return rvMkHas(v) ? (v / 1e8).toFixed(1) : "—"; }      /* 新浪 volume 原值 → 亿 */
 
 function rvMkTone(st){
   var T = RV_MK_TABLE, head = "", neg = [], ev = [];
@@ -6754,6 +6786,8 @@ function rvMkTone(st){
   var shallow = rvMkHas(st.qdepth) && st.qdepth >= 80;
   var hot = !!(st.zt && rvMkHas(st.zt.pctRank) && st.zt.pctRank >= 80);
   var cold = !!(st.zt && rvMkHas(st.zt.pctRank) && st.zt.pctRank <= 20);
+  var thin = !!(st.vol && rvMkHas(st.vol.rank) && st.vol.rank <= 20);
+  var fat = !!(st.vol && rvMkHas(st.vol.rank) && st.vol.rank >= 80);
   var outBig = !!(st.flow && st.flow.main <= -1e10);
 
   if (shallow && hot){
@@ -6764,14 +6798,24 @@ function rvMkTone(st){
     head = "季月贴水还在历史最陡档，情绪却在低位——对冲没退，做多也没来";
   } else if (deep){
     head = "季月贴水处在历史最深 20%，跨季对冲需求还在，指数很难单靠情绪翻上去";
+  } else if (thin && hot){
+    head = "量能掉到近 " + st.vol.n + " 日最低一档（分位 " + st.vol.rank + "%），涨停家数却在高分位——缩量里拉情绪，最容易一日游";
+  } else if (thin){
+    head = "量能掉到近 " + st.vol.n + " 日最低一档（分位 " + st.vol.rank + "%），价格还在原地震荡：缩量整理，方向先由次日量能给";
   } else if (hot){
     head = "涨停家数在近 15 日高分位，情绪偏热，但要看明天能不能留住";
+  } else if (fat){
+    head = "量能冲到近 " + st.vol.n + " 日最高一档（分位 " + st.vol.rank + "%），放量之后先看能不能站住";
   } else if (outBig){
     head = "主力大额净流出、结构又不在极端档，属于「看不出方向」的缩量区间";
   } else {
     head = "结构三件都没到极端档，方向交给价格自己给";
   }
 
+  if (st.vol && rvMkHas(st.vol.p)){
+    neg.push("不是「缩量就要涨」——近 " + st.vol.n + " 个交易日里，次日量能比今天更高的只有 " + st.vol.p + "%（n=" + st.vol.pn +
+             "），缩量本身更常延续，不构成方向判断");
+  }
   if (st.flow && isFinite(st.flow.main) && st.flow.main < 0){
     var big = st.flow.main <= -1e10;
     var row = big ? T.flow.out_big_up : T.flow.out_then_up;
@@ -6786,13 +6830,15 @@ function rvMkTone(st){
   }
   if (hot){
     neg.push("不是「涨停多就有主线」——涨停池只可回溯 15 个交易日，" + T.zt.more.n + " 个次日样本，" +
-             (rvMkHas(T.zt.more.p) ? T.zt.more.p + "%" : "样本不足" + (rvMkHas(T.zt.more.p) ? "" : " n=" + T.zt.more.n) + "，不给概率"));
+             (rvMkHas(T.zt.more.p) ? T.zt.more.p + "%" : "样本不足 n=" + T.zt.more.n + "，不给概率"));
   }
   if (!neg.length) neg.push("不是「结构没到极端就没有风险」——三条指标都只是频率，不构成方向判断");
 
   if (st.zt) ev.push("情绪：涨停 " + st.zt.tc + " 家 / 最高 " + st.zt.maxLb + " 板 / 曾炸板 " + rvMkPct(st.zt.zbRatio, 1) +
                      "% / 近 " + st.zt.n + " 日分位 " + (rvMkHas(st.zt.pctRank) ? st.zt.pctRank + "%" : "—"));
-  if (st.flow) ev.push("资金：今日主力 " + rvMkYi(st.flow.main) + " 亿（近 " + st.flow.n + " 日分位 " + st.flow.rank +
+  if (st.vol) ev.push("量能：今日 " + rvMkVolY(st.vol.v) + " 亿（近 " + st.vol.n + " 日分位 " + st.vol.rank + "%），5 日均 " +
+                      rvMkVolY(st.vol.ma5) + " 亿、量比 " + rvMkPct(st.vol.ratio, 2));
+  if (st.flow) ev.push("主力（离线口径）：今日 " + rvMkYi(st.flow.main) + " 亿（近 " + st.flow.n + " 日分位 " + st.flow.rank +
                        "%），5 日累计 " + rvMkYi(st.flow.sum5) + " 亿");
   if (rvMkHas(st.qavg)) ev.push("基差：季月四品种等权 " + rvMkPct(st.qavg) + "%（近 " + (st.qseq ? st.qseq.length : 0) +
                                  " 日里有 " + (rvMkHas(st.qdepth) ? st.qdepth + "%" : "—") + " 的交易日比今天更深）");
@@ -6802,8 +6848,14 @@ function rvMkTone(st){
 /* ---------- 三条可判定命题 ---------- */
 function rvMkItems(st){
   var items = [], T = RV_MK_TABLE;
+  if (st.vol) items.push({
+    k: "F5", name: "量能",
+    claim: "明日上证成交量会不会比今日更高（今日 " + rvMkVolY(st.vol.v) + " 亿，近 " + st.vol.n + " 日分位 " + st.vol.rank + "%）",
+    op: "vol_gt", ref: st.vol.v, hit: null, actual: null,
+    p: st.vol.p, n: st.vol.pn, basis: "近 " + st.vol.n + " 个交易日同口径自算"
+  });
   if (st.flow) items.push({
-    k: "F5", name: "资金",
+    k: "F5b", name: "主力",
     claim: "明日上证主力净额会不会比今日更流入（今日 " + rvMkYi(st.flow.main) + " 亿）",
     op: "flow_gt", ref: st.flow.main, hit: null, actual: null,
     p: T.flow.amt_gt.p, n: T.flow.amt_gt.n, basis: T.flow.amt_gt.note
@@ -6826,7 +6878,7 @@ function rvMkItems(st){
 /* ---------- 次日结算 ---------- */
 function rvMkSettle(pack){
   var led = rvMkLoad(), stat = rvMkStatLoad(), changed = 0, i, j;
-  var fl = pack.flow || [], zc = pack.ztCache || {};
+  var fl = pack.flow || [], zc = pack.ztCache || {}, irows = (pack.idx && pack.idx.rows) || [];
   var qs = (pack.fut && pack.idx4) ? rvMkQAvg(pack.fut, pack.idx4) : [];
   var qmap = {};
   for (j = 0; j < qs.length; j++) qmap[qs[j].d] = qs[j].r;
@@ -6836,10 +6888,18 @@ function rvMkSettle(pack){
     for (j = 0; j < b.items.length; j++){
       var it = b.items[j];
       if (it.hit !== null && it.hit !== undefined) continue;
-      var ok = null, act = null, sd = null;
-      if (it.op === "flow_gt"){
+      var ok = null, act = null, sd = null, q;
+      if (it.op === "vol_gt"){
+        var k0 = -1;
+        for (q = 0; q < irows.length; q++) if (irows[q].d === b.asof) { k0 = q; break; }
+        if (k0 >= 0 && irows[k0 + 1]) {
+          sd = irows[k0 + 1].d;
+          ok = +irows[k0 + 1].v > it.ref;
+          act = rvMkVolY(irows[k0 + 1].v) + " 亿";
+        }
+      } else if (it.op === "flow_gt"){
         var k1 = -1, k2 = -1;
-        for (var q = 0; q < fl.length; q++){
+        for (q = 0; q < fl.length; q++){
           if (fl[q].d === b.asof) k1 = q;
           if (k1 >= 0 && q > k1) { k2 = q; break; }
         }
@@ -6851,7 +6911,7 @@ function rvMkSettle(pack){
       } else if (it.op === "zt_gt"){
         var cur = zc[rvMkYmd(b.asof)];
         var keys = Object.keys(zc).sort(), nxt = null;
-        for (var q2 = 0; q2 < keys.length; q2++) if (keys[q2] > rvMkYmd(b.asof)) { nxt = zc[keys[q2]]; break; }
+        for (q = 0; q < keys.length; q++) if (keys[q] > rvMkYmd(b.asof)) { nxt = zc[keys[q]]; break; }
         if (cur && nxt && nxt.tc) {
           sd = rvMkDash(nxt.date);
           ok = nxt.tc > it.ref;
@@ -6859,7 +6919,7 @@ function rvMkSettle(pack){
         }
       } else if (it.op === "bas_deeper"){
         var ks = Object.keys(qmap).sort(), after = null;
-        for (var q3 = 0; q3 < ks.length; q3++) if (ks[q3] > b.asof) { after = ks[q3]; break; }
+        for (q = 0; q < ks.length; q++) if (ks[q] > b.asof) { after = ks[q]; break; }
         if (after !== null) {
           sd = after;
           ok = qmap[after] < it.ref;
@@ -6885,7 +6945,7 @@ function rvMkSettle(pack){
 }
 
 function rvMkStatLine(){
-  var st = rvMkStatLoad(), ks = ["F5", "F6", "F7"], nm = { F5: "资金", F6: "情绪", F7: "基差" };
+  var st = rvMkStatLoad(), ks = ["F5", "F5b", "F6", "F7"], nm = { F5: "量能", F5b: "主力", F6: "情绪", F7: "基差" };
   var parts = [], tot = 0, hit = 0;
   for (var i = 0; i < ks.length; i++){
     var s = st[ks[i]];
@@ -6894,7 +6954,7 @@ function rvMkStatLine(){
       tot += s.n; hit += s.hit;
     }
   }
-  if (!parts.length) return "本机还没有已结算的结构命题——下一个交易日收盘后再打开这一页，这三条会被自动判掉并计进这里。";
+  if (!parts.length) return "本机还没有已结算的结构命题——下一个交易日收盘后再打开这一页，这几条会被自动判掉并计进这里。";
   return "本机累计：" + parts.join(" · ") + "；合计 " + hit + "/" + tot +
          (tot ? "（" + Math.round(hit / tot * 100) + "%）" : "");
 }
@@ -6903,8 +6963,8 @@ function rvMkStatLine(){
 function rvMkHtml(st, items){
   var h = '<div class="card" style="margin:0 0 10px">';
   if (!st.ok){
-    h += '<div style="font-size:11.5px;color:#8a5200;line-height:1.7">结构三件这次都没取到（涨停池 / 主力资金 / 期指基差）。' +
-         '这三块要靠外网接口，取不到就不出数——不拿旧数字凑。点「联网刷新盘面数据」后再来。</div></div>';
+    h += '<div style="font-size:11.5px;color:#8a5200;line-height:1.7">结构三件这次都没取到（涨停池 / 上证日线量能 / 期指基差）。' +
+         '这三块要靠外网接口，取不到就不出数——不拿旧数字凑。点「联网刷新盘面数据」后再点一次「生成复盘」。</div></div>';
     return h;
   }
   var tone = rvMkTone(st);
@@ -6922,8 +6982,13 @@ function rvMkHtml(st, items){
          (rvMkHas(st.zt.pctRank) ? st.zt.pctRank + '%' : '—') + '）· 最高 <b>' + st.zt.maxLb + '</b> 板 · 曾炸板 <b>' +
          rvMkPct(st.zt.zbRatio, 1) + '%</b>' + (hy.length ? ' · 行业 ' + hy.join(" / ") : '') + '</div>';
   }
+  if (st.vol){
+    h += '<div>量能：今日 <b>' + rvMkVolY(st.vol.v) + ' 亿</b>（近 ' + st.vol.n + ' 日分位 ' + st.vol.rank + '%）· 5 日均 ' +
+         rvMkVolY(st.vol.ma5) + ' 亿 · 20 日均 ' + rvMkVolY(st.vol.ma20) + ' 亿 · 量比 <b>' + rvMkPct(st.vol.ratio, 2) +
+         '</b>' + (rvMkHas(st.vol.p) ? ' · 次日更放量 ' + st.vol.p + '%（n=' + st.vol.pn + '）' : '') + '</div>';
+  }
   if (st.flow){
-    h += '<div>资金：主力 <b>' + rvMkYi(st.flow.main) + ' 亿</b>（超大 ' + rvMkYi(st.flow.sup) + ' / 大 ' + rvMkYi(st.flow.big) +
+    h += '<div>主力（离线口径）：<b>' + rvMkYi(st.flow.main) + ' 亿</b>（超大 ' + rvMkYi(st.flow.sup) + ' / 大 ' + rvMkYi(st.flow.big) +
          ' / 中 ' + rvMkYi(st.flow.mid) + ' / 小 ' + rvMkYi(st.flow.small) + '）· 5 日累计 ' + rvMkYi(st.flow.sum5) +
          ' 亿 · 近 ' + st.flow.n + ' 日分位 ' + st.flow.rank + '%</div>';
   }
@@ -6941,11 +7006,12 @@ function rvMkHtml(st, items){
   }
   h += '</div>';
   h += '<div style="font-size:10px;color:#8a8a8a;line-height:1.7;margin-top:4px">口径：' + esc(st.srcs.join(" · ")) +
-       ' · 交易日 ' + esc(st.asof) + ' · 涨停池只认东财这一口径，与人工复盘的「涨停家数」可能差 ST/新股/北交所';
-  if (st.flowStale) h += ' · 资金流最新只到 ' + esc(st.flowStale) + '（今日还没更新），三项命题按当日口径不混算';
+       ' · 交易日 ' + esc(st.asof) + ' · 涨停池只认东财这一口径，与人工复盘的「涨停家数」可能差 ST/新股/北交所 · ' +
+       '「资金」用上证日线成交量（新浪 volume 原值/1e8 亿）：主力净额的 push2his 接口在浏览器里被 CORS 挡死，取不到就降级成量能，绝不拿构造数顶位';
+  if (st.flowStale) h += ' · 资金流最新只到 ' + esc(st.flowStale) + '（今日还没更新），相关命题按当日口径不混算';
   h += '</div></div>';
 
-  h += '<div style="font-size:11px;color:#4a5560;line-height:1.75;margin:6px 0 4px">结构命题也只写<b>可判定</b>的：下一个交易日收盘后打开这一页，用真实资金流 / 涨停池 / 期指日线自动判命中，累计写本机台账。</div>';
+  h += '<div style="font-size:11px;color:#4a5560;line-height:1.75;margin:6px 0 4px">结构命题也只写<b>可判定</b>的：下一个交易日收盘后打开这一页，用真实日线量能 / 涨停池 / 期指日线自动判命中，累计写本机台账。</div>';
   for (var i2 = 0; i2 < items.length; i2++){
     var it = items[i2];
     var tag = (it.hit === true) ? "命中" : (it.hit === false ? "未中" : (it.skip ? "未判" : "待明日判定"));
@@ -6987,15 +7053,16 @@ function rvMkIdxMap(rows){
   return m;
 }
 
-/* 并发池：一次只放 limit 条，单条失败重试一次。10 条请求全放出去时浏览器会丢链，
-   表现就是「情绪有、资金没有」或「资金有、基差没有」这种整块缺失。 */
+/* 串行池：一条一条发（limit=1）。这 9 条在新浪每个只要 60ms，串起来 1 秒内就全回来；
+   并发 3 条时实测会丢链（holes 和「情绪有、基差没有」都是这么来的），所以宁慢不乱。
+   收尾兜底：任何一条到最后还是空洞，一律记 ok:false，绝不让 undefined 悄悄变成「数据齐了」。 */
 function rvMkPool(items, limit, done){
-  var out = new Array(items.length), i = 0, running = 0;
+  var out = new Array(items.length), i = 0, running = 0, lim = limit || 1;
   function next(){
     if (i >= items.length && running === 0) { done(out); return; }
-    while (running < limit && i < items.length){
+    while (running < lim && i < items.length){
       var idx = i++;
-      var it = items[idx], tries = 0;
+      var it = items[idx];
       running++;
       (function(n){
         function go(){
@@ -7003,14 +7070,14 @@ function rvMkPool(items, limit, done){
           rvMkFetch(it.url, it.tag, function(t, used){
             var v = null;
             try { v = t ? it.parser(t) : null; } catch (e) { v = null; }
-            if ((v === null || v === undefined) && n < 2) { setTimeout(go, 1200); return; }
+            if ((v === null || v === undefined) && n < 2) { setTimeout(go, 1000); return; }
             out[idx] = { ok: v !== null && v !== undefined, val: v, tag: used };
             running--;
             next();
           });
         }
         go();
-      })(tries);
+      })(0);
     }
   }
   next();
@@ -7030,29 +7097,41 @@ function rvMkFetchAll(){
   j(rvMkFutUrl("IH2703"), "期指IH2703", rvMkParseFut);
   j(rvMkFutUrl("IM2703"), "期指IM2703", rvMkParseFut);
   j(rvMkFutUrl("IF2701"), "期指IF2701", rvMkParseFut);
-  /* 资金流 */
-  j(RV_MK_FLOW_URL, "上证资金流", rvMkParseFlow);
+  function pack(arr){
+    var out = { idx4: {}, fut: {}, flow: null, tags: [], ztCache: rvMkZtCache() };
+    var names = ["HS300", "ZZ500", "ZZ1000", "SZ50", "IF2703", "IC2703", "IH2703", "IM2703", "IF2701"];
+    for (var k = 0; k < arr.length; k++){
+      if (!arr[k] || !arr[k].ok) continue;
+      out.tags.push(arr[k].tag);
+      if (k === 0) out.idx4.IF = rvMkIdxMap(arr[k].val);
+      if (k === 1) out.idx4.IC = rvMkIdxMap(arr[k].val);
+      if (k === 2) out.idx4.IM = rvMkIdxMap(arr[k].val);
+      if (k === 3) out.idx4.IH = rvMkIdxMap(arr[k].val);
+      if (k >= 4) out.fut[names[k]] = arr[k].val;
+    }
+    return out;
+  }
   return new Promise(function(res){
-    rvMkPool(items, 3, function(arr){
-      var out = { idx4: {}, fut: {}, flow: null, tags: [], ztCache: rvMkZtCache() };
-      var names = ["HS300", "ZZ500", "ZZ1000", "SZ50", "IF2703", "IC2703", "IH2703", "IM2703", "IF2701", "FLOW"];
-      for (var k = 0; k < arr.length; k++){
-        if (!arr[k] || !arr[k].ok) continue;
-        out.tags.push(arr[k].tag);
-        if (k === 0) out.idx4.IF = rvMkIdxMap(arr[k].val);
-        if (k === 1) out.idx4.IC = rvMkIdxMap(arr[k].val);
-        if (k === 2) out.idx4.IM = rvMkIdxMap(arr[k].val);
-        if (k === 3) out.idx4.IH = rvMkIdxMap(arr[k].val);
-        if (k >= 4 && k <= 8) out.fut[names[k]] = arr[k].val;
-        if (k === 9) out.flow = arr[k].val;
-      }
-      res(out);
+    rvMkPool(items, 1, function(arr){
+      var bad = [], i;
+      for (i = 0; i < items.length; i++) if (!arr[i]) bad.push(i);
+      if (!bad.length) { res(pack(arr)); return; }
+      /* 空洞：整条从头到尾没回话，串行再补一次，补不到就写 ok:false（不许留 undefined） */
+      var retry = bad.map(function(ix){ return items[ix]; });
+      rvMkPool(retry, 1, function(arr2){
+        for (i = 0; i < bad.length; i++){
+          var x = arr2[i] || { ok: false, val: null, tag: items[bad[i]].tag };
+          if (!x) x = { ok: false, val: null, tag: items[bad[i]].tag };
+          arr[bad[i]] = x;
+        }
+        for (i = 0; i < arr.length; i++) if (!arr[i]) arr[i] = { ok: false, val: null, tag: items[i].tag };
+        res(pack(arr));
+      });
     });
   });
 }
 
-
-/* 涨停池补缓存：用上证日线最近 9 个交易日，缺哪天补哪天（逐日一次，请求串行，避免一次打 9 条） */
+/* 涨停池补缓存：用上证日线最近 9 个交易日，缺哪天补哪天（逐日一次，请求串行） */
 function rvMkFillZt(idxRows, cache, done){
   var ds = [], i;
   for (i = Math.max(0, idxRows.length - 9); i < idxRows.length; i++) ds.push(idxRows[i].d);
@@ -7101,7 +7180,7 @@ function rvMkPaint(){
   rvMkData().then(function(pack){
     var st = rvMkState(pack);
     if (!st.ok){
-      box.innerHTML = '<div style="font-size:11px;color:#8a5200;line-height:1.7">结构三件这次都没取到（涨停池 / 主力资金 / 期指基差）。' +
+      box.innerHTML = '<div style="font-size:11px;color:#8a5200;line-height:1.7">结构三件这次都没取到（涨停池 / 上证日线量能 / 期指基差）。' +
         '这三块要外网接口，取不到就不出数——不拿旧数字凑。点「联网刷新盘面数据」后再点一次「生成复盘」。</div>';
       return;
     }
@@ -7116,7 +7195,7 @@ function rvMkPaint(){
     box.innerHTML = rvMkHtml(st, cur.items);
   }).catch(function(e){
     box.innerHTML = '<div style="font-size:11px;color:#8a5200;line-height:1.7">结构数据没取到（' + esc(String((e && e.message) || e)) +
-      '）。涨停池/资金流/期指日线都要真实返回才算数，不拼假数据。</div>';
+      '）。涨停池/上证日线/期指日线都要真实返回才算数，不拼假数据。</div>';
   });
 }
 window.rvMkPaint = rvMkPaint;
@@ -7130,5 +7209,22 @@ window.rvMkBasisRows = rvMkBasisRows;
 window.rvMkQAvg = rvMkQAvg;
 window.rvMkDepthPct = rvMkDepthPct;
 window.rvMkTone = rvMkTone;
+window.rvMkVolState = rvMkVolState;
+window.rvMkVolY = rvMkVolY;
+window.rvMkSinaIdxUrl = rvMkSinaIdxUrl;
+window.rvMkFutUrl = rvMkFutUrl;
+window.rvMkZtUrl = rvMkZtUrl;
+window.rvMkJsonp = rvMkJsonp;
+window.rvMkFetch = rvMkFetch;
+window.rvMkFetchAll = rvMkFetchAll;
+window.rvMkPool = rvMkPool;
+window.rvMkFillZt = rvMkFillZt;
+window.rvMkHtml = rvMkHtml;
+window.rvMkStatLine = rvMkStatLine;
+window.rvMkIdxMap = rvMkIdxMap;
+window.rvMkHas = rvMkHas;
+window.rvMkYi = rvMkYi;
+window.rvMkPct = rvMkPct;
+window.rvMkDash = rvMkDash;
+window.RV_MK_FLOW_URL = RV_MK_FLOW_URL;
 window._RV_MK_TABLE = RV_MK_TABLE;
-
