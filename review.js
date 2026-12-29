@@ -6417,6 +6417,14 @@ function rvFcPaint(){
       cur = { asof: st.asof, created: agLocalStamp(), settled: false, items: rvFcItems(st),
               src: st.src, amtMode: st.amtMode, close: st.close, low: st.low, ma5: st.ma5 };
       led.push(cur); rvFcSave(led);
+    } else if (!cur.settled && st.amt){
+      /* 建单时量能没取到（旧版本在新浪源下 ref 为空），口径补齐后按同一个建单日重算四条，不新建第二条 */
+      var e1c = cur.items && cur.items[0];
+      if (e1c && e1c.op === "amt_lt" && (e1c.ref === null || e1c.ref === undefined)){
+        cur.items = rvFcItems(st);
+        cur.amtMode = st.amtMode; cur.src = st.src;
+        rvFcSave(led);
+      }
     }
     box.innerHTML = rvFcHtml(st, cur.items);
   }).catch(function(e){
