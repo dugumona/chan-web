@@ -6070,8 +6070,27 @@ function rvFcTxUrl(sym, start, end){
     + ",day," + start + "," + end + ",640,";
 }
 
-/* 指数日线：上证主取（腾讯带成交额 → 新浪 → 东财），深证只用于「两市成交额」，取不到就降级单市 */
+/* 指数日线：上证主取（腾讯带成交额 → 东财 → 新浪成交量），深证只用于「两市成交额」，取不到就降级单市
+   单飞：复盘页每渲染一次都会调它，重绘或连点「生成复盘」时复用同一个在途请求，不叠加外网请求 */
+var _rvFcRun = null;
 function rvFcIdxDaily(){
+  if (_rvFcRun) return _rvFcRun;
+  var p = _rvFcIdxOnce();
+  _rvFcRun = p;
+  p.then(function(){ if (_rvFcRun === p) _rvFcRun = null; },
+         function(){ if (_rvFcRun === p) _rvFcRun = null; });
+  return p;
+}
+/* 60 秒 TTL：刷新按钮会把 5 个模块全部重绘，复盘页跟着重绘时不该再打一遍外网 */
+var _rvFcCache = null;
+function _rvFcIdxOnce(){
+  if (_rvFcCache && (Date.now() - _rvFcCache.at) < 60000) return Promise.resolve(_rvFcCache.d);
+  return _rvFcRaw().then(function(d){
+    if (d) _rvFcCache = { at: Date.now(), d: d };
+    return d;
+  });
+}
+function _rvFcRaw(){
   var t0 = new Date();
   var end = t0.getFullYear() + "-" + (t0.getMonth() + 1 < 10 ? "0" : "") + (t0.getMonth() + 1) + "-" +
             (t0.getDate() < 10 ? "0" : "") + t0.getDate();
