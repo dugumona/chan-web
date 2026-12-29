@@ -1524,6 +1524,24 @@ function candsBlock(d, lvName){
           + '一买周线水位（仅位置）<b>' + esc(_p.buy_wdif.name) + '</b>（周线 DIF/现价 '
           + (_p.buy_wdif.pct > 0 ? '+' : '') + esc(String(_p.buy_wdif.pct)) + '%）；851 票复核三档点级 '
           + '72.5 / 73.1 / 73.2%，没有单调性 —— 674 的 63.1 / 56.5 / 44.1 已撤回</div>') : '')
+      /* v1.60.676：大盘择时（指数序列未就绪时整块不出现，不留空档位） */
+      + (_p.buy_mkt
+        ? ('<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid '
+          + (_p.buy_mkt.tier === 'deep' ? '#0b6b38' : (_p.buy_mkt.tier === 'hot' ? '#b3261e' : '#6b7078'))
+          + ';padding-left:6px;color:'
+          + (_p.buy_mkt.tier === 'deep' ? '#0b6b38' : (_p.buy_mkt.tier === 'hot' ? '#b3261e' : '#6b7078')) + '">'
+          + '大盘择时 <b>' + esc(_p.buy_mkt.name) + '</b>：上证 20 日 '
+          + (_p.buy_mkt.idx20 > 0 ? '+' : '') + esc(String(_p.buy_mkt.idx20)) + '%'
+          + (_p.buy_mkt.maGap !== null && _p.buy_mkt.maGap !== undefined
+            ? '（距 MA60 ' + (_p.buy_mkt.maGap > 0 ? '+' : '') + esc(String(_p.buy_mkt.maGap)) + '%）' : '')
+          + '，指数 ' + esc(String(_p.buy_mkt.mktDate || '')) + '；'
+          + '851 票 / 8.6 年：点级 <b>' + esc(String(_p.buy_mkt.pPt)) + '%</b> / 票级 '
+          + esc(String(_p.buy_mkt.p)) + '%（n=' + esc(String(_p.buy_mkt.n)) + ' / ' + esc(String(_p.buy_mkt.syms)) + ' 票，均值 +'
+          + esc(String(_p.buy_mkt.m)) + '%），'
+          + (_p.buy_mkt.pPt <= 63.1
+            ? '是全软件最差的一档（比大盘超跌档低 21.0pp / 24.6pp）'
+            : '比大盘过热档高 21.0pp（点级）/ 24.6pp（票级）')
+          + '；<b>只作择时参考，不改本点概率</b></div>') : '')
       /* v1.60.670：买侧第二层 —— 成本区（点价相对前 60 日 VWAP）。放在成色之后，
          因为它必须先读 buy_confirm.level 才能给出正确的命中率（确认内 +6.1pp / 没跟上 −0.5pp）。 */
       + (function () {
@@ -1996,6 +2014,20 @@ function candsBlock(d, lvName){
               + (c.buy_wdif.pct > 0 ? '+' : '') + esc(String(c.buy_wdif.pct)) + '%'
               + '；851 票 / 8.6 年复核三档点级 72.5 / 73.1 / 73.2%，<b>没有单调性</b> —— '
               + '674 的 63.1 / 56.5 / 44.1 已撤回</span>') : '')
+          /* v1.60.676：大盘择时（上证 20 日涨幅，只作择时参考、不改本点概率） */
+          + (c.buy_mkt && /一买/.test(String(c.type || ''))
+            ? ('<br><span style="color:' + (c.buy_mkt.tier === 'deep' ? '#0b6b38' : (c.buy_mkt.tier === 'hot' ? '#b3261e' : '#6b7078')) + '">'
+              + '大盘择时 <b>' + esc(c.buy_mkt.name) + '</b>：上证 20 日 '
+              + (c.buy_mkt.idx20 > 0 ? '+' : '') + esc(String(c.buy_mkt.idx20)) + '%'
+              + (c.buy_mkt.maGap !== null && c.buy_mkt.maGap !== undefined
+                ? '（距 MA60 ' + (c.buy_mkt.maGap > 0 ? '+' : '') + esc(String(c.buy_mkt.maGap)) + '%）' : '')
+              + ' → 这一档一买 20 根点级 <b>' + esc(String(c.buy_mkt.pPt)) + '%</b> / 票级 '
+              + esc(String(c.buy_mkt.p)) + '%（n=' + esc(String(c.buy_mkt.n)) + ' / ' + esc(String(c.buy_mkt.syms)) + ' 票）；'
+              + (c.buy_mkt.pPt <= 63.1
+                ? '是全软件最差的一档（比大盘超跌档 84.1% / 87.2% 低 <b>21.0pp</b> / <b>24.6pp</b>）'
+                : '比大盘过热档（63.1% / 62.6%）高 <b>' + (c.buy_mkt.pPt - 63.1).toFixed(1) + 'pp</b> / <b>'
+                  + (c.buy_mkt.p - 62.6).toFixed(1) + 'pp</b>')
+              + '，只作择时参考、不改本点概率</span>') : '')
           /* v1.60.670：候选卡上的「一买成本区」（点价相对前 60 日 VWAP 的位置）。
              深套 ≤−15% 只在「两根确认」内加分（92.3% 对 86.2%，+6.1pp）；没跟上时无差别（68.0 对 68.5）。 */
           + (c.buy_cost && /一买/.test(String(c.type || ''))

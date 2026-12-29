@@ -3598,8 +3598,8 @@ function courseCardLevels(items){
     + parts.join('') + COURSE_NOTE + '</div>';
 }
 
-var APP_VERSION = "1.60.675";
-var APP_VC = 856;
+var APP_VERSION = "1.60.676";
+var APP_VC = 857;
 /* ================= v1.59.0 子 Agent 报告（主 Agent 校验用） =================
    设计：主 Agent（对话里的我） ↔ 子 Agent（本 App）。
    App 的职责是「如实交出算的过程和结果」，主 Agent 的职责是「用独立实现复算并比对」。
@@ -12442,5 +12442,75 @@ var QCAUD525 = {"ver":"1.60.626","basis":"独立复算 · 不采信引擎自报�
   else document.addEventListener("DOMContentLoaded", function () { setTimeout(boot530, 140); });
 })();
 
-
-
+/* ===== v1.60.676 大盘择时源：上证指数日线 =====
+   为什么单独拉：引擎只拿个股 K 线，不知道大盘；而「一买在大盘 20 日跌超 5% 时 84.1%、涨超 5% 时 63.1%」
+   是 851 票 / 8.6 年逐条验证过的、跨度 24.6pp 的择时因子（tools/_v675_an5.py）。
+   做法：两段 640 根拼成约 6 年指数序列，写 window.__MKT = {date, close, src}，引擎 _mktAt() 按点日期二分取档。
+   纪律：拉不到就什么都不写 —— 卡面自动不显示这一行，绝不拿空值凑一档概率。缓存 6 小时。 */
+(function () {
+  var KEY = "chan_mkt_v676";
+  var TTL = 6 * 3600 * 1000;
+  var SYM = "sh000001";
+  var URLS = [
+    "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=" + SYM + ",day,2020-01-01,2023-12-31,640,qfq",
+    "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=" + SYM + ",day,2024-01-01,2100-12-31,640,qfq"
+  ];
+  function parseOne(t) {
+    try {
+      var j = JSON.parse(t);
+      var d = (j && j.data && j.data[SYM]) || null;
+      if (!d) return null;
+      var rows = d.qfqday || d.day || [];
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var ds = String(r[0] || "").slice(0, 10);
+        var c = +r[2];
+        if (ds && c > 0) out.push([ds, c]);
+      }
+      return out.length ? out : null;
+    } catch (e) { return null; }
+  }
+  function freeze(pairs) {
+    if (!pairs || pairs.length < 21) return null;
+    var m = {}, date = [];
+    for (var i = 0; i < pairs.length; i++) m[pairs[i][0]] = pairs[i][1];
+    Object.keys(m).sort().forEach(function (k) { date.push(k); });
+    var close = date.map(function (k) { return m[k]; });
+    return { date: date, close: close, sym: SYM, src: "腾讯指数日线（上证）" };
+  }
+  function use(obj, why) {
+    if (!obj) return;
+    window.__MKT = obj;
+    window.__MKT_INFO = why + "：" + obj.date[0] + " ~ " + obj.date[obj.date.length - 1] + "（" + obj.close.length + " 根）";
+  }
+  function fromCache() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!o || !o.ts || Date.now() - o.ts > TTL) return null;
+      if (!o.date || !o.close || o.close.length < 21) return null;
+      return { date: o.date, close: o.close, sym: SYM, src: "缓存（上证日线）" };
+    } catch (e) { return null; }
+  }
+  function save(obj) {
+    try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), date: obj.date, close: obj.close })); } catch (e) { }
+  }
+  function load() {
+    var got = [], done = 0;
+    function fin() {
+      var fz = freeze(got);
+      if (fz) { use(fz, "上证指数序列"); save(fz); }
+    }
+    URLS.forEach(function (u) {
+      rawFetch(u, 12000, function (t) {
+        done++;
+        var p = t ? parseOne(t) : null;
+        if (p) got = got.concat(p);
+        if (done >= URLS.length) fin();
+      });
+    });
+  }
+  var c = fromCache();
+  if (c) { use(c, "上证指数序列（缓存）"); return; }
+  load();
+})();

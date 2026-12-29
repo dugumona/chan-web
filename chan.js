@@ -11929,7 +11929,7 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
       }
     }
     /* v1.60.675 追买损耗（851 票 / 8.6 年复核）：确认证明「反攻已发生」，但确认这根才买，入场更贵、波动也更大。
-       674 的 47.2% 是 640 根短样本偏差，长样本到期命中回到 75.1%；真问题是「先被打止损」71.1%、R −0.71%（负期望）。 */
+       674 的 47.2% 是 640 根短样本偏差，长样本到期命中回到 74.3%；真问题是「先被打止损」69.4%、R −0.59%（负期望）。 */
     if (!_isMin && isBuy1 && pt.buy_confirm) {
       const _okC = pt.buy_confirm.ok === true;
       const _EC = _okC ? _EN_CHASE.yes : _EN_CHASE.no;
@@ -11948,7 +11948,7 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
             + "20 根内最低价平均 −4.29%，同样的止损口径 62.8% 先止盈、R +2.35%"
             + " —— 这一组直接买就行，不必等回踩（n=1307 / 298 票）")
       };
-      /* v1.60.675 等回踩：只给「确认组」用 —— 没跟上组直接买更好（等回踩反而从 +2.36% 掉到 +1.44%） */
+      /* v1.60.675 等回踩：只给「确认组」用 —— 没跟上组直接买更好（等回踩反而从 +2.35% 掉到 +1.68%） */
       if (_okC) {
         const _EE = _EN_ENTRY.yes;
         pt.buy_entry = {
@@ -11960,7 +11960,7 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
         };
       }
     }
-    /* v1.60.675 一买周线水位：674 的三档在 851 票 / 8.6 年样本下被否证（点级 72.3 / 75.1 / 74.3 无单调），
+    /* v1.60.675 一买周线水位：674 的三档在 851 票 / 8.6 年样本下被否证（点级 72.5 / 73.1 / 73.2、票级 76.4 / 72.7 / 76.0，无单调），
        只保留「大级别位置」语义，不再当预测档。 */
     if (!_isMin && isBuy1 && _pIdx >= 40) {
       const _wA = _weekBarsOf(klines);
@@ -11977,6 +11977,31 @@ function annotateEnergyTier(ptsIn, pens, klines, levelIn) {
             + " / " + _EN_WDIF.near.pPt.toFixed(1) + "%（票级 " + _EN_WDIF.deep.p.toFixed(1) + " / "
             + _EN_WDIF.mid.p.toFixed(1) + " / " + _EN_WDIF.near.p.toFixed(1) + "%），没有单调性；"
             + "674 的 63.1 / 56.5 / 44.1 是 640 根短样本的产物，已撤回"
+        };
+      }
+    }
+    /* v1.60.676 大盘择时：只披露、不改本点概率。指数序列由 app.js 预热（上证日线），未就绪则整块不挂。 */
+    if (!_isMin && isBuy1 && _pIdx >= 0) {
+      const _mkT = _mktAt(String(klines[_pIdx].date || ""));
+      if (_mkT) {
+        const _EM = _EN_MKT[_mkT.tier];
+        pt.buy_mkt = {
+          idx20: round4(_mkT.idx20 * 100), tier: _mkT.tier, name: _EM.name,
+          p: _EM.p, pPt: _EM.pPt, n: _EM.n, syms: _EM.syms, m: _EM.m,
+          maGap: (_mkT.maGap === null ? null : round4(_mkT.maGap * 100)),
+          mktDate: _mkT.date, src: _mkT.src,
+          hotGap: round4(84.1 - 63.1),
+          txt: "上证 20 日 " + (round4(_mkT.idx20 * 100) > 0 ? "+" : "") + round4(_mkT.idx20 * 100).toFixed(2) + "%（" + _EM.name + "）："
+            + "851 票 / 8.6 年，这一档一买 20 根点级 " + _EM.pPt.toFixed(1) + "% / 票级 " + _EM.p.toFixed(1)
+            + "%（n=" + _EM.n + " / " + _EM.syms + " 票，均值 +" + _EM.m.toFixed(2) + "%）；"
+            + (function () {
+              var _d1 = round4(_EM.pPt - _EN_MKT.hot.pPt), _d2 = round4(_EM.p - _EN_MKT.hot.p);
+              return (_d1 <= 0)
+                ? ("是全软件最差的一档：比大盘超跌档低 " + round4(_EN_MKT.deep.pPt - _EM.pPt).toFixed(1)
+                  + "pp（点级）/ " + round4(_EN_MKT.deep.p - _EM.p).toFixed(1) + "pp（票级）。")
+                : ("比大盘过热档高 " + _d1.toFixed(1) + "pp（点级）/ " + _d2.toFixed(1) + "pp（票级）。");
+            })()
+            + "只作择时参考，不改本点的结构概率"
         };
       }
     }
@@ -12068,9 +12093,9 @@ var _EN_CHASE = {
     n: 1307, syms: 298, uWin: 62.8, uStop: 28.9, uR: 2.35 }
 };
 /* v1.60.675 等回踩（确认日收盘为基准，确认后 1~3 根内首次触及 base×(1−t) 即当日收盘买入）：
-   确认组：直接买 R −0.71% → 回踩 1% 成交 67.9% 胜 47.1% R +0.80%；2% 成交 46.1% 胜 51.8% R +1.15%；
-           3% 成交 31.0% 胜 54.5% R +1.36%
-   没跟上组：直接买 R +2.36% 最好，等回踩反而降到 +1.44% —— 所以「等回踩」只挂确认组 */
+   确认组：直接买 R −0.59% → 回踩 1% 成交 64.7% 胜 48.3% R +0.90%；2% 成交 43.1% 胜 52.2% R +1.18%；
+           3% 成交 28.3% 胜 56.4% R +1.51%
+   没跟上组：直接买 R +2.35% 最好，等回踩反而降到 +1.68% —— 所以「等回踩」只挂确认组 */
 var _EN_ENTRY = {
   yes: { direct: { win: 29.8, R: -0.59 },
     t1: { fill: 64.7, win: 48.3, R: 0.90 },
@@ -12080,13 +12105,53 @@ var _EN_ENTRY = {
   no: { direct: { win: 62.8, R: 2.35 }, t1: { fill: 47.1, win: 56.3, R: 1.68 }, n: 1307, syms: 298 }
 };
 /* v1.60.675：674 的「一买周线水位三档」被 851 票 / 8.6 年样本否证 ——
-   点级 deep 72.3 / mid 75.1 / near 74.3，票级 76.6 / 74.4 / 77.4（无单调、近翻正反而最高）。
+   点级 deep 72.5 / mid 73.1 / near 73.2，票级 76.4 / 72.7 / 76.0（点级跨度 0.7pp、非单调）。
    只保留位置语义，不当预测档。 */
 var _EN_WDIF = {
   deep: { name: "周线深水", p: 76.4, pPt: 72.5, n: 1587, syms: 319, p60: 70.0 },
   mid: { name: "周线中水", p: 72.7, pPt: 73.1, n: 264, syms: 147, p60: 71.3 },
   near: { name: "周线近翻正", p: 76.0, pPt: 73.2, n: 557, syms: 197, p60: 67.5 }
 };
+/* v1.60.676 大盘择时：上证指数「点前 20 日涨幅」分四档，只在一买上披露，不改本点概率。
+   样本：851 票 / 13788 点 / 8.6 年（tools/_v675_idx.json + tools/_v675_an5.py / _v675_an6.py）
+     指数 20 日 < −5%   点级 84.1%（n=709）  票级 87.2%（294 票）  均值 +11.28%
+     指数 20 日 −5~0%   点级 69.2%（n=1084） 票级 71.1%（292 票）  均值  +8.08%
+     指数 20 日 0~+5%   点级 67.0%（n=466）  票级 69.7%（195 票）  均值  +5.44%
+     指数 20 日 > +5%   点级 63.1%（n=149）  票级 62.6%（115 票）  均值  +7.29%   ← 跨度 24.6pp
+   逐年同向：2022 +26.0pp / 2023 +17.3pp / 2024 +13.3pp / 2026 +15.3pp（2025 仅 +9.1pp）
+   控制个股 pre20 后仍单调（个股跌超 15% 列：指跌超 5% 89.4% vs 指跌 0~5% 73.2%；反向看指数超跌时个股越跌越好）
+   指数 MA60 < −3% 同向：个股跌超 15% 列 87.7% vs 58.2%
+   ★ 不上卡面概率：指数经 app.js 预热进 window.__MKT，未就绪就不挂字段（不编造、不留空档位） */
+var _EN_MKT = {
+  deep: { name: "大盘超跌", p: 87.2, pPt: 84.1, n: 709, syms: 294, m: 11.28 },
+  cool: { name: "大盘偏冷", p: 71.1, pPt: 69.2, n: 1084, syms: 292, m: 8.08 },
+  mild: { name: "大盘偏暖", p: 69.7, pPt: 67.0, n: 466, syms: 195, m: 5.44 },
+  hot: { name: "大盘过热", p: 62.6, pPt: 63.1, n: 149, syms: 115, m: 7.29 }
+};
+function _mktAt(date) {
+  const m = (typeof window !== "undefined") ? window.__MKT : null;
+  if (!m || !m.date || !m.close || m.close.length < 21) return null;
+  const ds = String(date || "").slice(0, 10);
+  if (!ds) return null;
+  let lo = 0, hi = m.date.length - 1, at = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (String(m.date[mid]).slice(0, 10) <= ds) { at = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  if (at < 20) return null;
+  const c0 = +m.close[at - 20], c1 = +m.close[at];
+  if (!(c0 > 0) || !(c1 > 0)) return null;
+  const r20 = c1 / c0 - 1;
+  let maGap = null;
+  if (at >= 59) {
+    let sum = 0;
+    for (let k = at - 59; k <= at; k++) sum += +m.close[k];
+    const ma = sum / 60;
+    if (ma > 0) maGap = c1 / ma - 1;
+  }
+  const tier = r20 < -0.05 ? "deep" : (r20 < 0 ? "cool" : (r20 <= 0.05 ? "mild" : "hot"));
+  return { idx20: r20, tier: tier, maGap: maGap, at: at, date: String(m.date[at]).slice(0, 10), src: m.src || "" };
+}
 var _EN_QUAL = { areaMax: 0.3, barMin: 5 };
 
 function buyQualityOf(pens, pivots, pair, cPen) {
