@@ -360,7 +360,7 @@ var BRAIN = (function () {
   var GFIELDS = ["task", "conclusion", "evidence", "n", "accepted"];
   function exportJsonl() {
     var s = store(), lines = [];
-    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.674", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
+    lines.push(JSON.stringify({ t: "__meta", ver: "1.60.675", at: stamp(), counts: { k: s.k.length, e: s.e.length, l: s.l.length, g: s.g.length } }));
     function dump(t, arr, fields) {
       for (var i = 0; i < arr.length; i++) {
         var o = { t: t }, src = arr[i];

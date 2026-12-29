@@ -1445,10 +1445,11 @@ function candsBlock(d, lvName){
     var _p = _raw[0], _bc = _p.buy_confirm || null;
     var _tail;
     if (!_bc) _tail = '· 点后不足 2 根，还没到验证窗口';
-    else if (_bc.level === '两根确认') _tail = '· <b>两根确认</b> → 点当日买 20 根 <b>78.0%</b>（均值 +5.47%，n=130 / 68 票），'
-      + '但确认这根才买只剩 <b>47.2%</b>（均值 −0.28%）——追买损耗 30.8pp；它证明反攻发生过，不证明确认后买更赚';
-    else _tail = '· <b>两根没跟上</b> → 第 2 根买 20 根 <b>67.6%</b>（均值 +2.91%，n=264 / 84 票），'
-      + '比确认组还高 20.4pp，位置反而更好，别急着加仓';
+    else if (_bc.level === '两根确认') _tail = '· <b>两根确认</b> → 点当日买 20 根 <b>89.6%</b>（均值 +16.76%，n=1101 / 295 票），'
+      + '确认这根才买 <b>74.3%</b>（+10.41%）——追买损耗 15.3pp / 6.36pp；但 20 根内最低平均 −6.32%，'
+      + '按 +5%/−3% 止损算 69.4% 先被打掉（R −0.59%）：确认组别追，等回踩 1% 再买（R +0.90%）';
+    else _tail = '· <b>两根没跟上</b> → 第 2 根买 20 根 <b>71.5%</b>（+6.82%，n=1307 / 298 票），'
+      + '最低平均 −4.29%、止损口径 R +2.35% —— 位置更好，直接买就行，不必等回踩';
     /* v1.60.667：一买「成色」两因子（结构维度，与上面确认档正交）。
        955 个原文一买点 / 138 只票实测（字段直接读引擎 buy_quality，与卡面同源）：
        干净 82.4%（n=546）vs 有瑕 72.8%（n=345），差 9.6pp；
@@ -1496,7 +1497,7 @@ function candsBlock(d, lvName){
         : '')
       + '</div>'
       + _ql
-      /* v1.60.674：追买损耗（原文口径最近一买同一批点，字段直接读引擎 buy_chase） */
+      /* v1.60.675：追买损耗（851 票复核，字段直接读引擎 buy_chase） */
       + (_p.buy_chase
         ? ('<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid '
           + (_p.buy_chase.ok ? '#b3261e' : '#0b6b38') + ';padding-left:6px;color:'
@@ -1504,18 +1505,25 @@ function candsBlock(d, lvName){
           + '追买损耗 <b>' + esc(String(_p.buy_chase.dHit)) + 'pp</b>：点当日买 20 根 '
           + esc(String(_p.buy_chase.hitA)) + '%（均值 ' + (_p.buy_chase.mA > 0 ? '+' : '') + esc(String(_p.buy_chase.mA)) + '%）'
           + ' → 确认当日买 ' + esc(String(_p.buy_chase.hitB)) + '%（均值 ' + (_p.buy_chase.mB > 0 ? '+' : '') + esc(String(_p.buy_chase.mB)) + '%）；'
-          + '摸到 +3% ' + esc(String(_p.buy_chase.touch3)) + '% / +5% ' + esc(String(_p.buy_chase.touch5)) + '%'
+          + '摸到 +3% ' + esc(String(_p.buy_chase.touch3)) + '% / +5% ' + esc(String(_p.buy_chase.touch5)) + '%；'
+          + '期间最低均值 ' + esc(String(_p.buy_chase.dLow)) + '%、+5%/−3% 止损口径 R '
+          + (_p.buy_chase.uR > 0 ? '+' : '') + esc(String(_p.buy_chase.uR)) + '%'
           + '（n=' + esc(String(_p.buy_chase.n)) + ' / ' + esc(String(_p.buy_chase.syms)) + ' 票）</div>') : '')
-      /* v1.60.674：一买周线水位（周线 DIF/现价，三档单调） */
+      /* v1.60.675：确认别追 · 等回踩（只挂确认组） */
+      + (_p.buy_entry
+        ? ('<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid #0b6b38;padding-left:6px;color:#0b6b38">'
+          + '确认别追 · 等回踩：直接买 R ' + esc(String(_p.buy_entry.directR)) + '%（胜 ' + esc(String(_p.buy_entry.directWin)) + '%）'
+          + ' → 回踩 1%（3 根内，能等到 ' + esc(String(_p.buy_entry.t1.fill)) + '%）R <b>+'
+          + esc(String(_p.buy_entry.t1.R)) + '%</b>（胜 ' + esc(String(_p.buy_entry.t1.win)) + '%）；'
+          + '回踩 2% 等到 ' + esc(String(_p.buy_entry.t2.fill)) + '% → R +' + esc(String(_p.buy_entry.t2.R)) + '%；'
+          + '回踩 3% 等到 ' + esc(String(_p.buy_entry.t3.fill)) + '% → R +' + esc(String(_p.buy_entry.t3.R)) + '%'
+          + '</div>') : '')
+      /* v1.60.675：一买周线水位 —— 只标位置（851 票复核三档无差，674 的单调已撤回） */
       + (_p.buy_wdif
-        ? ('<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid '
-          + (_p.buy_wdif.tier === 'near' ? '#b3261e' : (_p.buy_wdif.tier === 'mid' ? '#8a6d00' : '#0b6b38')) + ';padding-left:6px;color:'
-          + (_p.buy_wdif.tier === 'near' ? '#b3261e' : (_p.buy_wdif.tier === 'mid' ? '#8a6d00' : '#0b6b38')) + '">'
-          + '一买周线水位 <b>' + esc(_p.buy_wdif.name) + '</b>（周线 DIF/现价 '
-          + (_p.buy_wdif.pct > 0 ? '+' : '') + esc(String(_p.buy_wdif.pct)) + '%）→ 20 根 '
-          + esc(String(_p.buy_wdif.p)) + '%（n=' + esc(String(_p.buy_wdif.n)) + ' / ' + esc(String(_p.buy_wdif.syms)) + ' 票）'
-          + ' · 60 根 ' + esc(String(_p.buy_wdif.p60)) + '%'
-          + (_p.buy_wdif.tier === 'near' ? '；三档最差，多见于反弹末端，别当底部反转用' : '') + '</div>') : '')
+        ? ('<div style="font-size:10px;margin:1px 0 4px;border-left:3px solid #6b7078;padding-left:6px;color:#6b7078">'
+          + '一买周线水位（仅位置）<b>' + esc(_p.buy_wdif.name) + '</b>（周线 DIF/现价 '
+          + (_p.buy_wdif.pct > 0 ? '+' : '') + esc(String(_p.buy_wdif.pct)) + '%）；851 票复核三档点级 '
+          + '72.5 / 73.1 / 73.2%，没有单调性 —— 674 的 63.1 / 56.5 / 44.1 已撤回</div>') : '')
       /* v1.60.670：买侧第二层 —— 成本区（点价相对前 60 日 VWAP）。放在成色之后，
          因为它必须先读 buy_confirm.level 才能给出正确的命中率（确认内 +6.1pp / 没跟上 −0.5pp）。 */
       + (function () {
@@ -1956,8 +1964,9 @@ function candsBlock(d, lvName){
                   return '；两根没跟上 + 有瑕 = 64.3%（n=199/95 票），两条都差，只当反弹看';
                 })() + '</span>') : '')
           + (c.energy_nodata ? '<br><span style="color:#7a4bb0">实测结论：这一级四档分不开，只给量比，不给命中率</span>' : '')
-          /* v1.60.674：追买损耗 —— 概率要按「你什么时候能下单」量，不能按事后分组。
-             全池 536 票 / 一买 394 点：确认组 78.0%（+5.47%）→ 47.2%（−0.28%），没跟上 72.7%（+3.68%）→ 67.6%（+2.91%）。 */
+          /* v1.60.675：追买损耗 —— 概率要按「你什么时候能下单」量，不能按事后分组。
+             851 票 / 8.6 年：确认组 89.6%（+16.76%）→ 74.3%（+10.41%），但 20 根内最低均值 −6.32%，
+             按 +5%/−3% 止损口径 69.4% 先被打止损、R −0.59%；没跟上组 R +2.35%。 */
           + (c.buy_chase && /一买/.test(String(c.type || ''))
             ? ('<br><span style="color:' + (c.buy_chase.ok ? '#b3261e' : '#0b6b38') + '">'
               + '<b>追买损耗</b>：点当日买 20 根 ' + esc(String(c.buy_chase.hitA)) + '%（均值 '
@@ -1965,19 +1974,28 @@ function candsBlock(d, lvName){
               + ' → 确认当日买 ' + esc(String(c.buy_chase.hitB)) + '%（均值 '
               + (c.buy_chase.mB > 0 ? '+' : '') + esc(String(c.buy_chase.mB)) + '%）'
               + '，差 <b>' + esc(String(c.buy_chase.dHit)) + 'pp</b> / ' + esc(String(c.buy_chase.dM)) + 'pp；'
-              + '摸到 +3% ' + esc(String(c.buy_chase.touch3)) + '%（n=' + esc(String(c.buy_chase.n)) + ' / ' + esc(String(c.buy_chase.syms)) + ' 票）——'
-              + (c.buy_chase.ok
-                ? '确认只证明反攻发生过，不等于确认后买更赚；这段涨幅要在摸高里兑现，别死等 20 根'
-                : '没被抬高入场价，是更好的位置')
+              + '期间最低均值 ' + esc(String(c.buy_chase.dLow)) + '%，按 +5%/−3% 止损算先止盈只有 '
+              + esc(String(c.buy_chase.uWin)) + '%、先被打止损 ' + esc(String(c.buy_chase.uStop)) + '%（R '
+              + (c.buy_chase.uR > 0 ? '+' : '') + esc(String(c.buy_chase.uR)) + '%）'
+              + '（n=' + esc(String(c.buy_chase.n)) + ' / ' + esc(String(c.buy_chase.syms)) + ' 票）'
               + '</span>') : '')
-          /* v1.60.674：一买周线水位 —— 周线 DIF/收盘价越接近翻正，20 根兑现越低（63.1 / 56.5 / 44.1）。 */
+          /* v1.60.675：确认别追 —— 等回踩 1% 再买，R 从 −0.59% 修到 +0.90%（64.7% 的点 3 根内能等到）。 */
+          + (c.buy_entry && /一买/.test(String(c.type || ''))
+            ? ('<br><span style="color:#0b6b38"><b>确认别追 · 等回踩</b>：直接买胜 '
+              + esc(String(c.buy_entry.directWin)) + '%、R <b>' + esc(String(c.buy_entry.directR)) + '%</b>'
+              + ' → 等回踩 1%（3 根内，能等到 ' + esc(String(c.buy_entry.t1.fill)) + '%）胜 '
+              + esc(String(c.buy_entry.t1.win)) + '%、R <b>+' + esc(String(c.buy_entry.t1.R)) + '%</b>；'
+              + '回踩 2% 等到 ' + esc(String(c.buy_entry.t2.fill)) + '% → R +' + esc(String(c.buy_entry.t2.R)) + '%；'
+              + '回踩 3% 等到 ' + esc(String(c.buy_entry.t3.fill)) + '% → R +' + esc(String(c.buy_entry.t3.R)) + '%'
+              + '（+5% 止盈 / −3% 止损 / 20 根；n=' + esc(String(c.buy_entry.n)) + ' / '
+              + esc(String(c.buy_entry.syms)) + ' 票）</span>') : '')
+          /* v1.60.675：一买周线水位 —— 只标位置，不是预测档（851 票复核三档无差）。 */
           + (c.buy_wdif && /一买/.test(String(c.type || ''))
-            ? ('<br><span style="color:' + (c.buy_wdif.tier === 'near' ? '#b3261e' : (c.buy_wdif.tier === 'mid' ? '#8a6d00' : '#0b6b38')) + '">'
-              + '一买周线水位 <b>' + esc(c.buy_wdif.name) + '</b>（周线 DIF/现价 '
-              + (c.buy_wdif.pct > 0 ? '+' : '') + esc(String(c.buy_wdif.pct)) + '%）'
-              + ' → 20 根 <b>' + esc(String(c.buy_wdif.p)) + '%</b>（n=' + esc(String(c.buy_wdif.n)) + ' / ' + esc(String(c.buy_wdif.syms)) + ' 票）'
-              + ' · 60 根 ' + esc(String(c.buy_wdif.p60)) + '%'
-              + (c.buy_wdif.tier === 'near' ? '；三档里最差，多见于反弹末端' : '') + '</span>') : '')
+            ? ('<br><span style="color:#6b7078">'
+              + '一买周线水位（仅位置）<b>' + esc(c.buy_wdif.name) + '</b>：周线 DIF/现价 '
+              + (c.buy_wdif.pct > 0 ? '+' : '') + esc(String(c.buy_wdif.pct)) + '%'
+              + '；851 票 / 8.6 年复核三档点级 72.5 / 73.1 / 73.2%，<b>没有单调性</b> —— '
+              + '674 的 63.1 / 56.5 / 44.1 已撤回</span>') : '')
           /* v1.60.670：候选卡上的「一买成本区」（点价相对前 60 日 VWAP 的位置）。
              深套 ≤−15% 只在「两根确认」内加分（92.3% 对 86.2%，+6.1pp）；没跟上时无差别（68.0 对 68.5）。 */
           + (c.buy_cost && /一买/.test(String(c.type || ''))
