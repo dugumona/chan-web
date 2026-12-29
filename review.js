@@ -6987,17 +6987,38 @@ function rvMkIdxMap(rows){
   return m;
 }
 
-function rvMkFetchAll(){
-  var jobs = [];
-  function j(url, tag, parser){
-    jobs.push(new Promise(function(res){
-      rvMkFetch(url, tag, function(t, used){
-        var v = null;
-        try { v = t ? parser(t) : null; } catch (e) { v = null; }
-        res({ ok: v !== null && v !== undefined, val: v, tag: used });
-      });
-    }));
+/* 并发池：一次只放 limit 条，单条失败重试一次。10 条请求全放出去时浏览器会丢链，
+   表现就是「情绪有、资金没有」或「资金有、基差没有」这种整块缺失。 */
+function rvMkPool(items, limit, done){
+  var out = new Array(items.length), i = 0, running = 0;
+  function next(){
+    if (i >= items.length && running === 0) { done(out); return; }
+    while (running < limit && i < items.length){
+      var idx = i++;
+      var it = items[idx], tries = 0;
+      running++;
+      (function(n){
+        function go(){
+          n++;
+          rvMkFetch(it.url, it.tag, function(t, used){
+            var v = null;
+            try { v = t ? it.parser(t) : null; } catch (e) { v = null; }
+            if ((v === null || v === undefined) && n < 2) { setTimeout(go, 1200); return; }
+            out[idx] = { ok: v !== null && v !== undefined, val: v, tag: used };
+            running--;
+            next();
+          });
+        }
+        go();
+      })(tries);
+    }
   }
+  next();
+}
+
+function rvMkFetchAll(){
+  var items = [];
+  function j(url, tag, parser){ items.push({ url: url, tag: tag, parser: parser }); }
   /* 指数（基差用） */
   j(rvMkSinaIdxUrl("sh000300"), "沪深300日线", rvFcParseSina);
   j(rvMkSinaIdxUrl("sh000905"), "中证500日线", rvFcParseSina);
@@ -7011,23 +7032,25 @@ function rvMkFetchAll(){
   j(rvMkFutUrl("IF2701"), "期指IF2701", rvMkParseFut);
   /* 资金流 */
   j(RV_MK_FLOW_URL, "上证资金流", rvMkParseFlow);
-  /* 涨停池：今日 + 缓存里缺的最近 8 个交易日（东财池只留 15 个交易日，取到就永久存） */
-  return Promise.all(jobs).then(function(arr){
-    var out = { idx4: {}, fut: {}, flow: null, zt: null, ztCache: rvMkZtCache(), tags: [] };
-    var names = ["HS300", "ZZ500", "ZZ1000", "SZ50", "IF2703", "IC2703", "IH2703", "IM2703", "IF2701", "FLOW"];
-    for (var i = 0; i < arr.length; i++){
-      if (!arr[i] || !arr[i].ok) continue;
-      out.tags.push(arr[i].tag);
-      if (i === 0) out.idx4.IF = rvMkIdxMap(arr[i].val);
-      if (i === 1) out.idx4.IC = rvMkIdxMap(arr[i].val);
-      if (i === 2) out.idx4.IM = rvMkIdxMap(arr[i].val);
-      if (i === 3) out.idx4.IH = rvMkIdxMap(arr[i].val);
-      if (i >= 4 && i <= 8) out.fut[names[i]] = arr[i].val;
-      if (i === 9) out.flow = arr[i].val;
-    }
-    return out;
+  return new Promise(function(res){
+    rvMkPool(items, 3, function(arr){
+      var out = { idx4: {}, fut: {}, flow: null, tags: [], ztCache: rvMkZtCache() };
+      var names = ["HS300", "ZZ500", "ZZ1000", "SZ50", "IF2703", "IC2703", "IH2703", "IM2703", "IF2701", "FLOW"];
+      for (var k = 0; k < arr.length; k++){
+        if (!arr[k] || !arr[k].ok) continue;
+        out.tags.push(arr[k].tag);
+        if (k === 0) out.idx4.IF = rvMkIdxMap(arr[k].val);
+        if (k === 1) out.idx4.IC = rvMkIdxMap(arr[k].val);
+        if (k === 2) out.idx4.IM = rvMkIdxMap(arr[k].val);
+        if (k === 3) out.idx4.IH = rvMkIdxMap(arr[k].val);
+        if (k >= 4 && k <= 8) out.fut[names[k]] = arr[k].val;
+        if (k === 9) out.flow = arr[k].val;
+      }
+      res(out);
+    });
   });
 }
+
 
 /* 涨停池补缓存：用上证日线最近 9 个交易日，缺哪天补哪天（逐日一次，请求串行，避免一次打 9 条） */
 function rvMkFillZt(idxRows, cache, done){
