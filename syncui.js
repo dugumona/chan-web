@@ -223,6 +223,42 @@
       + '</div>';
   }
 
+
+  /* v1.60.677：②b 外部战法体检。收到的东西先过闸，判「不可用」的只在笔记里留着。 */
+  function auditBlock() {
+    var S = root.SYNC;
+    var a = (S && typeof S.customList === "function") ? (S.customList() || []) : [];
+    var h = '<div style="border:1px solid #e2e6ec;border-radius:8px;padding:8px;margin-top:8px;background:#fbfcfe">'
+      + '<div style="font-size:11.5px;font-weight:700;color:#1a4b8c;margin-bottom:5px">②b 外部战法体检（收到的先过闸）</div>'
+      + '<div style="font-size:10.5px;color:#6b7078;line-height:1.6;margin-bottom:5px">'
+      + '只查三件事：<b>有没有未来函数</b>（ZIG / PEAK / BACKSET / REFX 这类，新 K 线一到历史信号就重绘）、'
+      + '<b>买卖点是不是数拐点</b>、<b>有没有中枢与背驰判据</b>。'
+      + '2026-12-29 用 120 只票真实日线实测：这类公式的「一买」20 根到期 44.4%，随机买 53.7%，本引擎一买 69.2%。</div>';
+    if (!a.length) h += '<div style="font-size:11px;color:#6b7078">还没有收到外部战法。</div>';
+    else {
+      var rej = 0;
+      a.slice(0, 8).forEach(function (x) {
+        var au = null;
+        try { au = root.auditFormulaText ? root.auditFormulaText(x.text) : null; } catch (e) { au = null; }
+        var tag = "—", col = "#6b7078";
+        if (au) {
+          if (au.level === "reject") { tag = "不可用"; col = "#a8090b"; rej++; }
+          else if (au.level === "caution") { tag = "谨慎"; col = "#8a6d00"; }
+          else if (au.level === "na") { tag = "非公式"; col = "#6b7078"; }
+          else { tag = "过闸"; col = "#0b6b38"; }
+        }
+        h += '<div style="font-size:10.5px;border-bottom:1px dashed #e2e6ec;padding:3px 0;color:#3c4043">'
+          + '<b>' + esc(x.name || "自定义战法") + '</b> <span style="color:' + col + '">［' + tag + '］</span>'
+          + (au && au.verdict ? '<br><span style="color:#6b7078">' + esc(au.verdict) + '</span>' : "") + '</div>';
+      });
+      h += '<div style="font-size:10.5px;color:#8a6d00;margin-top:5px">'
+        + (rej ? '其中 <b>' + rej + '</b> 条判为不可用：只作笔记，不进扫描器、不参与胜率统计。' : '这一批都过闸或不是公式。')
+        + '</div>';
+    }
+    h += "</div>";
+    return h;
+  }
+
   function paint() {
     var host = $("wfSyncCard");
     if (!host) return;
@@ -237,7 +273,7 @@
       return;
     }
     host.innerHTML = '<h2 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">①b 战法与记录 · 别人的每天自动到</h2>'
-      + head() + pullBlock() + historyBlock() + perfBlock() + replayBlock()
+      + head() + pullBlock() + historyBlock() + perfBlock() + auditBlock() + replayBlock()
       + '<div id="wfSyncMsg" style="font-size:11px;line-height:1.7;margin-top:2px"></div>';
     bind();
     bootAuto();

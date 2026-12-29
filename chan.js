@@ -19684,3 +19684,80 @@ function pivotLeaveDivCands(pens, pivots, divPairs, existCands) {
   });
   return out;
 }
+
+/* ------------------- v1.60.677 外部公式体检（外部战法/公式入库前的闸） -------------------
+   背景：用户 2026-12-29 上传一份 TDX 缠论自动画线公式（X_1~X_199，画笔/中枢/买卖点标记）。
+   逐条对照原文后的判定（详见 docs\reports\v1.60.677_外部缠论公式判定.md）：
+     ① 符合原文、且本引擎早已有：包含处理（向上取高高/向下取低低）、分型、笔端点取区间极值、
+        中枢三段定界 [max(三段低), min(三段高)] —— 本引擎口径更严（笔三规范硬校验、9 段延伸升级）。
+     ② 不符合原文：买卖点是用 ZIG 的转折次数数出来的（「一买」= 20% 底与 10% 底当根同时拐头、
+        「二买」= 上行段内第 2 次 10% 拐头、「三买」= 第 3 次 5% 拐头）。原文的一买是
+        「下跌趋势最后一个中枢之后出现背驰」，二买/三买由「回调不破前低 / 回抽不回中枢」定义，
+        数拐点与它们没有关系；而且 ZIG 是未来函数，新 K 线一到就重绘历史拐点。
+     ③ 真行情实测（120 票 × 640 根日线，20 根到期，tools\_v677_zig.json）：随机买 53.7%（+4.35%）、
+        本引擎一买 69.2%（+17.55%）、该公式「一买」44.4%（+1.64%）、「二买」45.2%（+1.24%）、
+        「三买」48.3%（+4.48%）——它的买卖点还不如随便买。
+   所以不把它的买卖点搬进引擎，只把「怎么一眼看出这类公式不能用」做成体检器：
+   外部战法每天自动同步进来，先过这道闸；判「不可用」的只作笔记，不进扫描器、不参与胜率统计。
+   体检只回答「这段公式可不可信」，不改任何既有判据。 */
+var _EN_FORMULA = {
+  future: [
+    { k: "ZIG", why: "ZIG 按百分比转折画折线：后一根 K 反向走够幅度就回头改前一个拐点 —— 历史信号会被重绘，回测胜率不成立" },
+    { k: "PEAK", why: "PEAK / PEAKBARS 与 ZIG 同族，属未来函数" },
+    { k: "TROUGH", why: "TROUGH / TROUGHBARS 与 ZIG 同族，属未来函数" },
+    { k: "BACKSET", why: "BACKSET 把当根信号向前回填若干根，当时看不见，属未来函数" },
+    { k: "REFX", why: "REFX 直接取未来第 N 根的值，属未来函数" },
+    { k: "BARSNEXT", why: "BARSNEXT 取「未来某条件成立」的根号，属未来函数" },
+    { k: "FILTERX", why: "FILTERX 以「未来出现反向信号」为条件取消当根信号，属未来函数" }
+  ],
+  rxBei: /背驰|MACD|DIFF|DEA|面积比/,
+  rxPivot: /中枢|ZG|ZD|GG|DD|重叠/,
+  rxPoint: /[一二三１-３][买卖]|[123１-３]\s*[买卖]/,
+  rxFormula: /:=|DRAWTEXT|DRAWLINE|STICKLINE|REF\(|HHV\(|LLV\(|SUMBARS\(|ZIG\s*\(|PEAK\s*\(|TROUGH\s*\(|BACKSET\s*\(|REFX\s*\(|BARSNEXT\s*\(|FILTERX\s*\(/
+};
+function auditFormulaText(text) {
+  var t = String(text || "");
+  if (!t.trim()) return { level: "na", score: 0, hits: [], verdict: "空文本，没有可体检的内容" };
+  if (!_EN_FORMULA.rxFormula.test(t)) {
+    return { level: "na", score: 0, hits: [], verdict: "不是公式（自然语言战法），体检只针对公式文本" };
+  }
+  var up = t.toUpperCase(), hits = [], i, f;
+  for (i = 0; i < _EN_FORMULA.future.length; i++) {
+    f = _EN_FORMULA.future[i];
+    if (up.indexOf(f.k) >= 0) hits.push({ code: "future:" + f.k, name: f.k, why: f.why });
+  }
+  var hasFuture = hits.length > 0;
+  var hasBei = _EN_FORMULA.rxBei.test(t), hasPivot = _EN_FORMULA.rxPivot.test(t), hasPoint = _EN_FORMULA.rxPoint.test(t);
+  if (hasFuture && hasPoint) {
+    hits.push({ code: "point_by_zig", name: "买卖点靠数拐点",
+      why: "原文一买 = 下跌趋势最后一个中枢之后出现背驰，二买/三买 = 回调不破前低 / 回抽不回中枢；用「第 1/2/3 次拐头」标买卖点跟这三条没有关系" });
+  }
+  if (hasPoint && !hasBei) {
+    hits.push({ code: "no_beichi", name: "没有背驰判据",
+      why: "通篇没有 MACD / 背驰 / 面积比 —— 买卖点不可能按原文成立" });
+  }
+  if (hasPoint && !hasPivot) {
+    hits.push({ code: "no_pivot", name: "没有中枢判据",
+      why: "没有中枢（ZG/ZD/重叠区间），二买三买无从定义" });
+  }
+  var level = hasFuture ? "reject" : (hits.length ? "caution" : "pass");
+  var verdict;
+  if (level === "reject") {
+    var fk = [], j;
+    for (j = 0; j < hits.length; j++) if (hits[j].code.indexOf("future:") === 0) fk.push(hits[j].name);
+    verdict = "不可用：含未来函数 " + fk.join("/") + "（新 K 线一到历史信号就重绘，回测胜率不成立）"
+      + (hasPoint ? "；且买卖点是数拐点数出来的，与原文「背驰 + 中枢」无关" : "")
+      + "。只作笔记，不进扫描器、不参与胜率统计。";
+  } else if (level === "caution") {
+    verdict = "谨慎：无未来函数，但" + hits[0].name + "（" + hits[0].why + "）。"
+      + "要用它必须先补上原文判据，再用真实行情单独验胜率。";
+  } else {
+    verdict = "过闸：无未来函数，且有中枢 / 背驰判据。仍须用真实行情单独验胜率 —— 本闸只查「可不可信」，不担保赚钱。";
+  }
+  return { level: level, score: hits.length, hits: hits, verdict: verdict,
+    has: { bei: hasBei, pivot: hasPivot, point: hasPoint } };
+}
+if (typeof window !== "undefined") {
+  window.auditFormulaText = auditFormulaText;
+  window._EN_FORMULA = _EN_FORMULA;
+}

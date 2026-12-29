@@ -1030,6 +1030,7 @@
     DEFAULT_POOL: DEFAULT_POOL, MAX_PACKS: MAX_PACKS, MAX_PACK_BYTES: MAX_PACK_BYTES,
     keys: { custom: K_CUSTOM, signal: K_SIGNAL, log: K_LOG, conflict: K_CONF, pullCfg: K_PULL_CFG, pullState: K_PULL_ST },
     _b64: { enc: b64enc, dec: b64dec }, _normText: normText, _sigKey: sigKey,
-    _keyVariants: keyVariants, _pickKlines: pickKlines, _isStructText: isStructText
+    _keyVariants: keyVariants, _pickKlines: pickKlines, _isStructText: isStructText,
+    customList: localCustom
   };
 })(typeof window !== "undefined" ? window : this);
