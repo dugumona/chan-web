@@ -10,7 +10,7 @@
    ==========================================================================*/
 (function () {
   "use strict";
-  var V = "1.60.699";
+  var V = "1.60.700";
   var API = "https://datacenter-web.eastmoney.com/api/data/v1/get";
   var REPORT = "RPTA_APP_IPOAPPLY";
   var STORE = "chan_ipo_v1";
