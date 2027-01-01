@@ -15877,6 +15877,73 @@ try {
     ? [String(pens[div.pen_idx].start_date || "").slice(0, 10), String(pens[div.pen_idx].end_date || "").slice(0, 10)] : null;
   const divRaw = divergenceOriginalCtx(pens, sysPivots, pivots, macd.hist, macd.dif, macd.dea, closes);
   const rawPts = rawBuySellPoints(pens, sysPivots, divRaw, cands);
+  /* v1.60.705：卖点位置强弱 sell_pos —— 三类卖点全挂。
+     为什么要单独挂：点循环开头 `if (!isBuy1 && !isSell1) continue;` 会直接跳过二卖/三卖，
+     所以 661/669/697 那几块点前字段（confirm / vol / t20）只在「日线 + 一卖」上有，
+     二卖 + 三卖占卖点样本 73%，此前完全没有任何点前分层。这里只补位置，不动一卖专属字段。
+     两个量都只用点前 K 线：
+       tb    = 当根收盘 / 点前 20 根（含当根）最低 − 1，%
+       atr20 = 点前 20 根真实波幅均值 / 当根收盘 × 100
+     真实样本 1270 点 / 414 票（前缀因果口径：905 票、cut=320..len-22 步长 15 滚动重算，只收
+     cut 前 6 根内刚报出的点；一卖 566 / 二卖 622 / 三卖 82）：
+       弱（atr20 ≤ 2.50 且 tb ≤ 7.09） n=195（15.4%）10 根内跌破 3% 47.7%，H10 −0.86%
+       中（其余）                       n=439（34.6%）82.7%，H10 −0.99%
+       强（atr20 > 3.65）               n=636（50.1%）93.7%，H10 −5.52%
+     全池基准 82.8%。分年 2025 41.5/88.7（+47.2pp）、2026 54.5/95.3（+40.7pp）；20 折（按票）20/20；
+     三类各自同向：一卖 42/86/95、二卖 58/79/93、三卖 19/81/83。
+     必须自白的一处：裸 tb 看着单调（≤3 43.5% → >35 98.0%），但同样本按 tb/atr20 归一化五分位是
+     81.6 / 78.0 / 79.9 / 83.5 / 91.3 —— 单调性基本消失。裸 tb 那条是「低波幅票 tb 天然小」的混杂，
+     所以落地的是二维（波幅 × 位置），不是「tb 越大越该卖」。 */
+  (function attachSellPos705() {
+    const _ps = (rawPts && rawPts.points) || [];
+    /* 级别门禁改用 opts.level（_isMin 在 12499 原属另一个块，此处取不到）：
+       阈值是日线实测，分钟级不能套。 */
+    if (!_ps.length || !klines || !klines.length) return;
+    const _lvchk = String((opts && opts.level) || "");
+    if (/分钟|min|h60|m30|m15|m5/i.test(_lvchk)) return;
+    const _ix = {};
+    for (let i = 0; i < klines.length; i++) _ix[String(klines[i].date || '').slice(0, 10)] = i;
+    for (const p of _ps) {
+      if (!/卖/.test(String(p.type || ''))) continue;
+      const i = _ix[String(p.date || '').slice(0, 10)];
+      if (i === undefined || i < 20) continue;
+      let _lo20 = 1e18;
+      for (let z = i - 19; z <= i; z++) { const v = +((klines[z] || {}).low || 0); if (v > 0 && v < _lo20) _lo20 = v; }
+      const _c0 = +klines[i].close || 0;
+      const _tb = (_lo20 < 1e18 && _c0 > 0) ? round4((_c0 / _lo20 - 1) * 100) : null;
+      let _tr = 0, _cn = 0;
+      for (let z = i - 19; z <= i; z++) {
+        const _b = klines[z] || {};
+        const _h = +_b.high || 0, _l = +_b.low || 0;
+        const _pc = (z > 0 ? +((klines[z - 1] || {}).close || 0) : _h);
+        if (_h > 0 && _l > 0) { _tr += Math.max(_h - _l, Math.abs(_h - _pc), Math.abs(_l - _pc)); _cn++; }
+      }
+      const _atr = (_cn > 0 && _c0 > 0) ? round4(_tr / _cn / _c0 * 100) : null;
+      let _lv = null, _hit = null, _h10 = null, _nn = null, _txt = null;
+      if (_tb !== null && _atr !== null) {
+        if (_atr <= 2.5 && _tb <= 7.09) {
+          _lv = "弱"; _hit = 47.7; _h10 = -0.86; _nn = 195;
+          _txt = "位置偏弱：点前 20 日日均波幅只有 " + _atr + "%、当根只高出 20 日最低 " + _tb +
+            "% —— 低波幅票又贴着底报卖点，10 根内跌破 3% 只有 47.7%（n=195，全池 82.8%），10 根后均值 −0.86%；" +
+            "一半以上根本不跌，不必急着砍，但它也不是买点";
+        } else if (_atr > 3.65) {
+          _lv = "强"; _hit = 93.7; _h10 = -5.52; _nn = 636;
+          _txt = "位置强：点前 20 日日均波幅 " + _atr + "%（>3.65），这种票的卖点不看贴不贴底 —— " +
+            "10 根内跌破 3% 93.7%（n=636）、10 根后均值 −5.52%，是三档里唯一有实质跌幅的";
+        } else {
+          _lv = "中"; _hit = 82.7; _h10 = -0.99; _nn = 439;
+          _txt = "位置中性：波幅 " + _atr + "%、距 20 日最低 " + _tb + "% —— 10 根内跌破 3% 82.7%（n=439），" +
+            "但 10 根后均值只有 −0.99%：多数是盘中破位又拉回，方向对、空间不够";
+        }
+      } else {
+        _txt = "位置算不出（20 根窗口不足），不参与判断";
+      }
+      p.sell_pos = {
+        tb: _tb, atr: _atr, lv: _lv, hit: _hit, h10: _h10, n: _nn,
+        base: 82.8, cut: { atrLo: 2.5, tbLo: 7.09, atrHi: 3.65 }, txt: _txt
+      };
+    }
+  })();
   /* v1.60.673 新鲜度（事实字段，不是判据）：点距最新一根 K 线多少根、多少个自然日。
      披露块此前把最近一卖点无条件写成「最近一卖」，用户看不出它是前两天的还是两年前的。
      200 票 / 815 个一卖点实测：距最新 ≤20 根的点共 45 个，其中 ≤3 根 6 个、4~10 根 22 个、11~20 根 17 个 ——
@@ -20800,7 +20867,7 @@ if (typeof window !== "undefined") {
      不是新逻辑、不改任何判定，纯出口。 */
   try {
     window.__CHAN_STATS = (typeof _EN_SELL !== "undefined" && _EN_SELL)
-      ? { ver: "1.60.704", sell: _EN_SELL }
+      ? { ver: "1.60.705", sell: _EN_SELL }
       : null;
   } catch (e) { window.__CHAN_STATS = null; }
 }
