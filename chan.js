@@ -15420,6 +15420,55 @@ function pathProb(net) {
   return null;
 }
 
+/* v1.60.712 外样复核：711 的四段（A/B/C/D）在新票池上没复现，只留三段（跌 / 平 / 涨），并且把 pp 改成跟 rk 走。
+   ① 样本：全新票池 666 点 / 89 票（与 704/704c/705/706/707 五池 985 票零重叠），按 711 的四条边界原样套：
+      A 跌超6% 50.2%（243）/ B 小跌2~6% 61.5%（130）/ C 基本平 41.2%（114）/ D 反抽>2% 35.4%（65）。
+      → 711 里 A 77.0 只比 B 73.9 高 3.1pp（本来就不可靠），外样直接翻成 B 高 11.3pp —— A/B 细分是噪声。
+   ② 合并成三段后外样单调：跌超2% 54.2%（373）/ 基本平 41.2%（114）/ 反抽>2% 35.4%（65），跨度 18.8pp。
+      换成「倍数」两臂一致：711 跌 1.111 / 平 0.877 / 涨 0.545，712 跌 1.100 / 平 0.836 / 涨 0.718
+      → 加权（1165 + 552 点）1.11 / 0.86 / 0.60。倍数比绝对值好搬：它把各池基线高低（26.4% vs 41.3%）约掉了。
+   ③ 窗口只有 10~11 根：同一批 666 点逐根扫 rk=10..20，跌段倍数 1.10(10) → 0.99(12) → 0.95(15) → 0.93(20)，
+      涨段 0.72(10) → 0.89(12) → 1.08(15) → 1.13(20) —— 过了 11 根不是「衰减」而是「反号」。
+      → pp 必须写成 rp(k) × lift，rk>11 一律 null，不许拿 10 根的概率去解释 20 根的点。
+   ④ rk 逐根扫描（666 点）：10 根 82.9% 通过 / 49.3% 精度 → 15 根 77.6% / 53.0% → 20 根 75.7% / 54.6%。
+      10→15 拿 +3.7pp，15→20 只拿 +1.6pp，10→11 只 +0.5pp —— 710 的「20 是拐点」偏乐观，15 已拿到大部分。
+   分母提醒：pp = rp × lift 里的 rp 是「同一 rk 的站住概率」，不是全样本 26.4%。 */
+function pathBand3(net) {
+  if (typeof net !== "number" || !isFinite(net)) return null;
+  if (net < -2) return "DN";
+  if (net < 2) return "FL";
+  return "UP";
+}
+function pathName3(net) {
+  const b = pathBand3(net);
+  if (b === "DN") return "跌超2%";
+  if (b === "FL") return "基本平";
+  if (b === "UP") return "反抽>2%";
+  return null;
+}
+function pathLift3(net) {
+  const b = pathBand3(net);
+  if (b === "DN") return 1.11;
+  if (b === "FL") return 0.86;
+  if (b === "UP") return 0.60;
+  return null;
+}
+/* 0 = 不足 10 根（算不出 net10）；1 = 10~11 根（路径判据有效）；2 = 已过 11 根（判据失效，反号） */
+function pathWin(k) {
+  if (typeof k !== "number" || !isFinite(k)) return 0;
+  if (k < 10) return 0;
+  if (k <= 11) return 1;
+  return 2;
+}
+/* k 感知的路径后验：pp = rp × lift，只在 10~11 根给数；返回 null 表示「这一刻没法判」 */
+function pathFinal(net, rp, k) {
+  if (pathWin(k) !== 1) return null;
+  if (typeof rp !== "number" || !isFinite(rp)) return null;
+  const l = pathLift3(net);
+  if (l === null) return null;
+  return Math.min(99.9, Math.round(rp * l * 10) / 10);
+}
+
 function analyze(klines, opts, extra) {
   /* v1.60.80：三种调用形式归一化。此前 analyze klines 的第二参只认对象：
        analyze(k, "日线")            → 字符串被当 opts，meta.level 静默变 ""
@@ -16125,7 +16174,23 @@ try {
           taut: { n60: 0, n80: 22, share: 1.9 },
           lift: { p704: { ge10: 2.55, ge40: 2.68 }, p705: { ge10: 3.50, ge40: 4.37 },
                   p706: { ge10: 3.96, ge40: 5.14 }, p707: { ge10: 1.74, ge40: 2.27 } },
-          txt: "把「已回看 10 根还活着」的 68.2% 再按点后前 10 根收盘细分：跌超6% 77.0%（495 点）/ 小跌2~6% 73.9%（326）/ 基本平 59.8%（199）/ 反抽>2% 37.2%（145）。四段单调、票级两半都稳；但只在 10 根窗口有效，等到 40 根收窄成 80.2/79.5/77.6/66.7，只剩反抽段还有否决力。最高涨幅类变量（hi10/hi20）非单调，不入判据。"
+          txt: "把「已回看 10 根还活着」的 68.2% 再按点后前 10 根收盘细分：跌超6% 77.0%（495 点）/ 小跌2~6% 73.9%（326）/ 基本平 59.8%（199）/ 反抽>2% 37.2%（145）。四段单调、票级两半都稳；但只在 10 根窗口有效，等到 40 根收窄成 80.2/79.5/77.6/66.7，只剩反抽段还有否决力。最高涨幅类变量（hi10/hi20）非单调，不入判据。",
+          /* v1.60.712 外样复核（新票池 666 点 / 89 票，与五池零重叠）。711 只用同一批数据切两半，不算外样 */
+          prob3: { DN: 1.11, FL: 0.86, UP: 0.60, rule: "rk 10~11 内 pp = rp × lift；rk>11 给 null" },
+          arm1: { n: 666, syms: 89, six: 666, pass: 82.9, baseAll: 41.3, basePass: 49.3,
+                  DN: 54.2, FL: 41.2, UP: 35.4, A: 50.2, B: 61.5, C: 41.2, D: 35.4,
+                  veto: { n: 65, alive: 35.4, share: 11.8 }, dir: "13 年长历史发现、gap<=19" },
+          arm2: { n: 217, syms: 86, pass: 19.8, baseAll: 16.8, prec10: 79.1, prec20: 86.8,
+                  dir: "800 根口径（同 704~706 采集规则）、gap<=4；band 每格 <30 只作旁证" },
+          rkSweep: { NS: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+                     pass: [82.9, 82.3, 80.6, 79.4, 78.4, 77.6, 77.2, 76.7, 76.6, 76.1, 75.7],
+                     prec: [49.3, 49.8, 50.8, 51.6, 52.5, 53.0, 53.5, 53.8, 53.9, 54.2, 54.6],
+                     d10_15: 3.7, d15_20: 1.6 },
+          decay: { at: [10, 12, 15, 20], DN: [1.10, 0.99, 0.95, 0.93], FL: [0.84, 0.83, 0.85, 0.88],
+                   UP: [0.72, 0.89, 1.08, 1.13] },
+          validWin: 11,
+          oos: "部分复现：跌/平/涨三段方向一致（lift 1.10/0.84/0.72 vs 711 的 1.111/0.877/0.545），A/B 四段细分不复现（711 A 77.0>B 73.9，外样 A 50.2<B 61.5）",
+          t712: "外样 666 点：四段 A 50.2 / B 61.5 / C 41.2 / D 35.4 —— A/B 高低翻转，四段降为三段；三段 54.2 / 41.2 / 35.4 单调，lift 1.11 / 0.86 / 0.60。路径判据只在 10~11 根有效（12 根起跌段倍数跌到 0.99、15 根反抽段升到 1.08），故 pp = rp × lift 且 rk>11 给 null。"
         },
         base: 84.5, cut: { atrLo: 2.5, tbLo: 7.09, atrHi: 3.65, atrX: 5.0 }, txt: _txt
       };
@@ -16186,19 +16251,36 @@ try {
       if (!p || !p.sell_pos) continue;
       const i0 = _ix[String(p.date || '').slice(0, 10)];
       p.sell_pos.pn = null; p.sell_pos.pb = null; p.sell_pos.pbn = null; p.sell_pos.pp = null; p.sell_pos.ptxt = null;
+      /* v1.60.712 新增字段同样先置 null，避免不足 10 根时留 undefined 让人误读成 0 */
+      p.sell_pos.pb3 = null; p.sell_pos.pbn3 = null; p.sell_pos.pl = null; p.sell_pos.pwn = 0;
+      p.sell_pos.pp4 = null; p.sell_pos.rp2 = null;
       if (i0 === undefined || i0 + 10 >= klines.length) continue;
       const c0 = Number(klines[i0].close), c1 = Number(klines[i0 + 10].close);
       if (!(c0 > 0) || !(c1 > 0)) continue;
       const net = Math.round((c1 / c0 - 1) * 1000) / 10;
       const b = pathBand(net), pr = pathProb(net);
+      /* v1.60.712：pp 换成「跟 rk 走」的版本 —— rp(k) × lift；rk>11 或不足 10 根一律 null（不硬填） */
+      const _k = klines.length - 1 - i0;
+      const _rp = aliveProb(_k, p && p.type);
       p.sell_pos.pn = net;
       p.sell_pos.pb = b;
       p.sell_pos.pbn = pathName(net);
-      p.sell_pos.pp = pr;
-      p.sell_pos.ptxt = "点后前 10 根收盘 " + (net >= 0 ? "+" : "") + net.toFixed(1) + "% → " + pathName(net) +
+      p.sell_pos.pb3 = pathBand3(net);
+      p.sell_pos.pbn3 = pathName3(net);
+      p.sell_pos.pl = pathLift3(net);
+      p.sell_pos.pwn = pathWin(_k);
+      p.sell_pos.rp2 = _rp;
+      p.sell_pos.pp4 = pr;
+      p.sell_pos.pp = pathFinal(net, _rp, _k);
+      p.sell_pos.ptxt = (pathWin(_k) === 2
+          ? "（已过 " + _k + " 根：路径判据只活到 11 根，反抽段 12 根起就翻正、15 根到 1.08 倍，这里只存档不当判据）"
+          : "") + "点后前 10 根收盘 " + (net >= 0 ? "+" : "") + net.toFixed(1) + "% → " + pathName(net) +
         " 段，同窗口站住概率 " + pr + "%" +
         (b === "D" ? "（反抽>2%：145 个同类点只有 37.2% 站住，比不设回看的 26.4% 只好 10.8 个百分点）" : "") +
-        ((b === "C") ? "（基本平：199 个同类点 59.8%，比 N=10 整体 68.2% 低 8.4 个百分点）" : "");
+        ((b === "C") ? "（基本平：199 个同类点 59.8%，比 N=10 整体 68.2% 低 8.4 个百分点）" : "") +
+        "；三段版（跌/平/涨）站住概率 = 当前 rk 站住概率 × " + pathLift3(net).toFixed(2) + " = " +
+        (p.sell_pos.pp === null ? "null（不在 10~11 根窗口）" : p.sell_pos.pp + "%") +
+        (b === "A" || b === "B" ? "（A/B 细分已在外样 666 点上翻转，只认「跌超2%」这一档）" : "");
     }
   })();
   /* v1.60.653 第一类买卖点量能档：只加字段、不改任何既有数值。
@@ -21104,7 +21186,7 @@ if (typeof window !== "undefined") {
      不是新逻辑、不改任何判定，纯出口。 */
   try {
     window.__CHAN_STATS = (typeof _EN_SELL !== "undefined" && _EN_SELL)
-      ? { ver: "1.60.711", sell: _EN_SELL }
+      ? { ver: "1.60.712", sell: _EN_SELL }
       : null;
   } catch (e) { window.__CHAN_STATS = null; }
 }
